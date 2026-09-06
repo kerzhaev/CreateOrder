@@ -266,6 +266,47 @@ try {
     try { $xml = $reader.ReadToEnd() } finally { $reader.Dispose() }
     foreach ($needle in @('§1', '§2', '§3', 'Иванов', 'Петров', 'Сидоров', 'Орлов', 'Кузнецов')) { if ($xml -notmatch [regex]::Escape($needle)) { throw "DOCX is missing expected text: $needle" } }
     if (($xml -split 'FIZO').Count - 1 -ne 2) { throw 'DOCX did not preserve two separate FIZO payment lines.' }
+
+    # Regression coverage: category paragraphs must remain contiguous even when
+    # the source rows interleave categories (ENROLLMENT, TRANSFER, ENROLLMENT,
+    # EXCLUSION, TRANSFER). The category order follows first appearance, while
+    # employee items retain their source order within each category.
+    $documentXml = [xml]$xml
+    $namespace = [Xml.XmlNamespaceManager]::new($documentXml.NameTable)
+    $namespace.AddNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main')
+    $paragraphTexts = @(
+        foreach ($paragraph in $documentXml.SelectNodes('//w:body/w:p', $namespace)) {
+            $paragraphText = (-join ($paragraph.SelectNodes('.//w:t', $namespace) | ForEach-Object { $_.InnerText })).Trim()
+            if ($paragraphText) { $paragraphText }
+        }
+    )
+    $paragraphHeaders = @($paragraphTexts | Where-Object { $_ -match '^§\d+ — ' })
+    $expectedHeaders = @('§1 — Зачисление', '§2 — Перемещение', '§3 — Исключение из списков')
+    if ($paragraphHeaders.Count -ne $expectedHeaders.Count -or (($paragraphHeaders -join "`n") -ne ($expectedHeaders -join "`n"))) {
+        throw "DOCX paragraphs are not contiguous or have the wrong order: $($paragraphHeaders -join ' | ')"
+    }
+    $headerIndexes = @()
+    for ($index = 0; $index -lt $paragraphTexts.Count; $index++) {
+        if ($paragraphTexts[$index] -match '^§\d+ — ') { $headerIndexes += $index }
+    }
+    $expectedItems = @(
+        @('Иванов Иван Иванович', 'Сидоров Сидор Сидорович'),
+        @('Петров Петр Петрович', 'Кузнецов Кузьма Кузьмич'),
+        @('Орлов Олег Олегович')
+    )
+    for ($groupIndex = 0; $groupIndex -lt $expectedItems.Count; $groupIndex++) {
+        $start = $headerIndexes[$groupIndex] + 1
+        $end = if ($groupIndex + 1 -lt $headerIndexes.Count) { $headerIndexes[$groupIndex + 1] } else { $paragraphTexts.Count }
+        $items = @($paragraphTexts[$start..($end - 1)] | Where-Object { $_ -match '^\d+\. ' -and $_ -match 'Зачисление:|Перемещение:|Исключение из списков:' })
+        if ($items.Count -ne $expectedItems[$groupIndex].Count) { throw "Unexpected item count in paragraph $($groupIndex + 1): $($items -join ' | ')" }
+        for ($itemIndex = 0; $itemIndex -lt $expectedItems[$groupIndex].Count; $itemIndex++) {
+            if ($items[$itemIndex] -notmatch [regex]::Escape($expectedItems[$groupIndex][$itemIndex])) {
+                throw "Unexpected item order in paragraph $($groupIndex + 1): $($items -join ' | ')"
+            }
+            $expectedNumber = $itemIndex + 1
+            if ($items[$itemIndex] -notmatch "^$expectedNumber\. ") { throw "Item numbering did not reset within paragraph $($groupIndex + 1): $($items -join ' | ')" }
+        }
+    }
 }
 finally { if ($null -ne $zip) { $zip.Dispose() } }
 

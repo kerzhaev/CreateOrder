@@ -2,8 +2,8 @@ Attribute VB_Name = "mdlGroupedPersonnelOrderExport"
 Option Explicit
 
 ' P5 grouped personnel-order layer. Payments are deliberately never merged
-' between employees. Events are grouped only by event category and retain the
-' source-table order.
+' between employees. Categories follow first appearance; events within each
+' category retain their source-table order and are emitted contiguously.
 
 Private Const EVENTS_SHEET As String = "PersonnelEvents"
 Private Const EMPLOYEES_SHEET As String = "Employees"
@@ -160,6 +160,8 @@ Private Sub ReadGroupedEvents(ByRef events As Collection, ByVal selectedEventIDs
     Dim eventType As String
     Dim statusValue As String
     Dim paragraphNo As Long
+    Dim groupedEvents As Collection
+    Dim targetParagraph As Long
 
     Set events = New Collection
     Set selected = ParseSelection(selectedEventIDs)
@@ -199,6 +201,17 @@ Private Sub ReadGroupedEvents(ByRef events As Collection, ByVal selectedEventIDs
             End If
         End If
     Next rowNum
+
+    ' The source table may interleave categories. Rebuild the collection by
+    ' paragraph so each category is emitted as one contiguous § block while
+    ' preserving row order inside that block.
+    Set groupedEvents = New Collection
+    For targetParagraph = 1 To paragraphByType.Count
+        For Each eventData In events
+            If CLng(eventData("paragraph_no")) = targetParagraph Then groupedEvents.Add eventData
+        Next eventData
+    Next targetParagraph
+    Set events = groupedEvents
 End Sub
 
 Private Sub ValidateGroupedEvents(ByVal events As Collection, ByVal errors As Collection, ByVal warnings As Collection)
