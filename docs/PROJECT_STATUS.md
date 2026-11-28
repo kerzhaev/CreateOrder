@@ -2,6 +2,32 @@
 
 > Последнее обновление: 28.11.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
 
+## Центрирование всех пользовательских форм по активному монитору и компактная компоновка — внедрено и проверено 28.11.2026
+
+**Цель и состояние:** все пользовательские формы `CreateOrder.xlsm` центрируются по центру рабочей области активного монитора пользователя (DPI-aware, независимо от разрешения экрана, позиции/размера окна Excel и панели задач), а крупные мастера (`frmEnrollmentWizardV2` и `frmPersonnelActionWizardV2`, включая компактное меню `fraActionMenu`) очищены от лишнего пустого пространства и приведены к удобному экранному формату для 24" мониторов при масштабировании 100–125%. Все изменения безопасно импортированы в закрытую `CreateOrder.xlsm` с резервной копией, экспортированы в `.frm`/`.frx`/`.layout.csv` и проверены COM-тестами и полным Release-Gate (`Verify`) на ветке `feature/ui-centering-compact`. Спецификация: [.spec/tasks/ui-centering-and-compact-layout-2026-11-28.md](../.spec/tasks/ui-centering-and-compact-layout-2026-11-28.md).
+
+**Сделано:**
+- `mdlHelper.bas`: добавлены DPI-aware Win32 API-объявления (`#If VBA7` для 64-bit/32-bit совместимости: `MonitorFromWindow`, `GetMonitorInfoA`, `SystemParametersInfoA`, `GetDC`, `ReleaseDC`, `GetDeviceCaps`, `GetForegroundWindow`) и публичные процедуры `GetActiveMonitorWorkAreaPoints`, `CenterUserFormOnMonitor`, `ResizeAndCenterUserForm` с защитным clamping в пределы `rcWork`.
+- Привязка ко всем 12 формам (`frmEnrollmentWizardV2`, `frmPersonnelActionWizardV2`, `frmDataIntegrityCenter`, `frmPersonnelHistoryCenter`, `frmGroupedPersonnelOrderWizard`, `frmAttractionPeriodsWordWizard`, `frmSearchFIO`, `frmSelectEmployee`, `frmAbout`, `frmLicenseActions`, `frmEnrollmentWizard`, `frmPersonnelActionWizard`): `StartUpPosition = 2 'CenterScreen'` в заголовках `.frm` + вызов центрирования в `UserForm_Initialize` и одноразово при первом `UserForm_Activate` (без повторного сброса, если пользователь вручную перетащил окно). Для режима меню `frmPersonnelActionWizardV2` (`mSelectionMode = True`) добавлена подгонка окна вокруг `fraActionMenu` (`492 x 326 pt`) через `ResizeAndCenterUserForm`.
+- Компактизация `frmEnrollmentWizardV2` (`tools/Compact-AndCenterUiFormsSafe.ps1`): клиентский размер уменьшен с `867.75 x 772.5 pt` до `813.75 x 597.75 pt`; нижние 5 кнопок сведены в один выровненный ряд (`T=562, H=28`), список поиска `lstResults` и поля `pgEmployee` расширены равномерно по ширине (`R=756`/`796`), убраны пустые провалы на `pgDocs`, `pgMonthly/fraOrder430` (`H=236 -> 162`), `pgOneTime` (правая колонка `L=544, W=214`) и `pgPreview` (`maxB=389`); обновлены пороги в `tools/Test-EnrollmentWizardV2Designer.ps1` (`InsideWidth >= 790`, `InsideHeight >= 580`).
+- Компактизация `frmPersonnelActionWizardV2`: клиентский размер уменьшен до `758.25 x 588 pt`; устранены пустые разрывы `62–68 pt` внутри `pgTransfer`, `pgExclusion` и `pgPreview` (теперь `btnPreviewConfirm`/`btnPreviewCancel` полностью помещаются в `mpAction H=214`), а `fraActionMenu` перенесён в `(10, 10, 468, 282)`.
+
+**Внедрение и резервные копии:**
+- Резервная копия перед импортом/компиляцией: [CreateOrder.before.xlsm](../CreateOrderBackups/ui-center-compact-20261128-153336/CreateOrder.before.xlsm).
+- Текущий SHA-256 `CreateOrder.xlsm`: `B037A71CF2A0D117B73779EF8CEA2CE86C4F3DC1F05931841577431A9838190E`.
+
+**Проверка (после финального импорта и очистки автоатрибутов WithEvents):**
+- `python` проверка геометрии `.layout.csv` (`frmEnrollmentWizardV2.layout.csv`, `frmPersonnelActionWizardV2.layout.csv`) — `0` перекрытий видимых элементов, все страницы помещаются в контейнеры без клиппинга.
+- `tools/Test-UiCenteringAndCompactLayoutSafe.ps1` — PASS (`UI_CENTER_COMPACT_OK`: проверены центрирование по `rcWork` при симуляции Excel в углу `450x350`, размеры/одна строка кнопок `frmEnrollmentWizardV2`, компактное меню и wizard `frmPersonnelActionWizardV2`, а также `frmDataIntegrityCenter`, `frmPersonnelHistoryCenter`, `frmGroupedPersonnelOrderWizard`, `frmAbout`, `frmSelectEmployee`).
+- `tools/Test-EnrollmentWizardV2Designer.ps1` — PASS (`300 manifest rows, 7 pages, V1 retained, V2 active`).
+- `tools/Test-EnrollmentWizardV2Logic.ps1` — PASS (`OK|7|Проверить и показать|Сохранить|Экспортировать Word|Закрыть`).
+- `tools/Invoke-CreateOrderReleaseGate.ps1 -Mode Verify -SkipManual` — PASS (`exit=0`, `source-book-sync = PASS`, `openxml-probe = PASS`, `full-acceptance = PASS`, 25/25 автоматических проверок `PASS`, `manual-owner-gate = WARN` из-за `-SkipManual`). Отчёт: [report.md](../Trash/release-gate-20261128-153813/report.md) ([report.json](../Trash/release-gate-20261128-153813/report.json)).
+- Дополнительно до очистки 7 текстовых строк `Attribute cbo*.VB_VarHelpID = -1` на том же коде в `CreateOrder.xlsm` пройдены `Test-ComCompileAndLegacyExportsSafe.ps1` (`VBE_FULL_COMPILE_OK|enabled_after=False|dialogs=0`, `COM_DEEP_VERIFY_ALL_OK`) и `Test-StageBUiSafe.ps1` (`STAGE_B_UI_TEST_OK`).
+
+**Открытые решения и следующий шаг:**
+- `modActivation.GetPublicExpiryDate` (`DateSerial(2026, 12, 31)`) остаётся без изменений.
+- Следующий шаг: визуальная оценка владельцем обновлённых форм в Excel на 24" мониторе; при готовности к распространению — выпуск нового релиза командой `tools/Invoke-CreateOrderReleaseGate.ps1 -Mode Release`.
+
 ## Stage B: улучшение интерфейса, читаемости и подсказок — внедрено и проверено 28.11.2026
 
 **Цель и состояние:** модернизированы ключевые формы (`frmDataIntegrityCenter`, `frmPersonnelHistoryCenter`, `frmGroupedPersonnelOrderWizard`, `frmPersonnelActionWizardV2`, `frmEnrollmentWizardV2`), добавлены всплывающие подсказки для всех элементов ленты `СВО Макросы` и человекочитаемое форматирование ошибок для оператора. Все изменения безопасно импортированы в закрытую `CreateOrder.xlsm`, экспортированы в `.frm`/`.frx`/`.layout.csv` и подтверждены полным прогоном автотестов и Release-Gate (`Verify`) на ветке `feature/stage-b-ui-improvements`. Спецификация: [.spec/tasks/stage-b-ui-improvements-2026-11-28.md](../.spec/tasks/stage-b-ui-improvements-2026-11-28.md).

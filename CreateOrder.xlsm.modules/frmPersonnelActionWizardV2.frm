@@ -1,12 +1,12 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmPersonnelActionWizardV2 
    Caption         =   "Кадровое действие V2"
-   ClientHeight    =   13305
+   ClientHeight    =   11760
    ClientLeft      =   120
    ClientTop       =   465
-   ClientWidth     =   15555
+   ClientWidth     =   15165
    OleObjectBlob   =   "frmPersonnelActionWizardV2.frx":0000
-   StartUpPosition =   1  'CenterOwner
+   StartUpPosition =   2  'CenterScreen
 End
 Attribute VB_Name = "frmPersonnelActionWizardV2"
 Attribute VB_GlobalNameSpace = False
@@ -14,6 +14,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
+
+Private mMonitorCenteredOnActivate As Boolean
 
 Private Const DEBUG_LOGGING As Boolean = True
 
@@ -26,15 +28,24 @@ Private mPreviewResult As Object
 Private mPreviewSignature As String
 Private mPreviewState As String
 Private WithEvents mSearchText As MSForms.TextBox
+Attribute mSearchText.VB_VarHelpID = -1
 Private WithEvents mSearchMatchesList As MSForms.ListBox
+Attribute mSearchMatchesList.VB_VarHelpID = -1
 Private mSyncingSearchList As Boolean
 Private WithEvents mMenuEnrollment As MSForms.CommandButton
+Attribute mMenuEnrollment.VB_VarHelpID = -1
 Private WithEvents mMenuTransfer As MSForms.CommandButton
+Attribute mMenuTransfer.VB_VarHelpID = -1
 Private WithEvents mMenuExclusion As MSForms.CommandButton
+Attribute mMenuExclusion.VB_VarHelpID = -1
 Private WithEvents mMenuHistory As MSForms.CommandButton
+Attribute mMenuHistory.VB_VarHelpID = -1
 Private WithEvents mMenuClose As MSForms.CommandButton
+Attribute mMenuClose.VB_VarHelpID = -1
 Private WithEvents mPreviewConfirm As MSForms.CommandButton
+Attribute mPreviewConfirm.VB_VarHelpID = -1
 Private WithEvents mPreviewCancel As MSForms.CommandButton
+Attribute mPreviewCancel.VB_VarHelpID = -1
 
 Private Sub UserForm_Initialize()
     Dim failureNumber As Long
@@ -51,6 +62,7 @@ Private Sub UserForm_Initialize()
         mLoadedSignature = CurrentSignature
     End If
     LogDebug "initialize-complete", "selection_mode=" & CStr(mSelectionMode)
+    ApplyMonitorPlacement
     Exit Sub
 
 Failed:
@@ -58,6 +70,21 @@ Failed:
     failureDescription = Err.description
     LogDebug "initialize-error", "number=" & CStr(failureNumber) & "; description=" & failureDescription
     Err.Raise failureNumber, "frmPersonnelActionWizardV2.UserForm_Initialize", failureDescription
+End Sub
+
+Private Sub ApplyMonitorPlacement()
+    If mSelectionMode Then
+        mdlHelper.ResizeAndCenterUserForm Me, 492, 326
+    Else
+        mdlHelper.CenterUserFormOnMonitor Me
+    End If
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        ApplyMonitorPlacement
+    End If
 End Sub
 
 Public Property Get IsActionMenu() As Boolean
@@ -722,5 +749,6 @@ Private Sub mSearchMatchesList_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, B
         SelectSearchMatchAt mSearchMatchesList.ListIndex
     End If
 End Sub
+
 
 

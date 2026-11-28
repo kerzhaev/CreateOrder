@@ -6,7 +6,7 @@ Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmAttractionPeriodsWordWizard
    ClientTop       =   465
    ClientWidth     =   14160
    OleObjectBlob   =   "frmAttractionPeriodsWordWizard.frx":0000
-   StartUpPosition =   1  'CenterOwner
+   StartUpPosition =   2  'CenterScreen
 End
 Attribute VB_Name = "frmAttractionPeriodsWordWizard"
 Attribute VB_GlobalNameSpace = False
@@ -14,6 +14,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
+
+Private mMonitorCenteredOnActivate As Boolean
 
 Private Sub UserForm_Initialize()
     Me.Caption = t("attraction.list.title", "Attraction list")
@@ -27,6 +29,14 @@ Private Sub UserForm_Initialize()
     txtReport.Text = vbNullString
     If Len(Trim$(mdlAttractionPeriodsWordExport.CurrentAttractionMonthSpec)) = 0 Then
         mdlAttractionPeriodsWordExport.CurrentAttractionMonthSpec = Format$(Date, "yyyy-mm")
+    End If
+    mdlHelper.CenterUserFormOnMonitor Me
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        mdlHelper.CenterUserFormOnMonitor Me
     End If
 End Sub
 

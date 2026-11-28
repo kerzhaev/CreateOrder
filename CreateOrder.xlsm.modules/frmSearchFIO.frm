@@ -22,6 +22,8 @@ Attribute VB_Exposed = False
 
 Option Explicit
 
+Private mMonitorCenteredOnActivate As Boolean
+
 ' === пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ ===
 Public selectedLichniyNomer As String     ' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ
 Private Const DSO_COL_FIO As Long = 2
@@ -58,6 +60,14 @@ Private Sub UserForm_Initialize()
         Call LoadPeriodsForLichniy(selectedLichniyNomer)
         ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
         mdlHelper.EnsureStaffColumnsInitialized
+    End If
+    mdlHelper.CenterUserFormOnMonitor Me
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        mdlHelper.CenterUserFormOnMonitor Me
     End If
 End Sub
 

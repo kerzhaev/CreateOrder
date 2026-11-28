@@ -6,7 +6,7 @@ Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmEnrollmentWizard
    ClientTop       =   465
    ClientWidth     =   15240
    OleObjectBlob   =   "frmEnrollmentWizard.frx":0000
-   StartUpPosition =   1  'CenterOwner
+   StartUpPosition =   2  'CenterScreen
 End
 Attribute VB_Name = "frmEnrollmentWizard"
 Attribute VB_GlobalNameSpace = False
@@ -14,6 +14,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
+
+Private mMonitorCenteredOnActivate As Boolean
 
 Private Const RESULT_COL_PERSONAL_NUMBER As Long = 0
 Private Const RESULT_COL_FIO As Long = 1
@@ -250,10 +252,18 @@ Private Sub UserForm_Initialize()
     currentSourceMode = "manual"
     ReloadFromBackend
     lblStatus.Caption = t("enrollment.form.status.ready_to_pick", "Выберите сотрудника из листа 'Штат' или заполните карточку вручную. После выбора проверьте страницы мастера.")
+    mdlHelper.CenterUserFormOnMonitor Me
     Exit Sub
 
 ErrorHandler:
     Err.Raise Err.Number, "frmEnrollmentWizard.UserForm_Initialize", Err.Description
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        mdlHelper.CenterUserFormOnMonitor Me
+    End If
 End Sub
 
 Private Sub txtSearch_Change()

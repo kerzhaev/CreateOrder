@@ -6,7 +6,7 @@ Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmLicenseActions
    ClientTop       =   465
    ClientWidth     =   6165
    OleObjectBlob   =   "frmLicenseActions.frx":0000
-   StartUpPosition =   1  'CenterOwner
+   StartUpPosition =   2  'CenterScreen
 End
 Attribute VB_Name = "frmLicenseActions"
 Attribute VB_GlobalNameSpace = False
@@ -15,6 +15,8 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
 
+Private mMonitorCenteredOnActivate As Boolean
+
 Private Sub UserForm_Initialize()
     Me.Caption = t("form.license_actions.title", "Файлы лицензии")
     lblDescription.Caption = t("form.license_actions.description", "Выберите нужное действие для лицензии.")
@@ -22,6 +24,14 @@ Private Sub UserForm_Initialize()
     btnImportResponse.Caption = t("form.license_actions.import", "Загрузить лицензию")
     btnLicenseStatus.Caption = t("form.license_actions.status", "Состояние лицензии")
     btnClose.Caption = t("form.license_actions.close", "Закрыть")
+    mdlHelper.CenterUserFormOnMonitor Me
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        mdlHelper.CenterUserFormOnMonitor Me
+    End If
 End Sub
 
 Private Sub btnExportRequest_Click()
