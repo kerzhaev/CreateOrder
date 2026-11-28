@@ -6,7 +6,7 @@ Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmSelectEmployee
    ClientTop       =   465
    ClientWidth     =   16335
    OleObjectBlob   =   "frmSelectEmployee.frx":0000
-   StartUpPosition =   1  'CenterOwner
+   StartUpPosition =   2  'CenterScreen
 End
 Attribute VB_Name = "frmSelectEmployee"
 Attribute VB_GlobalNameSpace = False
@@ -38,6 +38,8 @@ Attribute VB_Exposed = False
 ' =====================================================================
 
 Option Explicit
+
+Private mMonitorCenteredOnActivate As Boolean
 
 Private Const RESULT_COL_PERSONAL_NUMBER As Long = 0
 Private Const RESULT_COL_FIO As Long = 1
@@ -79,12 +81,20 @@ Private Sub UserForm_Initialize()
     txtSearch.ControlTipText = t("form.select_employee.search_hint", "Введите ФИО, личный или табельный номер")
     lblStatus.Caption = t("form.select_employee.status.start", "Введите не менее 2 символов для поиска.")
     ClearSelectedDetails
+    mdlHelper.CenterUserFormOnMonitor Me
     Exit Sub
 
 ErrorHandler:
     MsgBox tf("form.select_employee.message.init_error", _
               "Ошибка инициализации формы: {error}", _
               "{error}", Err.Description), vbCritical, t("common.error", "Ошибка")
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        mdlHelper.CenterUserFormOnMonitor Me
+    End If
 End Sub
 
 Private Sub txtSearch_Change()

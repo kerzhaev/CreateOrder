@@ -6,7 +6,7 @@ Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmDataIntegrityCenter
    ClientTop       =   465
    ClientWidth     =   14955
    OleObjectBlob   =   "frmDataIntegrityCenter.frx":0000
-   StartUpPosition =   1  'CenterOwner
+   StartUpPosition =   2  'CenterScreen
 End
 Attribute VB_Name = "frmDataIntegrityCenter"
 Attribute VB_GlobalNameSpace = False
@@ -14,6 +14,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
+
+Private mMonitorCenteredOnActivate As Boolean
 
 Private mReport As String
 Private mFilteredRows As Collection
@@ -40,6 +42,14 @@ Private Sub UserForm_Initialize()
     lblSummary.caption = t("integrity.form.not_scanned", "Not scanned.")
     txtFindings.Text = t("integrity.form.detail_hint", "Выберите строку выше для просмотра подробностей и рекомендации.")
     mReport = vbNullString
+    mdlHelper.CenterUserFormOnMonitor Me
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        mdlHelper.CenterUserFormOnMonitor Me
+    End If
 End Sub
 
 Private Sub btnScan_Click()

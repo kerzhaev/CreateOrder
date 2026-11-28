@@ -21,6 +21,43 @@ Private Const FIO_GENDER_MALE As Long = 1
 Private Const FIO_GENDER_FEMALE As Long = 2
 Private Const DSO_LAST_PERIOD_COLUMN As Long = 52
 
+Private Const CO_MONITOR_DEFAULTTONEAREST As Long = 2
+Private Const CO_SPI_GETWORKAREA As Long = 48
+Private Const CO_LOGPIXELSX As Long = 88
+Private Const CO_LOGPIXELSY As Long = 90
+
+Private Type CO_RECT
+    Left As Long
+    Top As Long
+    Right As Long
+    Bottom As Long
+End Type
+
+Private Type CO_MONITORINFO
+    cbSize As Long
+    rcMonitor As CO_RECT
+    rcWork As CO_RECT
+    dwFlags As Long
+End Type
+
+#If VBA7 Then
+    Private Declare PtrSafe Function co_GetForegroundWindow Lib "user32" Alias "GetForegroundWindow" () As LongPtr
+    Private Declare PtrSafe Function co_MonitorFromWindow Lib "user32" Alias "MonitorFromWindow" (ByVal hWnd As LongPtr, ByVal dwFlags As Long) As LongPtr
+    Private Declare PtrSafe Function co_GetMonitorInfo Lib "user32" Alias "GetMonitorInfoA" (ByVal hMonitor As LongPtr, ByRef lpmi As CO_MONITORINFO) As Long
+    Private Declare PtrSafe Function co_SystemParametersInfo Lib "user32" Alias "SystemParametersInfoA" (ByVal uAction As Long, ByVal uParam As Long, ByRef lpvParam As CO_RECT, ByVal fuWinIni As Long) As Long
+    Private Declare PtrSafe Function co_GetDC Lib "user32" Alias "GetDC" (ByVal hWnd As LongPtr) As LongPtr
+    Private Declare PtrSafe Function co_ReleaseDC Lib "user32" Alias "ReleaseDC" (ByVal hWnd As LongPtr, ByVal hdc As LongPtr) As Long
+    Private Declare PtrSafe Function co_GetDeviceCaps Lib "gdi32" Alias "GetDeviceCaps" (ByVal hdc As LongPtr, ByVal nIndex As Long) As Long
+#Else
+    Private Declare Function co_GetForegroundWindow Lib "user32" Alias "GetForegroundWindow" () As Long
+    Private Declare Function co_MonitorFromWindow Lib "user32" Alias "MonitorFromWindow" (ByVal hWnd As Long, ByVal dwFlags As Long) As Long
+    Private Declare Function co_GetMonitorInfo Lib "user32" Alias "GetMonitorInfoA" (ByVal hMonitor As Long, ByRef lpmi As CO_MONITORINFO) As Long
+    Private Declare Function co_SystemParametersInfo Lib "user32" Alias "SystemParametersInfoA" (ByVal uAction As Long, ByVal uParam As Long, ByRef lpvParam As CO_RECT, ByVal fuWinIni As Long) As Long
+    Private Declare Function co_GetDC Lib "user32" Alias "GetDC" (ByVal hWnd As Long) As Long
+    Private Declare Function co_ReleaseDC Lib "user32" Alias "ReleaseDC" (ByVal hWnd As Long, ByVal hdc As Long) As Long
+    Private Declare Function co_GetDeviceCaps Lib "gdi32" Alias "GetDeviceCaps" (ByVal hdc As Long, ByVal nIndex As Long) As Long
+#End If
+
 Private Function StaffHeaderPersonalNumber() As String
     StaffHeaderPersonalNumber = Ru(1083, 1080, 1095, 1085, 1099, 1081, 32, 1085, 1086, 1084, 1077, 1088)
 End Function
@@ -1739,3 +1776,114 @@ Public Function RegExpReplace(ByVal Text As String, ByVal Pattern As String, ByV
     Set objRegExp = Nothing
     On Error GoTo 0
 End Function
+' ==========================================================
+' USERFORM MONITOR CENTERING HELPERS
+' ==========================================================
+
+Public Sub GetActiveMonitorWorkAreaPoints( _
+    ByRef workLeftPt As Double, _
+    ByRef workTopPt As Double, _
+    ByRef workWidthPt As Double, _
+    ByRef workHeightPt As Double)
+
+    Dim workRect As CO_RECT
+    Dim mi As CO_MONITORINFO
+    Dim gotMonitor As Boolean
+    Dim dpiX As Long
+    Dim dpiY As Long
+    #If VBA7 Then
+        Dim hostHwnd As LongPtr
+        Dim hMonitor As LongPtr
+        Dim hdc As LongPtr
+    #Else
+        Dim hostHwnd As Long
+        Dim hMonitor As Long
+        Dim hdc As Long
+    #End If
+
+    On Error Resume Next
+    hostHwnd = Application.Hwnd
+    If hostHwnd = 0 Then hostHwnd = co_GetForegroundWindow()
+    On Error GoTo 0
+
+    If hostHwnd <> 0 Then
+        hMonitor = co_MonitorFromWindow(hostHwnd, CO_MONITOR_DEFAULTTONEAREST)
+        If hMonitor <> 0 Then
+            mi.cbSize = LenB(mi)
+            If co_GetMonitorInfo(hMonitor, mi) <> 0 Then
+                workRect = mi.rcWork
+                gotMonitor = True
+            End If
+        End If
+    End If
+
+    If Not gotMonitor Then
+        If co_SystemParametersInfo(CO_SPI_GETWORKAREA, 0, workRect, 0) = 0 Then
+            workLeftPt = 0#
+            workTopPt = 0#
+            workWidthPt = Application.UsableWidth
+            workHeightPt = Application.UsableHeight
+            Exit Sub
+        End If
+    End If
+
+    hdc = co_GetDC(0)
+    If hdc <> 0 Then
+        dpiX = co_GetDeviceCaps(hdc, CO_LOGPIXELSX)
+        dpiY = co_GetDeviceCaps(hdc, CO_LOGPIXELSY)
+        Call co_ReleaseDC(0, hdc)
+    End If
+    If dpiX <= 0 Then dpiX = 96
+    If dpiY <= 0 Then dpiY = 96
+
+    workLeftPt = CDbl(workRect.Left) * 72# / CDbl(dpiX)
+    workTopPt = CDbl(workRect.Top) * 72# / CDbl(dpiY)
+    workWidthPt = CDbl(workRect.Right - workRect.Left) * 72# / CDbl(dpiX)
+    workHeightPt = CDbl(workRect.Bottom - workRect.Top) * 72# / CDbl(dpiY)
+End Sub
+
+Public Sub CenterUserFormOnMonitor(ByVal targetForm As Object)
+    Dim workLeftPt As Double
+    Dim workTopPt As Double
+    Dim workWidthPt As Double
+    Dim workHeightPt As Double
+    Dim workRightPt As Double
+    Dim workBottomPt As Double
+    Dim formW As Double
+    Dim formH As Double
+    Dim targetLeft As Double
+    Dim targetTop As Double
+
+    If targetForm Is Nothing Then Exit Sub
+
+    On Error Resume Next
+    GetActiveMonitorWorkAreaPoints workLeftPt, workTopPt, workWidthPt, workHeightPt
+    If workWidthPt <= 0# Or workHeightPt <= 0# Then Exit Sub
+
+    formW = CDbl(targetForm.Width)
+    formH = CDbl(targetForm.Height)
+    workRightPt = workLeftPt + workWidthPt
+    workBottomPt = workTopPt + workHeightPt
+
+    targetLeft = workLeftPt + (workWidthPt - formW) / 2#
+    targetTop = workTopPt + (workHeightPt - formH) / 2#
+
+    If targetLeft + formW > workRightPt Then targetLeft = workRightPt - formW
+    If targetLeft < workLeftPt Then targetLeft = workLeftPt
+    If targetTop + formH > workBottomPt Then targetTop = workBottomPt - formH
+    If targetTop < workTopPt Then targetTop = workTopPt
+
+    targetForm.StartUpPosition = 0
+    targetForm.Left = CSng(targetLeft)
+    targetForm.Top = CSng(targetTop)
+    On Error GoTo 0
+End Sub
+
+Public Sub ResizeAndCenterUserForm(ByVal targetForm As Object, ByVal targetWidthPt As Single, ByVal targetHeightPt As Single)
+    If targetForm Is Nothing Then Exit Sub
+    On Error Resume Next
+    If targetWidthPt > 0 Then targetForm.Width = targetWidthPt
+    If targetHeightPt > 0 Then targetForm.Height = targetHeightPt
+    On Error GoTo 0
+    CenterUserFormOnMonitor targetForm
+End Sub

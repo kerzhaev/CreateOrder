@@ -6,7 +6,7 @@ Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmAbout
    ClientTop       =   465
    ClientWidth     =   7260
    OleObjectBlob   =   "frmAbout.frx":0000
-   StartUpPosition =   1  'CenterOwner
+   StartUpPosition =   2  'CenterScreen
 End
 Attribute VB_Name = "frmAbout"
 Attribute VB_GlobalNameSpace = False
@@ -20,6 +20,8 @@ Attribute VB_Exposed = False
 ' @description Код формы "О программе" (Версия с точными именами контролов)
 ' ===============================================================================
 Option Explicit
+
+Private mMonitorCenteredOnActivate As Boolean
 
 Private bIgnoreChange As Boolean
 
@@ -53,6 +55,14 @@ Private Sub UserForm_Initialize()
     
     ' Обновляем интерфейс
     UpdateLicenseStatusUI
+    mdlHelper.CenterUserFormOnMonitor Me
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        mdlHelper.CenterUserFormOnMonitor Me
+    End If
 End Sub
 
 ' ПАСХАЛКА: Двойной клик по автору открывает генератор корпоративного кода

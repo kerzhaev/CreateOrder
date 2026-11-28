@@ -1,12 +1,12 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmEnrollmentWizardV2 
    Caption         =   "Мастер зачисления V2 - layout"
-   ClientHeight    =   15450
+   ClientHeight    =   11955
    ClientLeft      =   120
    ClientTop       =   465
-   ClientWidth     =   17355
+   ClientWidth     =   16275
    OleObjectBlob   =   "frmEnrollmentWizardV2.frx":0000
-   StartUpPosition =   1  'CenterOwner
+   StartUpPosition =   2  'CenterScreen
 End
 Attribute VB_Name = "frmEnrollmentWizardV2"
 Attribute VB_GlobalNameSpace = False
@@ -14,6 +14,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Option Explicit
+
+Private mMonitorCenteredOnActivate As Boolean
 
 Private Const RESULT_COL_PERSONAL_NUMBER As Long = 0
 Private Const RESULT_COL_FIO As Long = 1
@@ -238,10 +240,18 @@ Private Sub UserForm_Initialize()
     ReloadFromBackend
     UpdatePaymentBasisHighlights
     lblStatus.caption = t("enrollment.form.status.ready_to_pick", "Выберите сотрудника из листа 'Штат' или заполните карточку вручную. После выбора проверьте страницы мастера.")
+    mdlHelper.CenterUserFormOnMonitor Me
     Exit Sub
 
 ErrorHandler:
     Err.Raise Err.number, "frmEnrollmentWizardV2.UserForm_Initialize", Err.description
+End Sub
+
+Private Sub UserForm_Activate()
+    If Not mMonitorCenteredOnActivate Then
+        mMonitorCenteredOnActivate = True
+        mdlHelper.CenterUserFormOnMonitor Me
+    End If
 End Sub
 
 Private Sub BindDesignerControls()
@@ -1714,6 +1724,8 @@ Private Function SafeText(ByVal rawValue As Variant) As String
     If IsNull(rawValue) Then Exit Function
     SafeText = Trim$(CStr(rawValue))
 End Function
+
+
 
 
 

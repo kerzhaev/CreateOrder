@@ -118,8 +118,8 @@ try {
     Assert-Condition ($v1.Type -eq 3) "Original form has unexpected component type: $($v1.Type)"
     Assert-Condition ($v2.Type -eq 3) "V2 has unexpected component type: $($v2.Type)"
     $designer = $v2.Designer
-    Assert-Condition ([double]$designer.InsideWidth -ge 850) "V2 form client width is unexpectedly small: $($designer.InsideWidth)"
-    Assert-Condition ([double]$designer.InsideHeight -ge 680) "V2 form client height is unexpectedly small: $($designer.InsideHeight)"
+    Assert-Condition ([double]$designer.InsideWidth -ge 790) "V2 form client width is unexpectedly small: $($designer.InsideWidth)"
+    Assert-Condition ([double]$designer.InsideHeight -ge 580) "V2 form client height is unexpectedly small: $($designer.InsideHeight)"
     Assert-Condition ([string]$designer.Caption -ne 'UserForm1') 'V2 form caption was not copied from the current wizard.'
 
     $v2Code = $v2.CodeModule.Lines(1, $v2.CodeModule.CountOfLines)
