@@ -148,6 +148,187 @@ Failed:
     MsgBox t("personnel.grouped.error.export", "Единый приказ не сформирован:") & vbCrLf & Err.Description, vbCritical
 End Sub
 
+Public Function ListSelectableGroupedEvents() As Collection
+    Dim result As Collection
+    Dim wsEvents As Worksheet
+    Dim wsEmployees As Worksheet
+    Dim employeeNames As Object
+    Dim lastRow As Long
+    Dim rowNum As Long
+    Dim eventID As String
+    Dim employeeID As String
+    Dim eventType As String
+    Dim statusValue As String
+    Dim item As Object
+    Dim colEventID As Long
+    Dim colEmployeeID As Long
+    Dim colEventType As Long
+    Dim colEventDate As Long
+    Dim colStatus As Long
+    Dim colOrderRef As Long
+    Dim colEmpID As Long
+    Dim colEmpFio As Long
+
+    Set result = New Collection
+    Set ListSelectableGroupedEvents = result
+
+    Set wsEvents = GetWorksheetOptionalSafe(EVENTS_SHEET)
+    If wsEvents Is Nothing Then Exit Function
+
+    colEventID = HeaderColumn(wsEvents, "EventID")
+    colEmployeeID = HeaderColumn(wsEvents, "EmployeeID")
+    colEventType = HeaderColumn(wsEvents, "EventType")
+    colEventDate = HeaderColumn(wsEvents, "EventDate")
+    colStatus = HeaderColumn(wsEvents, "Status")
+    colOrderRef = HeaderColumn(wsEvents, "OrderReference")
+    If colEventID = 0 Then Exit Function
+
+    Set employeeNames = CreateObject("Scripting.Dictionary")
+    employeeNames.CompareMode = vbTextCompare
+    Set wsEmployees = GetWorksheetOptionalSafe(EMPLOYEES_SHEET)
+    If Not wsEmployees Is Nothing Then
+        colEmpID = HeaderColumn(wsEmployees, "EmployeeID")
+        colEmpFio = HeaderColumn(wsEmployees, "FIO")
+        If colEmpID > 0 And colEmpFio > 0 Then
+            lastRow = LastDataRow(wsEmployees)
+            For rowNum = 2 To lastRow
+                employeeID = SafeCellValueText(wsEmployees, rowNum, colEmpID)
+                If employeeID <> "" Then
+                    If Not employeeNames.Exists(employeeID) Then
+                        employeeNames.Add employeeID, SafeCellValueText(wsEmployees, rowNum, colEmpFio)
+                    End If
+                End If
+            Next rowNum
+        End If
+    End If
+
+    lastRow = LastDataRow(wsEvents)
+    For rowNum = 2 To lastRow
+        eventID = SafeCellValueText(wsEvents, rowNum, colEventID)
+        If eventID <> "" Then
+            statusValue = UCase$(SafeCellValueText(wsEvents, rowNum, colStatus))
+            If statusValue <> "CANCELLED" And statusValue <> "CORRECTED" Then
+                employeeID = SafeCellValueText(wsEvents, rowNum, colEmployeeID)
+                eventType = UCase$(SafeCellValueText(wsEvents, rowNum, colEventType))
+
+                Set item = CreateObject("Scripting.Dictionary")
+                item.CompareMode = vbTextCompare
+                item("event_id") = eventID
+                item("employee_id") = employeeID
+                If employeeNames.Exists(employeeID) Then
+                    item("fio") = CStr(employeeNames(employeeID))
+                Else
+                    item("fio") = ""
+                End If
+                item("event_type") = eventType
+                item("event_type_label") = EventTypeLabel(eventType)
+                item("event_date") = FormatDateValueForUi(wsEvents, rowNum, colEventDate)
+                item("status") = statusValue
+                item("order_reference") = SafeCellValueText(wsEvents, rowNum, colOrderRef)
+                result.Add item
+            End If
+        End If
+    Next rowNum
+End Function
+
+Public Function FormatGroupedOrderReportForUi(ByVal rawReport As String) As String
+    Dim lines As Variant
+    Dim lineItem As Variant
+    Dim lineText As String
+    Dim fields As Object
+    Dim outText As String
+    Dim firstLine As Boolean
+    Dim hasParagraph As Boolean
+    Dim itemLine As String
+    Dim paymentLine As String
+    Dim errText As String
+    Dim warnText As String
+    Dim amountText As String
+    Dim basisText As String
+    Dim fieldLabel As String
+    Dim msgText As String
+    Dim eventIdText As String
+    Dim empIdText As String
+
+    If Trim$(rawReport) = "" Then Exit Function
+
+    lines = Split(Replace$(Replace$(rawReport, vbCrLf, vbLf), vbCr, vbLf), vbLf)
+    firstLine = True
+
+    For Each lineItem In lines
+        lineText = Trim$(CStr(lineItem))
+        If lineText <> "" Then
+            If Left$(lineText, 3) = "OK|" Then
+                Set fields = ParsePipeFields(lineText)
+                AppendFormattedLine outText, firstLine, _
+                    "Проверка пройдена: событий — " & DictVal(fields, "event_count", "0") & _
+                    ", параграфов — " & DictVal(fields, "paragraph_count", "0") & _
+                    ", предупреждений — " & DictVal(fields, "warning_count", "0") & "."
+
+            ElseIf Left$(lineText, 8) = "INVALID|" Then
+                Set fields = ParsePipeFields(lineText)
+                AppendFormattedLine outText, firstLine, _
+                    "Проверка не пройдена: ошибок — " & DictVal(fields, "error_count", "0") & _
+                    ", предупреждений — " & DictVal(fields, "warning_count", "0") & "."
+
+            ElseIf Left$(lineText, 10) = "PARAGRAPH|" Then
+                Set fields = ParsePipeFields(lineText)
+                If hasParagraph Then outText = outText & vbCrLf
+                hasParagraph = True
+                AppendFormattedLine outText, firstLine, _
+                    "§" & DictVal(fields, "no", "") & " — " & EventTypeLabel(DictVal(fields, "event_type", ""))
+
+            ElseIf Left$(lineText, 5) = "ITEM|" Then
+                Set fields = ParsePipeFields(lineText)
+                empIdText = DictVal(fields, "employee_id", "")
+                itemLine = "  " & DictVal(fields, "item", "") & ". " & DictVal(fields, "fio", "") & _
+                    " (событие: " & DictVal(fields, "event_id", "")
+                If empIdText <> "" Then itemLine = itemLine & ", сотрудник: " & empIdText
+                itemLine = itemLine & ")"
+                AppendFormattedLine outText, firstLine, itemLine
+
+            ElseIf Left$(lineText, 8) = "PAYMENT|" Then
+                Set fields = ParsePipeFields(lineText)
+                amountText = FormatPaymentAmountForUi(DictVal(fields, "amount", ""), DictVal(fields, "amount_kind", ""))
+                basisText = DictVal(fields, "basis", "")
+                paymentLine = "     • " & DictVal(fields, "payment_code", "")
+                If amountText <> "" Then paymentLine = paymentLine & ": " & amountText
+                If basisText <> "" Then
+                    paymentLine = paymentLine & " (основание: " & basisText & ")"
+                Else
+                    paymentLine = paymentLine & " (без основания)"
+                End If
+                AppendFormattedLine outText, firstLine, paymentLine
+
+            ElseIf Left$(lineText, 6) = "ERROR|" Then
+                Set fields = ParsePipeFields(lineText)
+                eventIdText = DictVal(fields, "event_id", "")
+                fieldLabel = TranslateErrorFieldForUi(DictVal(fields, "field", ""))
+                msgText = TranslateGroupedErrorMessage(DictVal(fields, "message", ""))
+                errText = "[Ошибка]"
+                If eventIdText <> "" Then errText = errText & " " & eventIdText
+                If fieldLabel <> "" Then errText = errText & " (" & fieldLabel & ")"
+                errText = errText & ": " & msgText
+                AppendFormattedLine outText, firstLine, errText
+
+            ElseIf Left$(lineText, 8) = "WARNING|" Then
+                Set fields = ParsePipeFields(lineText)
+                eventIdText = DictVal(fields, "event_id", "")
+                msgText = DictVal(fields, "message", "")
+                warnText = "[Предупреждение]"
+                If eventIdText <> "" Then warnText = warnText & " " & eventIdText
+                warnText = warnText & ": " & msgText
+                AppendFormattedLine outText, firstLine, warnText
+
+            Else
+                AppendFormattedLine outText, firstLine, lineText
+            End If
+        End If
+    Next lineItem
+
+    FormatGroupedOrderReportForUi = outText
+End Function
+
 Private Sub ReadGroupedEvents(ByRef events As Collection, ByVal selectedEventIDs As String, ByVal errors As Collection)
     Dim ws As Worksheet
     Dim lastRow As Long
@@ -625,4 +806,145 @@ Private Function GetEnrollmentSettingSafe(ByVal key As String, ByVal fallback As
     GetEnrollmentSettingSafe = mdlEnrollmentWorkflow.GetEnrollmentSetting(key, fallback)
     If GetEnrollmentSettingSafe = "" Then GetEnrollmentSettingSafe = fallback
     On Error GoTo 0
+End Function
+
+Private Function GetWorksheetOptionalSafe(ByVal sheetName As String) As Worksheet
+    On Error Resume Next
+    Set GetWorksheetOptionalSafe = ThisWorkbook.Worksheets(sheetName)
+    On Error GoTo 0
+End Function
+
+Private Function SafeCellValueText(ByVal ws As Worksheet, ByVal rowNum As Long, ByVal columnNo As Long) As String
+    Dim rawValue As Variant
+    If columnNo <= 0 Then Exit Function
+    rawValue = ws.Cells(rowNum, columnNo).Value
+    If IsError(rawValue) Or IsNull(rawValue) Or IsEmpty(rawValue) Then Exit Function
+    SafeCellValueText = Trim$(CStr(rawValue))
+End Function
+
+Private Function FormatDateValueForUi(ByVal ws As Worksheet, ByVal rowNum As Long, ByVal columnNo As Long) As String
+    Dim rawValue As Variant
+    If columnNo <= 0 Then Exit Function
+    rawValue = ws.Cells(rowNum, columnNo).Value
+    If IsError(rawValue) Or IsNull(rawValue) Or IsEmpty(rawValue) Then Exit Function
+    If IsDate(rawValue) Then
+        FormatDateValueForUi = Format$(CDate(rawValue), "dd.mm.yyyy")
+    Else
+        FormatDateValueForUi = Trim$(CStr(rawValue))
+    End If
+End Function
+
+Private Function ParsePipeFields(ByVal rawLine As String) As Object
+    Dim dict As Object
+    Dim parts As Variant
+    Dim part As Variant
+    Dim eqPos As Long
+    Dim keyName As String
+    Dim valText As String
+
+    Set dict = CreateObject("Scripting.Dictionary")
+    dict.CompareMode = vbTextCompare
+    parts = Split(rawLine, "|")
+    For Each part In parts
+        eqPos = InStr(1, CStr(part), "=", vbBinaryCompare)
+        If eqPos > 1 Then
+            keyName = Trim$(Left$(CStr(part), eqPos - 1))
+            valText = Trim$(Mid$(CStr(part), eqPos + 1))
+            dict(keyName) = valText
+        End If
+    Next part
+    Set ParsePipeFields = dict
+End Function
+
+Private Function DictVal(ByVal dict As Object, ByVal keyName As String, Optional ByVal fallback As String = "") As String
+    If Not dict Is Nothing Then
+        If dict.Exists(keyName) Then
+            DictVal = CStr(dict(keyName))
+            If DictVal <> "" Then Exit Function
+        End If
+    End If
+    DictVal = fallback
+End Function
+
+Private Sub AppendFormattedLine(ByRef outText As String, ByRef firstLine As Boolean, ByVal lineText As String)
+    If firstLine Then
+        outText = lineText
+        firstLine = False
+    Else
+        outText = outText & vbCrLf & lineText
+    End If
+End Sub
+
+Private Function FormatPaymentAmountForUi(ByVal amountValue As String, ByVal amountKind As String) As String
+    Dim upperKind As String
+    If amountValue = "" Then Exit Function
+    upperKind = UCase$(Trim$(amountKind))
+    If upperKind = "PERCENT" Then
+        FormatPaymentAmountForUi = amountValue & "%"
+    ElseIf upperKind = "FIXED" Then
+        FormatPaymentAmountForUi = amountValue & " руб."
+    ElseIf upperKind <> "" Then
+        FormatPaymentAmountForUi = amountValue & " " & amountKind
+    Else
+        FormatPaymentAmountForUi = amountValue
+    End If
+End Function
+
+Private Function TranslateErrorFieldForUi(ByVal fieldName As String) As String
+    Select Case LCase$(Trim$(fieldName))
+        Case "event_selection": TranslateErrorFieldForUi = "выбор событий"
+        Case "event_id": TranslateErrorFieldForUi = "ID события"
+        Case "employee_id": TranslateErrorFieldForUi = "ID сотрудника"
+        Case "event_type": TranslateErrorFieldForUi = "тип события"
+        Case "event_date": TranslateErrorFieldForUi = "дата события"
+        Case "effective_date": TranslateErrorFieldForUi = "дата вступления в силу"
+        Case "fio": TranslateErrorFieldForUi = "ФИО"
+        Case "payment_code": TranslateErrorFieldForUi = "код выплаты"
+        Case "factual_basis": TranslateErrorFieldForUi = "основание выплаты"
+        Case "act_id": TranslateErrorFieldForUi = "нормативный акт"
+        Case "amount_kind": TranslateErrorFieldForUi = "вид суммы"
+        Case "amount_value": TranslateErrorFieldForUi = "размер выплаты"
+        Case Else: TranslateErrorFieldForUi = fieldName
+    End Select
+End Function
+
+Private Function TranslateGroupedErrorMessage(ByVal msgText As String) As String
+    Select Case Trim$(msgText)
+        Case "No saved personnel events were selected."
+            TranslateGroupedErrorMessage = "Не выбрано ни одного сохранённого кадрового события."
+        Case "EventID is required."
+            TranslateGroupedErrorMessage = "Не указан идентификатор события (EventID)."
+        Case "EmployeeID is required."
+            TranslateGroupedErrorMessage = "Не указан идентификатор сотрудника (EmployeeID)."
+        Case "Unsupported event type."
+            TranslateGroupedErrorMessage = "Неподдерживаемый тип кадрового события."
+        Case "EventDate is required."
+            TranslateGroupedErrorMessage = "Не указана дата события."
+        Case "EffectiveDate is required."
+            TranslateGroupedErrorMessage = "Не указана дата вступления в силу."
+        Case "EventDate is not a valid date."
+            TranslateGroupedErrorMessage = "Указана некорректная дата события."
+        Case "EffectiveDate is not a valid date."
+            TranslateGroupedErrorMessage = "Указана некорректная дата вступления в силу."
+        Case "EffectiveDate cannot be earlier than EventDate."
+            TranslateGroupedErrorMessage = "Дата вступления в силу не может быть раньше даты события."
+        Case "Employee FIO was not found."
+            TranslateGroupedErrorMessage = "Не найдено ФИО сотрудника."
+        Case "PaymentCode is required for a selected payment."
+            TranslateGroupedErrorMessage = "Не указан код выбранной выплаты."
+        Case "The payment rule requires an explicit legal decision before export."
+            TranslateGroupedErrorMessage = "Правило выплаты требует явного нормативного решения перед экспортом (REQUIRES_DECISION)."
+        Case "ActID is required for a selected payment."
+            TranslateGroupedErrorMessage = "Не указан нормативный акт (ActID) для выбранной выплаты."
+        Case "The referenced legal act was not found."
+            TranslateGroupedErrorMessage = "Указанный нормативный акт не найден в справочнике LegalActs."
+        Case "AmountKind is required for a selected payment."
+            TranslateGroupedErrorMessage = "Не указан вид суммы (AmountKind) для выбранной выплаты."
+        Case "AmountValue is required for a selected payment."
+            TranslateGroupedErrorMessage = "Не указан размер выбранной выплаты."
+        Case "AmountValue must be numeric for a percentage payment."
+            TranslateGroupedErrorMessage = "Размер процентной выплаты должен быть числовым значением."
+        Case Else
+            TranslateGroupedErrorMessage = msgText
+    End Select
 End Function

@@ -91,13 +91,13 @@ $manifest = @(Import-Csv -LiteralPath $manifestPath)
 $pages = @($manifest | Where-Object control_type -eq 'Page')
 $designerNames = @($manifest | ForEach-Object designer_name)
 $uniqueDesignerNames = @($designerNames | Sort-Object -Unique)
-Assert-Condition ($manifest.Count -ge 50) "Layout manifest is unexpectedly small: $($manifest.Count) rows."
+Assert-Condition ($manifest.Count -ge 82) "Layout manifest is unexpectedly small: $($manifest.Count) rows."
 Assert-Condition ($pages.Count -eq 3) "Expected three action pages in the manifest; found $($pages.Count)."
 Assert-Condition ($designerNames.Count -eq $uniqueDesignerNames.Count) 'Designer control names must be globally unique.'
 
 $requiredNames = @(
     'fraWizard', 'fraActionMenu', 'mpAction', 'pgTransfer', 'pgExclusion', 'pgPreview',
-    'txt_search', 'txt_search_results', 'txt_employee_id', 'txt_event_date',
+    'txt_search', 'txt_search_results', 'lbl_search_matches_hint', 'lst_search_matches', 'txt_employee_id', 'txt_event_date',
     'txt_effective_date', 'txt_order_reference', 'txt_basis_text', 'txt_comment',
     'txt_new_rank', 'txt_new_position', 'txt_new_section', 'txt_new_military_unit',
     'txt_new_vus', 'txt_transfer_handover_date', 'txt_acceptance_date',
@@ -165,6 +165,11 @@ try {
     Assert-Condition ([double]$designer.InsideHeight -ge 500) "V2 form client height is unexpectedly small: $($designer.InsideHeight)"
 
     $wizardFrame = $designer.Controls.Item('fraWizard')
+    $null = $wizardFrame.Controls.Item('lbl_search_matches_hint')
+    $matchesList = $wizardFrame.Controls.Item('lst_search_matches')
+    Assert-Condition ([int]$matchesList.ColumnCount -eq 4) 'Search matches ListBox must have 4 columns.'
+    Assert-Condition ([string]$matchesList.FontName -eq 'Segoe UI') 'Search matches ListBox must use Segoe UI font.'
+    Release-ComObject $matchesList
     $multiPage = $wizardFrame.Controls.Item('mpAction')
     Assert-Condition ($multiPage.Pages.Count -eq 3) "Installed V2 must contain three pages; found $($multiPage.Pages.Count)."
     Assert-Condition ($multiPage.Pages.Item(0).Name -eq 'pgTransfer') 'The first V2 page must be pgTransfer.'

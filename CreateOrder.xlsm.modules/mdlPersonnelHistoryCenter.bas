@@ -125,6 +125,24 @@ Failed:
     Err.Raise Err.Number, "mdlPersonnelHistoryCenter.PreparePersonnelHistoryCorrectionFromCenter", Err.Description
 End Sub
 
+Public Function GetPersonnelHistoryRows(ByVal query As String, Optional ByVal selectedEventID As String = "", Optional ByVal selectedDocumentID As String = "") As Collection
+    Dim rows As Collection
+    Dim employeeID As String
+    Dim trimmedSelectedEventID As String
+
+    Set rows = New Collection
+    employeeID = FindEmployeeID(Trim$(query))
+    trimmedSelectedEventID = Trim$(selectedEventID)
+
+    CollectHistoryEventRows rows, employeeID
+    CollectHistorySnapshotRows rows, employeeID
+    CollectHistoryAssignmentRows rows, employeeID
+    CollectHistoryDocumentRows rows, employeeID, trimmedSelectedEventID, Trim$(selectedDocumentID)
+    CollectHistoryStaffSyncRows rows, employeeID
+
+    Set GetPersonnelHistoryRows = rows
+End Function
+
 Private Function FindEmployeeID(ByVal query As String) As String
     Dim ws As Worksheet
     Dim rowNum As Long
@@ -164,7 +182,8 @@ Private Function EventBelongsToEmployee(ByVal eventID As String, ByVal employeeI
     Dim ws As Worksheet
     Dim rowNum As Long
     Dim lastRow As Long
-    Set ws = ThisWorkbook.Worksheets(EVENTS_SHEET)
+    Set ws = GetWorksheetOptional(EVENTS_SHEET)
+    If ws Is Nothing Then Exit Function
     lastRow = LastDataRow(ws)
     For rowNum = 2 To lastRow
         If StrComp(CellText(ws.Cells(rowNum, 1).Value), eventID, vbTextCompare) = 0 Then
@@ -427,4 +446,421 @@ End Function
 Private Sub AppendLine(ByRef resultText As String, ByVal lineText As String)
     If Len(resultText) > 0 Then resultText = resultText & vbCrLf
     resultText = resultText & lineText
+End Sub
+
+Private Sub CollectHistoryEventRows(ByVal rows As Collection, ByVal employeeID As String)
+    Dim ws As Worksheet
+    Dim rowNum As Long
+    Dim lastRow As Long
+    Dim count As Long
+    Dim rowNums() As Long
+    Dim ids() As String
+    Dim dates() As Double
+    Dim i As Long
+    Dim j As Long
+    Dim swapRow As Long
+    Dim swapText As String
+    Dim swapDate As Double
+    Dim r As Long
+    Dim eventID As String
+    Dim eventType As String
+    Dim typeLabel As String
+    Dim eventDateText As String
+    Dim effDateText As String
+    Dim statusText As String
+    Dim beforeSnap As String
+    Dim afterSnap As String
+    Dim orderRef As String
+    Dim basisText As String
+    Dim operatorText As String
+    Dim correctsID As String
+    Dim commentText As String
+    Dim detailsText As String
+    Dim rawLine As String
+    Dim typeDisplay As String
+
+    Set ws = GetWorksheetOptional(EVENTS_SHEET)
+    If ws Is Nothing Then Exit Sub
+    lastRow = LastDataRow(ws)
+    For rowNum = 2 To lastRow
+        If StrComp(CellText(ws.Cells(rowNum, 2).Value), employeeID, vbTextCompare) = 0 Then
+            count = count + 1
+            ReDim Preserve rowNums(1 To count)
+            ReDim Preserve ids(1 To count)
+            ReDim Preserve dates(1 To count)
+            rowNums(count) = rowNum
+            ids(count) = CellText(ws.Cells(rowNum, 1).Value)
+            dates(count) = DateSortValue(ws.Cells(rowNum, 4).Value)
+        End If
+    Next rowNum
+
+    For i = 1 To count - 1
+        For j = i + 1 To count
+            If dates(j) < dates(i) Or (dates(j) = dates(i) And StrComp(ids(j), ids(i), vbTextCompare) < 0) Then
+                swapDate = dates(i): dates(i) = dates(j): dates(j) = swapDate
+                swapText = ids(i): ids(i) = ids(j): ids(j) = swapText
+                swapRow = rowNums(i): rowNums(i) = rowNums(j): rowNums(j) = swapRow
+            End If
+        Next j
+    Next i
+
+    For i = 1 To count
+        r = rowNums(i)
+        eventID = ids(i)
+        eventType = UCase$(CellText(ws.Cells(r, 3).Value))
+        typeLabel = HistoryEventTypeLabel(eventType)
+        eventDateText = FormatHistoryDate(ws.Cells(r, 4).Value)
+        effDateText = FormatHistoryDate(ws.Cells(r, 5).Value)
+        statusText = CellText(ws.Cells(r, 6).Value)
+        beforeSnap = CellText(ws.Cells(r, 7).Value)
+        afterSnap = CellText(ws.Cells(r, 8).Value)
+        orderRef = CellText(ws.Cells(r, 9).Value)
+        basisText = CellText(ws.Cells(r, 10).Value)
+        operatorText = CellText(ws.Cells(r, 11).Value)
+        correctsID = CellText(ws.Cells(r, 14).Value)
+        commentText = CellText(ws.Cells(r, 15).Value)
+
+        detailsText = ""
+        If orderRef <> "" Then detailsText = JoinNonEmpty(detailsText, "Приказ: " & orderRef)
+        If effDateText <> "" Then detailsText = JoinNonEmpty(detailsText, "с " & effDateText)
+        If statusText <> "" Then detailsText = JoinNonEmpty(detailsText, "Статус: " & statusText)
+        If basisText <> "" Then detailsText = JoinNonEmpty(detailsText, basisText)
+
+        If eventType <> "" And typeLabel <> eventType Then
+            typeDisplay = typeLabel & " (" & eventType & ")"
+        Else
+            typeDisplay = typeLabel
+        End If
+
+        rawLine = "Раздел: Событие"
+        AppendNonEmptyDetailLine rawLine, "EventID", eventID
+        AppendNonEmptyDetailLine rawLine, "Тип", typeDisplay
+        AppendNonEmptyDetailLine rawLine, "Статус", statusText
+        AppendNonEmptyDetailLine rawLine, "Дата события", eventDateText
+        AppendNonEmptyDetailLine rawLine, "Дата вступления в силу", effDateText
+        AppendNonEmptyDetailLine rawLine, "Приказ-основание", orderRef
+        AppendNonEmptyDetailLine rawLine, "Основание", basisText
+        AppendNonEmptyDetailLine rawLine, "Снимок ДО", beforeSnap
+        AppendNonEmptyDetailLine rawLine, "Снимок ПОСЛЕ", afterSnap
+        AppendNonEmptyDetailLine rawLine, "Корректирует событие", correctsID
+        AppendNonEmptyDetailLine rawLine, "Оператор", operatorText
+        AppendNonEmptyDetailLine rawLine, "Комментарий", commentText
+
+        AddHistoryRow rows, "Событие", eventDateText, typeLabel, detailsText, eventID, "", rawLine
+    Next i
+End Sub
+
+Private Sub CollectHistorySnapshotRows(ByVal rows As Collection, ByVal employeeID As String)
+    Dim ws As Worksheet
+    Dim rowNum As Long
+    Dim lastRow As Long
+    Dim snapID As String
+    Dim eventID As String
+    Dim snapKind As String
+    Dim rankText As String
+    Dim posText As String
+    Dim sectionText As String
+    Dim unitText As String
+    Dim vusText As String
+    Dim tariffText As String
+    Dim dateText As String
+    Dim detailsText As String
+    Dim rawLine As String
+
+    Set ws = GetWorksheetOptional(SNAPSHOTS_SHEET)
+    If ws Is Nothing Then Exit Sub
+    lastRow = LastDataRow(ws)
+    For rowNum = 2 To lastRow
+        If StrComp(CellText(ws.Cells(rowNum, 4).Value), employeeID, vbTextCompare) = 0 Then
+            snapID = CellText(ws.Cells(rowNum, 1).Value)
+            eventID = CellText(ws.Cells(rowNum, 2).Value)
+            snapKind = CellText(ws.Cells(rowNum, 3).Value)
+            rankText = CellText(ws.Cells(rowNum, 5).Value)
+            posText = CellText(ws.Cells(rowNum, 6).Value)
+            sectionText = CellText(ws.Cells(rowNum, 7).Value)
+            unitText = CellText(ws.Cells(rowNum, 8).Value)
+            vusText = CellText(ws.Cells(rowNum, 9).Value)
+            tariffText = CellText(ws.Cells(rowNum, 10).Value)
+            dateText = FormatHistoryDate(ws.Cells(rowNum, 16).Value)
+
+            detailsText = ""
+            detailsText = JoinNonEmpty(detailsText, rankText)
+            detailsText = JoinNonEmpty(detailsText, posText)
+            detailsText = JoinNonEmpty(detailsText, sectionText)
+            detailsText = JoinNonEmpty(detailsText, unitText)
+
+            rawLine = "Раздел: Снимок состояния"
+            AppendNonEmptyDetailLine rawLine, "SnapshotID", snapID
+            AppendNonEmptyDetailLine rawLine, "EventID", eventID
+            AppendNonEmptyDetailLine rawLine, "Вид снимка", snapKind
+            AppendNonEmptyDetailLine rawLine, "Дата состояния", dateText
+            AppendNonEmptyDetailLine rawLine, "Звание", rankText
+            AppendNonEmptyDetailLine rawLine, "Должность", posText
+            AppendNonEmptyDetailLine rawLine, "Подразделение", sectionText
+            AppendNonEmptyDetailLine rawLine, "Воинская часть", unitText
+            AppendNonEmptyDetailLine rawLine, "ВУС", vusText
+            AppendNonEmptyDetailLine rawLine, "Тарифный разряд", tariffText
+
+            AddHistoryRow rows, "Снимок", dateText, snapKind, detailsText, eventID, "", rawLine
+        End If
+    Next rowNum
+End Sub
+
+Private Sub CollectHistoryAssignmentRows(ByVal rows As Collection, ByVal employeeID As String)
+    Dim ws As Worksheet
+    Dim rowNum As Long
+    Dim lastRow As Long
+    Dim assignID As String
+    Dim eventID As String
+    Dim payType As String
+    Dim payCode As String
+    Dim amountKind As String
+    Dim amountVal As String
+    Dim amountDisplay As String
+    Dim startDate As String
+    Dim endDate As String
+    Dim periodText As String
+    Dim statusText As String
+    Dim actID As String
+    Dim actPoint As String
+    Dim factualBasis As String
+    Dim docRef As String
+    Dim explanation As String
+    Dim titleText As String
+    Dim detailsText As String
+    Dim rawLine As String
+
+    Set ws = GetWorksheetOptional(ASSIGNMENTS_SHEET)
+    If ws Is Nothing Then Exit Sub
+    lastRow = LastDataRow(ws)
+    For rowNum = 2 To lastRow
+        If StrComp(CellText(ws.Cells(rowNum, 2).Value), employeeID, vbTextCompare) = 0 Then
+            assignID = CellText(ws.Cells(rowNum, 1).Value)
+            eventID = CellText(ws.Cells(rowNum, 3).Value)
+            payType = CellText(ws.Cells(rowNum, 4).Value)
+            payCode = CellText(ws.Cells(rowNum, 5).Value)
+            amountKind = UCase$(CellText(ws.Cells(rowNum, 6).Value))
+            amountVal = CellText(ws.Cells(rowNum, 7).Value)
+            startDate = FormatHistoryDate(ws.Cells(rowNum, 9).Value)
+            endDate = FormatHistoryDate(ws.Cells(rowNum, 10).Value)
+            statusText = CellText(ws.Cells(rowNum, 11).Value)
+            actID = CellText(ws.Cells(rowNum, 13).Value)
+            actPoint = CellText(ws.Cells(rowNum, 14).Value)
+            factualBasis = CellText(ws.Cells(rowNum, 15).Value)
+            docRef = CellText(ws.Cells(rowNum, 16).Value)
+            explanation = CellText(ws.Cells(rowNum, 20).Value)
+
+            If amountVal <> "" Then
+                If amountKind = "PERCENT" Then
+                    amountDisplay = amountVal & "%"
+                ElseIf amountKind = "FIXED" Then
+                    amountDisplay = amountVal & " руб."
+                Else
+                    amountDisplay = amountVal
+                End If
+            Else
+                amountDisplay = ""
+            End If
+
+            If payCode <> "" And amountDisplay <> "" Then
+                titleText = payCode & " " & amountDisplay
+            ElseIf payCode <> "" Then
+                titleText = payCode
+            Else
+                titleText = payType
+            End If
+
+            detailsText = ""
+            If statusText <> "" Then detailsText = JoinNonEmpty(detailsText, "Статус: " & statusText)
+            If factualBasis <> "" Then detailsText = JoinNonEmpty(detailsText, "Основание: " & factualBasis)
+            If actID <> "" Then detailsText = JoinNonEmpty(detailsText, "НПА: " & Trim$(actID & " " & actPoint))
+            If endDate <> "" Then detailsText = JoinNonEmpty(detailsText, "по " & endDate)
+
+            periodText = startDate
+            If endDate <> "" Then
+                If periodText <> "" Then
+                    periodText = periodText & " — " & endDate
+                Else
+                    periodText = "по " & endDate
+                End If
+            End If
+
+            rawLine = "Раздел: Выплата"
+            AppendNonEmptyDetailLine rawLine, "AssignmentID", assignID
+            AppendNonEmptyDetailLine rawLine, "EventID", eventID
+            AppendNonEmptyDetailLine rawLine, "Код выплаты", payCode
+            AppendNonEmptyDetailLine rawLine, "Тип выплаты", payType
+            AppendNonEmptyDetailLine rawLine, "Размер", amountDisplay
+            AppendNonEmptyDetailLine rawLine, "Период", periodText
+            AppendNonEmptyDetailLine rawLine, "Статус", statusText
+            AppendNonEmptyDetailLine rawLine, "НПА", Trim$(actID & " " & actPoint)
+            AppendNonEmptyDetailLine rawLine, "Фактическое основание", factualBasis
+            AppendNonEmptyDetailLine rawLine, "Документ-основание", docRef
+            AppendNonEmptyDetailLine rawLine, "Пояснение", explanation
+
+            AddHistoryRow rows, "Выплата", startDate, titleText, detailsText, eventID, "", rawLine
+        End If
+    Next rowNum
+End Sub
+
+Private Sub CollectHistoryDocumentRows(ByVal rows As Collection, ByVal employeeID As String, ByVal selectedEventID As String, ByVal selectedDocumentID As String)
+    Dim ws As Worksheet
+    Dim linksMap As Object
+    Dim seenDocs As Object
+    Dim rowNum As Long
+    Dim lastRow As Long
+    Dim docID As String
+    Dim docKey As String
+    Dim directEventID As String
+    Dim matchedEventID As String
+    Dim docType As String
+    Dim docNumber As String
+    Dim docDate As String
+    Dim filePath As String
+    Dim templateName As String
+    Dim statusText As String
+    Dim lastError As String
+    Dim detailsText As String
+    Dim rawLine As String
+
+    Set ws = GetWorksheetOptional(DOCUMENTS_SHEET)
+    If ws Is Nothing Then Exit Sub
+    Set linksMap = BuildDocumentLinksMap()
+    Set seenDocs = CreateObject("Scripting.Dictionary")
+    seenDocs.CompareMode = vbTextCompare
+    lastRow = LastDataRow(ws)
+    For rowNum = 2 To lastRow
+        docID = CellText(ws.Cells(rowNum, 1).Value)
+        If Len(docID) > 0 Then docKey = docID Else docKey = "ROW:" & CStr(rowNum)
+        If Not seenDocs.Exists(docKey) Then
+            directEventID = CellText(ws.Cells(rowNum, 2).Value)
+            matchedEventID = vbNullString
+            If EventMatchesEmployeeFilter(directEventID, employeeID, selectedEventID) Then
+                matchedEventID = directEventID
+            Else
+                matchedEventID = FindLinkedEventForEmployee(linksMap, docID, employeeID, selectedEventID)
+            End If
+            If Len(matchedEventID) > 0 Then
+                seenDocs.Add docKey, True
+                docType = CellText(ws.Cells(rowNum, 3).Value)
+                docNumber = CellText(ws.Cells(rowNum, 4).Value)
+                docDate = FormatHistoryDate(ws.Cells(rowNum, 5).Value)
+                If docDate = "" Then docDate = FormatHistoryDate(ws.Cells(rowNum, 12).Value)
+                filePath = CellText(ws.Cells(rowNum, 6).Value)
+                templateName = CellText(ws.Cells(rowNum, 7).Value)
+                statusText = CellText(ws.Cells(rowNum, 10).Value)
+                lastError = CellText(ws.Cells(rowNum, 11).Value)
+
+                detailsText = ""
+                If docNumber <> "" Then detailsText = JoinNonEmpty(detailsText, "№ " & docNumber)
+                If statusText <> "" Then detailsText = JoinNonEmpty(detailsText, "Статус: " & statusText)
+                If filePath <> "" Then detailsText = JoinNonEmpty(detailsText, filePath)
+
+                rawLine = "Раздел: Документ"
+                AppendNonEmptyDetailLine rawLine, "DocumentID", docID
+                AppendNonEmptyDetailLine rawLine, "EventID", matchedEventID
+                AppendNonEmptyDetailLine rawLine, "Тип документа", docType
+                AppendNonEmptyDetailLine rawLine, "Номер документа", docNumber
+                AppendNonEmptyDetailLine rawLine, "Дата документа", docDate
+                AppendNonEmptyDetailLine rawLine, "Статус", statusText
+                AppendNonEmptyDetailLine rawLine, "Шаблон", templateName
+                AppendNonEmptyDetailLine rawLine, "Путь к файлу", filePath
+                AppendNonEmptyDetailLine rawLine, "Последняя ошибка", lastError
+
+                AddHistoryRow rows, "Документ", docDate, docType, detailsText, matchedEventID, docID, rawLine
+            End If
+        End If
+    Next rowNum
+End Sub
+
+Private Sub CollectHistoryStaffSyncRows(ByVal rows As Collection, ByVal employeeID As String)
+    Dim ws As Worksheet
+    Dim rowNum As Long
+    Dim lastRow As Long
+    Dim syncID As String
+    Dim staffRef As String
+    Dim statusText As String
+    Dim fieldsText As String
+    Dim dateText As String
+    Dim detailsText As String
+    Dim rawLine As String
+
+    Set ws = GetWorksheetOptional(STAFF_SYNC_LOG_SHEET)
+    If ws Is Nothing Then Exit Sub
+    lastRow = LastDataRow(ws)
+    For rowNum = 2 To lastRow
+        If StrComp(CellText(ws.Cells(rowNum, 2).Value), employeeID, vbTextCompare) = 0 Then
+            syncID = CellText(ws.Cells(rowNum, 1).Value)
+            staffRef = CellText(ws.Cells(rowNum, 3).Value)
+            statusText = CellText(ws.Cells(rowNum, 4).Value)
+            fieldsText = CellText(ws.Cells(rowNum, 5).Value)
+            dateText = FormatHistoryDate(ws.Cells(rowNum, 7).Value)
+
+            detailsText = ""
+            If statusText <> "" Then detailsText = JoinNonEmpty(detailsText, "Статус: " & statusText)
+            If staffRef <> "" Then detailsText = JoinNonEmpty(detailsText, "Штат: " & staffRef)
+            If fieldsText <> "" Then detailsText = JoinNonEmpty(detailsText, "Поля: " & fieldsText)
+
+            rawLine = "Раздел: Синхронизация со Штат"
+            AppendNonEmptyDetailLine rawLine, "SyncID", syncID
+            AppendNonEmptyDetailLine rawLine, "Штат", staffRef
+            AppendNonEmptyDetailLine rawLine, "Статус", statusText
+            AppendNonEmptyDetailLine rawLine, "Поля", fieldsText
+            AppendNonEmptyDetailLine rawLine, "Дата", dateText
+
+            AddHistoryRow rows, "Синхр. Штат", dateText, "SYNC", detailsText, "", "", rawLine
+        End If
+    Next rowNum
+End Sub
+
+Private Sub AddHistoryRow(ByVal rows As Collection, ByVal kindLabel As String, ByVal dateText As String, ByVal titleText As String, ByVal detailsText As String, ByVal eventID As String, ByVal documentID As String, ByVal rawLine As String)
+    Dim item As Object
+    Set item = CreateObject("Scripting.Dictionary")
+    item.CompareMode = vbTextCompare
+    item("kind") = kindLabel
+    item("date_text") = dateText
+    item("title") = titleText
+    item("details") = detailsText
+    item("event_id") = eventID
+    item("document_id") = documentID
+    item("raw_line") = rawLine
+    rows.Add item
+End Sub
+
+Private Function HistoryEventTypeLabel(ByVal eventType As String) As String
+    Select Case UCase$(Trim$(eventType))
+        Case "ENROLLMENT": HistoryEventTypeLabel = "Зачисление"
+        Case "TRANSFER": HistoryEventTypeLabel = "Перемещение"
+        Case "EXCLUSION": HistoryEventTypeLabel = "Исключение"
+        Case Else: HistoryEventTypeLabel = eventType
+    End Select
+End Function
+
+Private Function FormatHistoryDate(ByVal value As Variant) As String
+    Dim dt As Date
+    If IsDate(value) Then
+        dt = CDate(value)
+        If Abs(CDbl(dt) - Fix(CDbl(dt))) > 0.00001 Then
+            FormatHistoryDate = Format$(dt, "dd.mm.yyyy hh:nn")
+        Else
+            FormatHistoryDate = Format$(dt, "dd.mm.yyyy")
+        End If
+    Else
+        FormatHistoryDate = CellText(value)
+    End If
+End Function
+
+Private Function JoinNonEmpty(ByVal baseText As String, ByVal addition As String) As String
+    If Trim$(addition) = "" Then
+        JoinNonEmpty = baseText
+    ElseIf baseText = "" Then
+        JoinNonEmpty = addition
+    Else
+        JoinNonEmpty = baseText & " | " & addition
+    End If
+End Function
+
+Private Sub AppendNonEmptyDetailLine(ByRef buffer As String, ByVal labelText As String, ByVal valueText As String)
+    If Trim$(valueText) = "" Then Exit Sub
+    AppendLine buffer, labelText & ": " & valueText
 End Sub
