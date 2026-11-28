@@ -1,7 +1,7 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmPersonnelActionWizardV2 
    Caption         =   "Кадровое действие V2"
-   ClientHeight    =   12180
+   ClientHeight    =   13305
    ClientLeft      =   120
    ClientTop       =   465
    ClientWidth     =   15555
@@ -26,21 +26,15 @@ Private mPreviewResult As Object
 Private mPreviewSignature As String
 Private mPreviewState As String
 Private WithEvents mSearchText As MSForms.TextBox
-Attribute mSearchText.VB_VarHelpID = -1
+Private WithEvents mSearchMatchesList As MSForms.ListBox
+Private mSyncingSearchList As Boolean
 Private WithEvents mMenuEnrollment As MSForms.CommandButton
-Attribute mMenuEnrollment.VB_VarHelpID = -1
 Private WithEvents mMenuTransfer As MSForms.CommandButton
-Attribute mMenuTransfer.VB_VarHelpID = -1
 Private WithEvents mMenuExclusion As MSForms.CommandButton
-Attribute mMenuExclusion.VB_VarHelpID = -1
 Private WithEvents mMenuHistory As MSForms.CommandButton
-Attribute mMenuHistory.VB_VarHelpID = -1
 Private WithEvents mMenuClose As MSForms.CommandButton
-Attribute mMenuClose.VB_VarHelpID = -1
 Private WithEvents mPreviewConfirm As MSForms.CommandButton
-Attribute mPreviewConfirm.VB_VarHelpID = -1
 Private WithEvents mPreviewCancel As MSForms.CommandButton
-Attribute mPreviewCancel.VB_VarHelpID = -1
 
 Private Sub UserForm_Initialize()
     Dim failureNumber As Long
@@ -72,6 +66,7 @@ End Property
 
 Private Sub BindDesignerControls()
     Set mSearchText = FindDesignerControl("txt_search")
+    Set mSearchMatchesList = FindDesignerControl("lst_search_matches")
     Set mMenuEnrollment = FindDesignerControl("menuEnrollment")
     Set mMenuTransfer = FindDesignerControl("menuTransfer")
     Set mMenuExclusion = FindDesignerControl("menuExclusion")
@@ -97,10 +92,10 @@ Private Sub ConfigureWizard()
     Set multiPage = FindDesignerControl("mpAction")
     multiPage.Style = fmTabStyleNone
     If actionType = "EXCLUSION" Then
-        Me.Caption = t("personnel.wizard.title.exclusion", "Исключение из списков")
+        Me.caption = t("personnel.wizard.title.exclusion", "Исключение из списков")
         multiPage.value = 1
     Else
-        Me.Caption = t("personnel.wizard.title.transfer", "Кадровое перемещение")
+        Me.caption = t("personnel.wizard.title.transfer", "Кадровое перемещение")
         multiPage.value = 0
     End If
     ConfigureActionButtons
@@ -108,10 +103,10 @@ Private Sub ConfigureWizard()
 End Sub
 
 Private Sub ConfigureActionButtons()
-    FindDesignerControl("btnExportRequest").Caption = t("personnel.wizard.find_load", "Найти и загрузить")
-    FindDesignerControl("btnImportResponse").Caption = t("personnel.wizard.save", "Сохранить")
-    FindDesignerControl("btnLicenseStatus").Caption = t("personnel.wizard.export", "Экспортировать Word")
-    FindDesignerControl("btnClose").Caption = t("personnel.wizard.close", "Закрыть")
+    FindDesignerControl("btnExportRequest").caption = t("personnel.wizard.find_load", "Найти и загрузить")
+    FindDesignerControl("btnImportResponse").caption = t("personnel.wizard.save", "Сохранить")
+    FindDesignerControl("btnLicenseStatus").caption = t("personnel.wizard.export", "Экспортировать Word")
+    FindDesignerControl("btnClose").caption = t("personnel.wizard.close", "Закрыть")
     FindDesignerControl("btnImportResponse").Enabled = True
     FindDesignerControl("btnExportRequest").Enabled = True
     FindDesignerControl("btnLicenseStatus").Enabled = (mSavedEventID <> "")
@@ -122,13 +117,13 @@ End Sub
 Private Sub ConfigureActionMenu()
     FindDesignerControl("fraWizard").Visible = False
     FindDesignerControl("fraActionMenu").Visible = True
-    Me.Caption = t("ribbon.ui.personnelActionsGroup.label", "Кадровые действия")
-    FindDesignerControl("lblDescription").Caption = t("ribbon.ui.personnelActionsGroup.label", "Кадровые действия")
-    FindDesignerControl("menuEnrollment").Caption = t("ribbon.ui.openPersonnelEnrollmentAction.label", "Зачисление")
-    FindDesignerControl("menuTransfer").Caption = t("ribbon.ui.openPersonnelTransferAction.label", "Перемещение")
-    FindDesignerControl("menuExclusion").Caption = t("ribbon.ui.openPersonnelExclusionAction.label", "Исключение")
-    FindDesignerControl("menuHistory").Caption = t("ribbon.ui.openPersonnelHistoryAction.label", "История сотрудника")
-    FindDesignerControl("menuClose").Caption = t("personnel.wizard.close", "Закрыть")
+    Me.caption = t("ribbon.ui.personnelActionsGroup.label", "Кадровые действия")
+    FindDesignerControl("lblDescription").caption = t("ribbon.ui.personnelActionsGroup.label", "Кадровые действия")
+    FindDesignerControl("menuEnrollment").caption = t("ribbon.ui.openPersonnelEnrollmentAction.label", "Зачисление")
+    FindDesignerControl("menuTransfer").caption = t("ribbon.ui.openPersonnelTransferAction.label", "Перемещение")
+    FindDesignerControl("menuExclusion").caption = t("ribbon.ui.openPersonnelExclusionAction.label", "Исключение")
+    FindDesignerControl("menuHistory").caption = t("ribbon.ui.openPersonnelHistoryAction.label", "История сотрудника")
+    FindDesignerControl("menuClose").caption = t("personnel.wizard.close", "Закрыть")
     LogDebug "configure-menu", "ready=true"
 End Sub
 
@@ -136,6 +131,7 @@ Private Sub ApplyDesignerLocalization()
     SetDesignerCaption "lbl_section_employee", "personnel.wizard.section.employee", "1. Найти сотрудника"
     SetDesignerCaption "lbl_search", "personnel.wizard.search", "Фамилия, личный или табельный номер"
     SetDesignerCaption "lbl_search_results", "personnel.wizard.search_results", "Результат поиска"
+    SetDesignerCaption "lbl_search_matches_hint", "personnel.wizard.matches_hint", "Совпадения (нажмите для выбора)"
     SetDesignerCaption "lbl_section_order", "personnel.wizard.section.order", "2. Реквизиты действия"
     SetDesignerCaption "lbl_event_date", "personnel.wizard.event_date", "Дата события"
     SetDesignerCaption "lbl_effective_date", "personnel.wizard.effective_date", "Вступает в силу"
@@ -174,7 +170,7 @@ Private Sub ApplyDesignerLocalization()
 End Sub
 
 Private Sub SetDesignerCaption(ByVal controlName As String, ByVal localizationKey As String, ByVal fallbackText As String)
-    FindDesignerControl(controlName).Caption = t(localizationKey, fallbackText)
+    FindDesignerControl(controlName).caption = t(localizationKey, fallbackText)
 End Sub
 
 Private Function FindDesignerControl(ByVal controlName As String) As Object
@@ -248,6 +244,7 @@ Private Sub PreviewEmployeeSearch()
     query = Trim$(mSearchText.value)
     If Len(query) < 2 Then
         SetText "search_results", ""
+        ClearSearchMatchesList
         Exit Sub
     End If
 
@@ -258,6 +255,7 @@ Private Sub PreviewEmployeeSearch()
         resultText = resultText & description
     Next item
     SetText "search_results", resultText
+    PopulateSearchMatchesList mSearchMatches
 End Sub
 
 Private Function FindAndLoadEmployee() As Boolean
@@ -275,7 +273,9 @@ Private Function FindAndLoadEmployee() As Boolean
     If mSearchMatches.count = 1 Then
         Set firstMatch = mSearchMatches(1)
         SetText "search_results", resultText
+        PopulateSearchMatchesList mSearchMatches
         SetText "employee_id", CStr(firstMatch("employee_id"))
+        WriteValues
         If mdlPersonnelEvents.LoadPersonnelWizardCurrentState() Then
             LoadValues
             mLoadedSignature = CurrentSignature
@@ -284,9 +284,11 @@ Private Function FindAndLoadEmployee() As Boolean
         End If
     ElseIf mSearchMatches.count = 0 And Trim$(TextOf("search")) <> "" Then
         SetText "search_results", ""
+        ClearSearchMatchesList
         SetText "status", t("personnel.wizard.search_empty", "Сотрудник не найден.")
     ElseIf mSearchMatches.count > 1 Then
         SetText "search_results", resultText
+        PopulateSearchMatchesList mSearchMatches
         SetText "status", t("personnel.wizard.search_refine", "Несколько совпадений: уточните поиск личным или табельным номером.")
     End If
 End Function
@@ -629,30 +631,30 @@ End Function
 
 Private Function PreviewFieldLabel(ByVal fieldKey As String) As String
     Select Case fieldKey
-        Case "new_rank": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_rank").Caption)
-        Case "new_position": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_position").Caption)
-        Case "new_section": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_section").Caption)
-        Case "new_military_unit": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_military_unit").Caption)
-        Case "new_vus": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_vus").Caption)
-        Case "event_date": PreviewFieldLabel = CStr(FindDesignerControl("lbl_event_date").Caption)
-        Case "effective_date": PreviewFieldLabel = CStr(FindDesignerControl("lbl_effective_date").Caption)
-        Case "order_reference": PreviewFieldLabel = CStr(FindDesignerControl("lbl_order_reference").Caption)
-        Case "basis_text": PreviewFieldLabel = CStr(FindDesignerControl("lbl_basis_text").Caption)
-        Case "comment": PreviewFieldLabel = CStr(FindDesignerControl("lbl_comment").Caption)
-        Case "handover_date": PreviewFieldLabel = CStr(FindDesignerControl(IIf(CurrentActionType() = "EXCLUSION", "lbl_exclusion_handover_date", "lbl_transfer_handover_date")).Caption)
-        Case "acceptance_date": PreviewFieldLabel = CStr(FindDesignerControl("lbl_acceptance_date").Caption)
-        Case "duty_start_date": PreviewFieldLabel = CStr(FindDesignerControl("lbl_duty_start_date").Caption)
-        Case "destination_unit": PreviewFieldLabel = CStr(FindDesignerControl(IIf(CurrentActionType() = "EXCLUSION", "lbl_exclusion_destination_unit", "lbl_transfer_destination_unit")).Caption)
-        Case "destination_location": PreviewFieldLabel = CStr(FindDesignerControl(IIf(CurrentActionType() = "EXCLUSION", "lbl_exclusion_destination_location", "lbl_transfer_destination_location")).Caption)
-        Case "material_assistance_status": PreviewFieldLabel = CStr(FindDesignerControl("lbl_material_assistance_status").Caption)
-        Case "main_leave_status": PreviewFieldLabel = CStr(FindDesignerControl("lbl_main_leave_status").Caption)
-        Case "additional_leave_status": PreviewFieldLabel = CStr(FindDesignerControl("lbl_additional_leave_status").Caption)
+        Case "new_rank": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_rank").caption)
+        Case "new_position": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_position").caption)
+        Case "new_section": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_section").caption)
+        Case "new_military_unit": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_military_unit").caption)
+        Case "new_vus": PreviewFieldLabel = CStr(FindDesignerControl("lbl_new_vus").caption)
+        Case "event_date": PreviewFieldLabel = CStr(FindDesignerControl("lbl_event_date").caption)
+        Case "effective_date": PreviewFieldLabel = CStr(FindDesignerControl("lbl_effective_date").caption)
+        Case "order_reference": PreviewFieldLabel = CStr(FindDesignerControl("lbl_order_reference").caption)
+        Case "basis_text": PreviewFieldLabel = CStr(FindDesignerControl("lbl_basis_text").caption)
+        Case "comment": PreviewFieldLabel = CStr(FindDesignerControl("lbl_comment").caption)
+        Case "handover_date": PreviewFieldLabel = CStr(FindDesignerControl(IIf(CurrentActionType() = "EXCLUSION", "lbl_exclusion_handover_date", "lbl_transfer_handover_date")).caption)
+        Case "acceptance_date": PreviewFieldLabel = CStr(FindDesignerControl("lbl_acceptance_date").caption)
+        Case "duty_start_date": PreviewFieldLabel = CStr(FindDesignerControl("lbl_duty_start_date").caption)
+        Case "destination_unit": PreviewFieldLabel = CStr(FindDesignerControl(IIf(CurrentActionType() = "EXCLUSION", "lbl_exclusion_destination_unit", "lbl_transfer_destination_unit")).caption)
+        Case "destination_location": PreviewFieldLabel = CStr(FindDesignerControl(IIf(CurrentActionType() = "EXCLUSION", "lbl_exclusion_destination_location", "lbl_transfer_destination_location")).caption)
+        Case "material_assistance_status": PreviewFieldLabel = CStr(FindDesignerControl("lbl_material_assistance_status").caption)
+        Case "main_leave_status": PreviewFieldLabel = CStr(FindDesignerControl("lbl_main_leave_status").caption)
+        Case "additional_leave_status": PreviewFieldLabel = CStr(FindDesignerControl("lbl_additional_leave_status").caption)
         Case Else: PreviewFieldLabel = fieldKey
     End Select
 End Function
 
 Private Function PreviewValue(ByVal rawValue As Variant, Optional ByVal emptyText As String = "-") As String
-    If IsError(rawValue) Or IsNull(rawValue) Or IsEmpty(rawValue) Then Exit Function
+    If isError(rawValue) Or IsNull(rawValue) Or IsEmpty(rawValue) Then Exit Function
     If IsDate(rawValue) Then
         PreviewValue = Format$(CDate(rawValue), "dd.mm.yyyy")
     Else
@@ -664,3 +666,61 @@ End Function
 Private Sub LogDebug(ByVal actionName As String, ByVal detailText As String)
     If DEBUG_LOGGING Then Debug.Print "[PERSONNEL-ACTION-V2] action=" & actionName & "; " & detailText
 End Sub
+Private Sub ClearSearchMatchesList()
+    If mSearchMatchesList Is Nothing Then Exit Sub
+    mSyncingSearchList = True
+    mSearchMatchesList.Clear
+    mSyncingSearchList = False
+End Sub
+
+Private Sub PopulateSearchMatchesList(ByVal matches As Collection)
+    Dim item As Object
+    Dim rowIdx As Long
+
+    If mSearchMatchesList Is Nothing Then Exit Sub
+    mSyncingSearchList = True
+    mSearchMatchesList.Clear
+    If Not matches Is Nothing Then
+        For Each item In matches
+            mSearchMatchesList.AddItem CStr(item("fio"))
+            rowIdx = mSearchMatchesList.ListCount - 1
+            mSearchMatchesList.List(rowIdx, 1) = CStr(item("personal_number"))
+            mSearchMatchesList.List(rowIdx, 2) = CStr(item("table_number"))
+            mSearchMatchesList.List(rowIdx, 3) = CStr(item("employee_id"))
+        Next item
+    End If
+    mSyncingSearchList = False
+End Sub
+
+Private Sub SelectSearchMatchAt(ByVal rowIndex As Long)
+    Dim selectedEmployeeID As String
+
+    If mSyncingSearchList Or mSearchMatchesList Is Nothing Then Exit Sub
+    If rowIndex < 0 Or rowIndex >= mSearchMatchesList.ListCount Then Exit Sub
+    selectedEmployeeID = Trim$(CStr(mSearchMatchesList.List(rowIndex, 3)))
+    If selectedEmployeeID = "" Then Exit Sub
+
+    If mPreviewState <> "EDITING" And mPreviewState <> "SAVED" Then CancelPreviewInternal False
+    SetText "employee_id", selectedEmployeeID
+    WriteValues
+    If mdlPersonnelEvents.LoadPersonnelWizardCurrentState() Then
+        LoadValues
+        mLoadedSignature = CurrentSignature
+        SetText "status", t("personnel.wizard.employee_loaded", "Карточка сотрудника загружена.")
+    Else
+        SetText "status", CStr(Application.StatusBar)
+    End If
+End Sub
+
+Private Sub mSearchMatchesList_Click()
+    SelectSearchMatchAt mSearchMatchesList.ListIndex
+End Sub
+
+Private Sub mSearchMatchesList_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
+    If KeyCode = vbKeyReturn Then
+        KeyCode = 0
+        SelectSearchMatchAt mSearchMatchesList.ListIndex
+    End If
+End Sub
+
+

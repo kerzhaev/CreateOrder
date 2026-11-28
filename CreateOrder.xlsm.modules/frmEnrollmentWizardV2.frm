@@ -584,6 +584,12 @@ Private Sub ApplyDesignerLocalization()
     SetDesignerCaption "lbl___________54", "enrollment.field.extra_onetime_basis", "Приказ / основание", 1
     SetDesignerCaption "lbl___________63", "enrollment.field.extra_onetime_basis", "Приказ / основание", 2
     SetDesignerCaption "lbl___________72", "enrollment.field.extra_onetime_basis", "Приказ / основание", 3
+    txtBirthDate.ControlTipText = t("enrollment.tip.date", "Формат даты: ДД.ММ.ГГГГ")
+    txtInn.ControlTipText = t("enrollment.tip.inn", "ИНН физического лица: 12 цифр")
+    txtSnils.ControlTipText = t("enrollment.tip.snils", "СНИЛС: 11 цифр (XXX-XXX-XXX XX)")
+    txtPassportSeries.ControlTipText = t("enrollment.tip.passport_series", "Серия паспорта: 4 цифры")
+    txtPassportNumber.ControlTipText = t("enrollment.tip.passport_number", "Номер паспорта: 6 цифр")
+    txtPassportCode.ControlTipText = t("enrollment.tip.passport_code", "Код подразделения: XXX-XXX")
 End Sub
 
 Private Sub SetDesignerCaption(ByVal controlName As String, ByVal localizationKey As String, ByVal fallbackText As String, Optional ByVal captionIndex As Long = 0)
@@ -623,7 +629,7 @@ Private Sub RefreshInlineSearchResults()
         Exit Sub
     End If
 
-    lastRow = wsStaff.Cells(wsStaff.Rows.count, mdlHelper.colFIO_Global).End(xlUp).Row
+    lastRow = wsStaff.Cells(wsStaff.rows.count, mdlHelper.colFIO_Global).End(xlUp).Row
     colTableNumber = mdlHelper.FindTableNumberColumn(wsStaff)
 
     For rowNum = 2 To lastRow
@@ -1704,9 +1710,15 @@ Private Function BackendYesNo(ByVal fieldKey As String) As Boolean
 End Function
 
 Private Function SafeText(ByVal rawValue As Variant) As String
-    If IsError(rawValue) Then Exit Function
+    If isError(rawValue) Then Exit Function
     If IsNull(rawValue) Then Exit Function
     SafeText = Trim$(CStr(rawValue))
 End Function
+
+
+
+
+
+
 
 

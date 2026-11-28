@@ -29,7 +29,8 @@ Public Sub OpenAttractionListWizard()
         t("attraction.list.title", "Attraction list")
     Exit Sub
 Failed:
-    MsgBox tf("attraction.list.failed", "Attraction list could not be created: {error}", "{error}", Err.Description), _
+    MsgBox tf("attraction.list.failed", "Attraction list could not be created: {error}", "{error}", _
+        FormatAttractionErrorsForUser(Err.Description)), _
         vbCritical, t("common.error", "Error")
 End Sub
 
@@ -1324,4 +1325,133 @@ Private Function RegistryHeaderColumn(ByVal ws As Worksheet, ByVal headerText As
         End If
     Next columnNumber
 End Function
+Private Function FormatAttractionErrorsForUser(ByVal rawErrorText As String) As String
+    Dim normalizedText As String
+    Dim lines() As String
+    Dim nonEmptyLines As Collection
+    Dim formattedLines As Collection
+    Dim i As Long
+    Dim lineText As String
+    Dim formatted As String
+    Dim maxItems As Long
+    Dim totalCount As Long
+    Dim outText As String
+    Dim hasStructured As Boolean
 
+    normalizedText = Replace$(rawErrorText, vbCrLf, vbLf)
+    normalizedText = Replace$(normalizedText, vbCr, vbLf)
+    lines = Split(normalizedText, vbLf)
+
+    Set nonEmptyLines = New Collection
+    For i = LBound(lines) To UBound(lines)
+        lineText = Trim$(lines(i))
+        If Len(lineText) > 0 Then
+            nonEmptyLines.Add lineText
+            If StrComp(Left$(lineText, 6), "ERROR|", vbTextCompare) = 0 Or _
+               StrComp(Left$(lineText, 8), "WARNING|", vbTextCompare) = 0 Then
+                hasStructured = True
+            End If
+        End If
+    Next i
+
+    If nonEmptyLines.Count = 0 Then
+        FormatAttractionErrorsForUser = Trim$(rawErrorText)
+        Exit Function
+    End If
+
+    If nonEmptyLines.Count = 1 And Not hasStructured Then
+        FormatAttractionErrorsForUser = CStr(nonEmptyLines(1))
+        Exit Function
+    End If
+
+    Set formattedLines = New Collection
+    For i = 1 To nonEmptyLines.Count
+        formatted = FormatSingleAttractionErrorLine(CStr(nonEmptyLines(i)))
+        If Len(formatted) > 0 Then formattedLines.Add formatted
+    Next i
+
+    maxItems = 12
+    totalCount = formattedLines.Count
+    For i = 1 To totalCount
+        If i > maxItems Then Exit For
+        If Len(outText) > 0 Then outText = outText & vbCrLf
+        outText = outText & ChrW$(8226) & " " & CStr(formattedLines(i))
+    Next i
+
+    If totalCount > maxItems Then
+        outText = outText & vbCrLf & "... " & mdlHelper.Ru(1080, 32, 1077, 1097, 1105) & " " & CStr(totalCount - maxItems)
+    End If
+
+    FormatAttractionErrorsForUser = outText
+End Function
+
+Private Function FormatSingleAttractionErrorLine(ByVal rawLine As String) As String
+    Dim isError As Boolean
+    Dim isWarning As Boolean
+    Dim parts() As String
+    Dim kv() As String
+    Dim i As Long
+    Dim keyName As String
+    Dim keyValue As String
+    Dim msgText As String
+    Dim pnText As String
+    Dim rowText As String
+    Dim pairText As String
+    Dim colText As String
+    Dim contextParts As String
+    Dim prefixText As String
+
+    isError = (StrComp(Left$(rawLine, 6), "ERROR|", vbTextCompare) = 0)
+    isWarning = (StrComp(Left$(rawLine, 8), "WARNING|", vbTextCompare) = 0)
+    If Not isError And Not isWarning Then
+        FormatSingleAttractionErrorLine = rawLine
+        Exit Function
+    End If
+
+    parts = Split(rawLine, "|")
+    For i = LBound(parts) + 1 To UBound(parts)
+        If InStr(1, parts(i), "=", vbBinaryCompare) > 0 Then
+            kv = Split(parts(i), "=", 2)
+            keyName = LCase$(Trim$(kv(0)))
+            keyValue = Trim$(kv(1))
+            Select Case keyName
+                Case "message"
+                    msgText = keyValue
+                Case "pn"
+                    pnText = keyValue
+                Case "row"
+                    rowText = keyValue
+                Case "pair"
+                    pairText = keyValue
+                Case "column"
+                    colText = keyValue
+            End Select
+        End If
+    Next i
+
+    If Len(msgText) = 0 Then
+        FormatSingleAttractionErrorLine = rawLine
+        Exit Function
+    End If
+
+    If Len(pnText) > 0 Then AppendContextPart contextParts, mdlHelper.Ru(1083, 1080, 1095, 1085, 1099, 1081, 32, 8470) & " " & pnText
+    If Len(rowText) > 0 Then AppendContextPart contextParts, mdlHelper.Ru(1089, 1090, 1088, 1086, 1082, 1072) & " " & rowText
+    If Len(pairText) > 0 Then AppendContextPart contextParts, mdlHelper.Ru(1087, 1072, 1088, 1072) & " " & pairText
+    If Len(colText) > 0 Then AppendContextPart contextParts, mdlHelper.Ru(1089, 1090, 1086, 1083, 1073, 1077, 1094) & " " & colText
+
+    If isWarning Then
+        prefixText = "[" & mdlHelper.Ru(1055, 1088, 1077, 1076, 1091, 1087, 1088, 1077, 1078, 1076, 1077, 1085, 1080, 1077) & "] "
+    End If
+
+    If Len(contextParts) > 0 Then
+        FormatSingleAttractionErrorLine = prefixText & msgText & " (" & contextParts & ")"
+    Else
+        FormatSingleAttractionErrorLine = prefixText & msgText
+    End If
+End Function
+
+Private Sub AppendContextPart(ByRef target As String, ByVal partText As String)
+    If Len(Trim$(partText)) = 0 Then Exit Sub
+    If Len(target) > 0 Then target = target & ", "
+    target = target & partText
+End Sub

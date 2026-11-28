@@ -55,8 +55,8 @@ Assert-Condition (-not $formText.Contains('Controls.Add(')) 'Data integrity form
 Assert-Condition (-not [regex]::IsMatch($formText, '\.(Left|Top|Width|Height)\s*=')) 'Data integrity form must not override owner geometry at runtime.'
 Assert-Condition (-not [regex]::IsMatch($formText, '(?<!\r)\n')) 'Data integrity .frm must use CRLF.'
 $manifest = @(Import-Csv -LiteralPath $manifestPath)
-Assert-Condition ($manifest.Count -eq 11) "Unexpected data integrity manifest size: $($manifest.Count)."
-Assert-Condition (@($manifest.designer_name | Sort-Object -Unique).Count -eq 11) 'Data integrity control names must be unique.'
+Assert-Condition ($manifest.Count -eq 13) "Unexpected data integrity manifest size: $($manifest.Count)."
+Assert-Condition (@($manifest.designer_name | Sort-Object -Unique).Count -eq 13) 'Data integrity control names must be unique.'
 
 $projectRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
@@ -77,13 +77,20 @@ try {
     $component = $workbook.VBProject.VBComponents.Item($TargetComponentName)
     Assert-Condition ($component.Type -eq 3) 'Data integrity component is not a UserForm.'
     $designer = $component.Designer
-    foreach ($name in @('lblTitle', 'lblDescription', 'lblSeverity', 'cboSeverity', 'lblCategory', 'cboCategory', 'lblSummary', 'txtFindings', 'lblReadOnly', 'btnScan', 'btnClose')) {
+    foreach ($name in @('lblTitle', 'lblDescription', 'lblSeverity', 'cboSeverity', 'lblCategory', 'cboCategory', 'lblSummary', 'lblColumnsHeader', 'lstFindings', 'txtFindings', 'lblReadOnly', 'btnScan', 'btnClose')) {
         try { $null = $designer.Controls.Item($name) } catch { throw "Missing data integrity control: $name" }
     }
+    $lstFindings = $designer.Controls.Item('lstFindings')
+    Assert-Condition ([int]$lstFindings.ColumnCount -eq 5) 'Findings ListBox must have 5 columns.'
+    Assert-Condition ([string]$lstFindings.FontName -eq 'Segoe UI') 'Findings ListBox must use Segoe UI font.'
     $findings = $designer.Controls.Item('txtFindings')
     Assert-Condition ([bool]$findings.Locked) 'Findings textbox must be locked.'
     Assert-Condition ([bool]$findings.MultiLine) 'Findings textbox must be multiline.'
     Assert-Condition ([int]$findings.ScrollBars -gt 0) 'Findings textbox must have scrollbars.'
+    $lstFindings = $null
+    $findings = $null
+    $designer = $null
+    $component = $null
     $workbook.Close($false)
     $workbook = $null
     $excel.Quit()

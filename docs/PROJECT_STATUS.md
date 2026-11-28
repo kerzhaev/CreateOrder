@@ -2,6 +2,35 @@
 
 > Последнее обновление: 28.11.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
 
+## Stage B: улучшение интерфейса, читаемости и подсказок — внедрено и проверено 28.11.2026
+
+**Цель и состояние:** модернизированы ключевые формы (`frmDataIntegrityCenter`, `frmPersonnelHistoryCenter`, `frmGroupedPersonnelOrderWizard`, `frmPersonnelActionWizardV2`, `frmEnrollmentWizardV2`), добавлены всплывающие подсказки для всех элементов ленты `СВО Макросы` и человекочитаемое форматирование ошибок для оператора. Все изменения безопасно импортированы в закрытую `CreateOrder.xlsm`, экспортированы в `.frm`/`.frx`/`.layout.csv` и подтверждены полным прогоном автотестов и Release-Gate (`Verify`) на ветке `feature/stage-b-ui-improvements`. Спецификация: [.spec/tasks/stage-b-ui-improvements-2026-11-28.md](../.spec/tasks/stage-b-ui-improvements-2026-11-28.md).
+
+**Сделано:**
+- `resources/customUI14.xml` и `ModuleLocalization.bas` (синхронизировано с листом `Localization`, `935` ключей): добавлены русские `getScreentip` и `getSupertip` на все 50 элементов ленты, а также новые ключи интерфейса Stage B через `AddSafe`.
+- `frmDataIntegrityCenter` и `frmPersonnelHistoryCenter`: внедрена Master-Detail навигация на базе design-time 5-колоночных списков (`lstFindings`, `lstTimeline`) и `mdlPersonnelHistoryCenter.GetPersonnelHistoryRows`; клик подгружает подробности/идентификаторы, двойной клик по документу в истории открывает файл, `Enter` в поиске запускает поиск.
+- `frmGroupedPersonnelOrderWizard` и `mdlGroupedPersonnelOrderExport.bas`: добавлен интерактивный чекбокс-список событий `lstEvents` (`MultiSelect=1`, `ListStyle=1`, 5 колонок) с кнопками массового выбора `btnSelectAll`/`btnClearSelection`, синхронизацией `txtEventIDs` и человекочитаемым отчётом `FormatGroupedOrderReportForUi`.
+- `frmPersonnelActionWizardV2`: добавлен кликабельный 4-колоночный список совпадений поиска `lst_search_matches` и подсказка `lbl_search_matches_hint` в `fraWizard` со сдвигом нижних элементов на `+56 pt`; при выборе совпадения вызывается `WriteValues` до `LoadPersonnelWizardCurrentState()` (устранено ложное срабатывание защиты несохранённых изменений при закрытии).
+- `frmEnrollmentWizardV2`: единая типографика `Segoe UI` и палитра Stage B, высота кнопки `btnClose` приведена к `28 pt`, добавлены подсказки формата (`ControlTipText`) на поля даты рождения, ИНН, СНИЛС и паспорта.
+- `mdlAttractionPeriodsWordExport.bas`: добавлен `FormatAttractionErrorsForUser` только для пользовательского `MsgBox` при ошибке `OpenAttractionListWizard`, без изменения машинных контрактов `BuildAttractionListPreview`/`ValidateAttractionList`/`ExportAttractionList*`.
+- Утилиты `tools/Upgrade-StageBUiFormsSafe.ps1`, `tools/Test-StageBUiSafe.ps1` и `Test-*Designer.ps1`: исправлены запись и чтение шрифта MSForms через `.FontName`/`.FontSize`/`.FontBold`, строковый формат `NumberFormat = '@'` при синхронизации `Localization`, тип `[float]` при изменении высоты формы и идемпотентная дедупликация `Export-BaselineFormLayoutCsv`.
+
+**Внедрение и резервные копии:**
+- Финальная резервная копия перед успешным импортом: [CreateOrder.before-stageb-ui.xlsm](../CreateOrderBackups/stage-b-ui-upgrade-20261128-150215/CreateOrder.before-stageb-ui.xlsm) (ранние снимки прогонов Wave 2 до финальных фиксов также сохранены в `CreateOrderBackups/stage-b-ui-upgrade-20261128-134213/` и `CreateOrderBackups/stage-b-ui-upgrade-20261128-145311/`).
+- Текущий SHA-256 `CreateOrder.xlsm`: `6E994D4C49CCC06D28FE654640759C01553CFDCFD5635939ED960D041F3B36AD`.
+
+**Проверка (после финального импорта и синхронизации):**
+- `tools/Upgrade-StageBUiFormsSafe.ps1` — PASS (`STAGE_B_UI_UPGRADE_OK|locKeys=935`).
+- `tools/Test-StageBUiSafe.ps1` — PASS (`STAGE_B_UI_TEST_OK|csvFiles=6;visibleControls=423|STAGE_B_PROBE_OK|tips=10`, 0 перекрытий по всем `.layout.csv`, проверены `Segoe UI`, интерактивность всех 5 форм и 10 Ribbon-подсказок).
+- `tools/Test-RibbonClarity.ps1` — PASS (`RIBBON_CLARITY_OK|groups=5|ids=69|actions=44|primaryAttraction=first`).
+- `tools/Test-ComCompileAndLegacyExportsSafe.ps1` — PASS (`VBE_FULL_COMPILE_OK|enabled_after=False|dialogs=0` и `COM_DEEP_VERIFY_ALL_OK`, 4 legacy Word-экспорта без утечек `EXCEL`/`WINWORD`).
+- `tools/Test-BugfixRemediationSafe.ps1` — PASS (`BUGFIX_REMEDIATION_OK|OK|zvanie=Рядовому|periods=1|unique_ids=30`).
+- `tools/Invoke-CreateOrderReleaseGate.ps1 -Mode Verify -SkipManual` — PASS (`exit=0`, `source-book-sync = PASS`, `full-acceptance = PASS`, все 25 автоматических проверок `PASS`, `manual-owner-gate = WARN` из-за `-SkipManual`). Отчёт: [report.md](../Trash/release-gate-20261128-150448/report.md) ([report.json](../Trash/release-gate-20261128-150448/report.json)).
+
+**Открытые решения и следующий шаг:**
+- Срок публичного периода в `modActivation.GetPublicExpiryDate` (`DateSerial(2026, 12, 31)`) остаётся без изменений.
+- Следующий шаг: ручная визуальная приёмка обновлённых форм и Ribbon-подсказок владельцем в Excel (`UI_VISUAL_VERIFIED=partial`), затем при необходимости сборка релиза командой `tools/Invoke-CreateOrderReleaseGate.ps1 -Mode Release`.
+
 ## Ремедиация 7 дефектов целостности, кириллицы, границ ДСО, COM-очистки, разметки V2 и ID — внедрено и проверено 28.11.2026
 
 **Цель и состояние:** устранены 7 подтверждённых дефектов в VBA-модулях, формах и разметке мастера зачисления V2, без изменения `modActivation.GetPublicExpiryDate` (`DateSerial(2026, 12, 31)`). Все изменения импортированы в закрытую `CreateOrder.xlsm` после disposable preflight-проверок и создания резервных копий. Спецификация: [.spec/tasks/bugfix-remediation-2026-11-28.md](../.spec/tasks/bugfix-remediation-2026-11-28.md).
