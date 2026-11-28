@@ -1,0 +1,70 @@
+{
+  "generated_at": "2026-09-06T15:05:53.612292+00:00",
+  "nodes": {
+    "docs_featurespec_paymentsandenrollment_rules_engine_requirements": {
+      "code_fingerprint": "f71832bf9af687e530d685f4d28007e6d8ba4b5352636771ae3a0052155cea89",
+      "label": "Rules engine requirements",
+      "last": "2026-08-29T01:00:16.344522+00:00",
+      "provenance": [
+        {
+          "date": "2026-08-29T01:00:16.344522+00:00",
+          "outcome": "useful",
+          "q": "Как еще можно у улучшить нашу программу? Какие твои предложения?"
+        }
+      ],
+      "score": 0.820035783,
+      "source_file": "docs/FeatureSpec_PaymentsAndEnrollment.md",
+      "status": "tentative",
+      "uses": 1
+    },
+    "spec_tasks_enrollment_allowance_rules_order_forms_move_exclusion": {
+      "code_fingerprint": "e2f460ab33cc0fcf807613553608110d41eb86ed25ed49c1f64c7905337216cb",
+      "label": "order-forms-move-exclusion.md",
+      "last": "2026-08-29T01:00:16.344522+00:00",
+      "provenance": [
+        {
+          "date": "2026-08-29T01:00:16.344522+00:00",
+          "outcome": "useful",
+          "q": "Как еще можно у улучшить нашу программу? Какие твои предложения?"
+        }
+      ],
+      "score": 0.820035783,
+      "source_file": ".spec/tasks/enrollment-allowance-rules/order-forms-move-exclusion.md",
+      "status": "tentative",
+      "uses": 1
+    },
+    "spec_tasks_personnel_action_wizard_usability_2026_07_15": {
+      "code_fingerprint": "a726ed3df66a6703385c66543a7698454a8b55282951521950d866b3e08af344",
+      "label": "personnel-action-wizard-usability-2026-07-15.md",
+      "last": "2026-08-29T01:00:16.344522+00:00",
+      "provenance": [
+        {
+          "date": "2026-08-29T01:00:16.344522+00:00",
+          "outcome": "useful",
+          "q": "Как еще можно у улучшить нашу программу? Какие твои предложения?"
+        }
+      ],
+      "score": 0.820035783,
+      "source_file": ".spec/tasks/personnel-action-wizard-usability-2026-07-15.md",
+      "status": "tentative",
+      "uses": 1
+    },
+    "tools_test_personnelactionwizardsafe": {
+      "code_fingerprint": "5ee49d49c946e8fd9bb46543c73d8441029222f6a3b1dfc74753c992e68a33a8",
+      "label": "Test-PersonnelActionWizardSafe.ps1",
+      "last": "2026-08-29T01:00:16.344522+00:00",
+      "provenance": [
+        {
+          "date": "2026-08-29T01:00:16.344522+00:00",
+          "outcome": "useful",
+          "q": "Как еще можно у улучшить нашу программу? Какие твои предложения?"
+        }
+      ],
+      "score": 0.820035783,
+      "source_file": "tools/Test-PersonnelActionWizardSafe.ps1",
+      "status": "tentative",
+      "uses": 1
+    }
+  },
+  "version": 1
+}

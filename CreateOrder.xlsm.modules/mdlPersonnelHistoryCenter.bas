@@ -7,6 +7,7 @@ Private Const EVENTS_SHEET As String = "PersonnelEvents"
 Private Const SNAPSHOTS_SHEET As String = "PersonnelStateSnapshots"
 Private Const ASSIGNMENTS_SHEET As String = "PaymentAssignments"
 Private Const DOCUMENTS_SHEET As String = "DocumentRegistry"
+Private Const DOCUMENT_LINKS_SHEET As String = "DocumentEventLinks"
 Private Const STAFF_SYNC_LOG_SHEET As String = "StaffStateSyncLog"
 
 Public Function ResolvePersonnelHistoryEmployeeID(ByVal query As String) As String
@@ -52,21 +53,31 @@ End Function
 
 Public Function GetPersonnelHistoryDocumentPath(ByVal employeeID As String, ByVal eventID As String, Optional ByVal documentID As String = "") As String
     Dim documentSheet As Worksheet
-    Dim eventSheet As Worksheet
+    Dim linksMap As Object
     Dim rowNum As Long
     Dim lastRow As Long
     Dim pathText As String
+    Dim currentDocID As String
     Dim currentEventID As String
+    Dim trimmedEventID As String
+    Dim trimmedDocID As String
+    Dim matchesEvent As Boolean
 
     On Error GoTo Failed
     If FindEmployeeRow(Trim$(employeeID)) = 0 Then Err.Raise vbObjectError + 761, "mdlPersonnelHistoryCenter", "Employee was not found."
-    If Not EventBelongsToEmployee(Trim$(eventID), Trim$(employeeID)) Then Err.Raise vbObjectError + 762, "mdlPersonnelHistoryCenter", "Event does not belong to the selected employee."
+    trimmedEventID = Trim$(eventID)
+    trimmedDocID = Trim$(documentID)
+    If Not EventBelongsToEmployee(trimmedEventID, Trim$(employeeID)) Then Err.Raise vbObjectError + 762, "mdlPersonnelHistoryCenter", "Event does not belong to the selected employee."
     Set documentSheet = ThisWorkbook.Worksheets(DOCUMENTS_SHEET)
+    Set linksMap = BuildDocumentLinksMap()
     lastRow = LastDataRow(documentSheet)
     For rowNum = 2 To lastRow
+        currentDocID = CellText(documentSheet.Cells(rowNum, 1).Value)
         currentEventID = CellText(documentSheet.Cells(rowNum, 2).Value)
-        If StrComp(currentEventID, Trim$(eventID), vbTextCompare) = 0 Then
-            If Len(Trim$(documentID)) = 0 Or StrComp(CellText(documentSheet.Cells(rowNum, 1).Value), Trim$(documentID), vbTextCompare) = 0 Then
+        matchesEvent = (StrComp(currentEventID, trimmedEventID, vbTextCompare) = 0)
+        If Not matchesEvent Then matchesEvent = DocumentLinkedToEvent(linksMap, currentDocID, trimmedEventID)
+        If matchesEvent Then
+            If Len(trimmedDocID) = 0 Or StrComp(currentDocID, trimmedDocID, vbTextCompare) = 0 Then
                 pathText = CellText(documentSheet.Cells(rowNum, 6).Value)
                 If Len(pathText) = 0 Then Err.Raise vbObjectError + 763, "mdlPersonnelHistoryCenter", "Document path is empty."
                 If Len(Dir$(pathText)) = 0 Then Err.Raise vbObjectError + 764, "mdlPersonnelHistoryCenter", "Registered document file is missing."
@@ -235,20 +246,129 @@ End Sub
 
 Private Sub AppendDocuments(ByRef resultText As String, ByVal employeeID As String, ByVal selectedEventID As String, ByRef itemCount As Long)
     Dim ws As Worksheet
+    Dim linksMap As Object
+    Dim seenDocs As Object
     Dim rowNum As Long
     Dim lastRow As Long
-    Dim eventID As String
+    Dim docID As String
+    Dim docKey As String
+    Dim directEventID As String
+    Dim matchedEventID As String
+    Dim trimmedSelectedEventID As String
+
     Set ws = ThisWorkbook.Worksheets(DOCUMENTS_SHEET)
+    Set linksMap = BuildDocumentLinksMap()
+    Set seenDocs = CreateObject("Scripting.Dictionary")
+    seenDocs.CompareMode = vbTextCompare
+    trimmedSelectedEventID = Trim$(selectedEventID)
     lastRow = LastDataRow(ws)
     For rowNum = 2 To lastRow
-        eventID = CellText(ws.Cells(rowNum, 2).Value)
-        If EventBelongsToEmployee(eventID, employeeID) And (Len(Trim$(selectedEventID)) = 0 Or StrComp(eventID, Trim$(selectedEventID), vbTextCompare) = 0) Then
-            AppendLine resultText, "DOCUMENT | id=" & CellText(ws.Cells(rowNum, 1).Value) & " | event=" & eventID & " | type=" & CellText(ws.Cells(rowNum, 3).Value) & " | number=" & CellText(ws.Cells(rowNum, 4).Value) & " | date=" & DateText(ws.Cells(rowNum, 5).Value) & " | status=" & CellText(ws.Cells(rowNum, 10).Value) & " | path=" & CellText(ws.Cells(rowNum, 6).Value)
-            itemCount = itemCount + 1
+        docID = CellText(ws.Cells(rowNum, 1).Value)
+        If Len(docID) > 0 Then docKey = docID Else docKey = "ROW:" & CStr(rowNum)
+        If Not seenDocs.Exists(docKey) Then
+            directEventID = CellText(ws.Cells(rowNum, 2).Value)
+            matchedEventID = vbNullString
+            If EventMatchesEmployeeFilter(directEventID, employeeID, trimmedSelectedEventID) Then
+                matchedEventID = directEventID
+            Else
+                matchedEventID = FindLinkedEventForEmployee(linksMap, docID, employeeID, trimmedSelectedEventID)
+            End If
+            If Len(matchedEventID) > 0 Then
+                seenDocs.Add docKey, True
+                AppendLine resultText, "DOCUMENT | id=" & docID & " | event=" & matchedEventID & " | type=" & CellText(ws.Cells(rowNum, 3).Value) & " | number=" & CellText(ws.Cells(rowNum, 4).Value) & " | date=" & DateText(ws.Cells(rowNum, 5).Value) & " | status=" & CellText(ws.Cells(rowNum, 10).Value) & " | path=" & CellText(ws.Cells(rowNum, 6).Value)
+                itemCount = itemCount + 1
+            End If
         End If
     Next rowNum
     If itemCount = 0 Then AppendLine resultText, "No registered documents."
 End Sub
+
+Private Function EventMatchesEmployeeFilter(ByVal eventID As String, ByVal employeeID As String, ByVal selectedEventID As String) As Boolean
+    If Len(eventID) = 0 Then Exit Function
+    If Not EventBelongsToEmployee(eventID, employeeID) Then Exit Function
+    If Len(selectedEventID) > 0 And StrComp(eventID, selectedEventID, vbTextCompare) <> 0 Then Exit Function
+    EventMatchesEmployeeFilter = True
+End Function
+
+Private Function BuildDocumentLinksMap() As Object
+    Dim ws As Worksheet
+    Dim map As Object
+    Dim lastRow As Long
+    Dim rowNum As Long
+    Dim docCol As Long
+    Dim eventCol As Long
+    Dim docID As String
+    Dim eventID As String
+    Dim items As Collection
+
+    Set map = CreateObject("Scripting.Dictionary")
+    map.CompareMode = vbTextCompare
+    Set ws = GetWorksheetOptional(DOCUMENT_LINKS_SHEET)
+    If ws Is Nothing Then
+        Set BuildDocumentLinksMap = map
+        Exit Function
+    End If
+    docCol = FindHeaderColumn(ws, "DocumentID", 1)
+    eventCol = FindHeaderColumn(ws, "EventID", 2)
+    lastRow = LastDataRow(ws)
+    For rowNum = 2 To lastRow
+        docID = CellText(ws.Cells(rowNum, docCol).Value)
+        eventID = CellText(ws.Cells(rowNum, eventCol).Value)
+        If Len(docID) > 0 And Len(eventID) > 0 Then
+            If Not map.Exists(docID) Then
+                Set items = New Collection
+                map.Add docID, items
+            Else
+                Set items = map(docID)
+            End If
+            items.Add eventID
+        End If
+    Next rowNum
+    Set BuildDocumentLinksMap = map
+End Function
+
+Private Function DocumentLinkedToEvent(ByVal linksMap As Object, ByVal docID As String, ByVal eventID As String) As Boolean
+    Dim linkedEventID As Variant
+    If linksMap Is Nothing Or Len(docID) = 0 Or Len(eventID) = 0 Then Exit Function
+    If Not linksMap.Exists(docID) Then Exit Function
+    For Each linkedEventID In linksMap(docID)
+        If StrComp(CStr(linkedEventID), eventID, vbTextCompare) = 0 Then
+            DocumentLinkedToEvent = True
+            Exit Function
+        End If
+    Next linkedEventID
+End Function
+
+Private Function FindLinkedEventForEmployee(ByVal linksMap As Object, ByVal docID As String, ByVal employeeID As String, ByVal selectedEventID As String) As String
+    Dim linkedEventID As Variant
+    If linksMap Is Nothing Or Len(docID) = 0 Then Exit Function
+    If Not linksMap.Exists(docID) Then Exit Function
+    For Each linkedEventID In linksMap(docID)
+        If EventMatchesEmployeeFilter(CStr(linkedEventID), employeeID, selectedEventID) Then
+            FindLinkedEventForEmployee = CStr(linkedEventID)
+            Exit Function
+        End If
+    Next linkedEventID
+End Function
+
+Private Function GetWorksheetOptional(ByVal sheetName As String) As Worksheet
+    On Error Resume Next
+    Set GetWorksheetOptional = ThisWorkbook.Worksheets(sheetName)
+    On Error GoTo 0
+End Function
+
+Private Function FindHeaderColumn(ByVal ws As Worksheet, ByVal headerName As String, ByVal fallbackColumn As Long) As Long
+    Dim lastCol As Long
+    Dim colNum As Long
+    lastCol = ws.Cells(1, ws.Columns.Count).End(xlToLeft).Column
+    For colNum = 1 To lastCol
+        If StrComp(CellText(ws.Cells(1, colNum).Value), headerName, vbTextCompare) = 0 Then
+            FindHeaderColumn = colNum
+            Exit Function
+        End If
+    Next colNum
+    FindHeaderColumn = fallbackColumn
+End Function
 
 Private Sub AppendStaffSync(ByRef resultText As String, ByVal employeeID As String, ByRef itemCount As Long)
     Dim ws As Worksheet

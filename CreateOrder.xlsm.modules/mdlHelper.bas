@@ -19,6 +19,7 @@ Private Const FIO_CASE_NOMINATIVE As String = "N"
 Private Const FIO_GENDER_UNKNOWN As Long = 0
 Private Const FIO_GENDER_MALE As Long = 1
 Private Const FIO_GENDER_FEMALE As Long = 2
+Private Const DSO_LAST_PERIOD_COLUMN As Long = 52
 
 Private Function StaffHeaderPersonalNumber() As String
     StaffHeaderPersonalNumber = Ru(1083, 1080, 1095, 1085, 1099, 1081, 32, 1085, 1086, 1084, 1077, 1088)
@@ -186,7 +187,7 @@ Public Sub InitStaffColumnIndexes()
     If wsStaff Is Nothing Then Exit Sub
     
     If Not FindColumnNumbers(wsStaff, colLichniyNomer_Global, colZvanie_Global, colFIO_Global, colDolzhnost_Global, colVoinskayaChast_Global) Then
-        ' ????????? ??? ????????? ?????? FindColumnNumbers, ????? ?????? ????????? ??????
+        ' Сообщение уже выводится внутри FindColumnNumbers, здесь просто прерываем работу
         End
     End If
 End Sub
@@ -269,7 +270,7 @@ Public Function FindColumnNumbers(ws As Worksheet, ByRef colLichniyNomer As Long
     Else
         FindColumnNumbers = False
         
-        ' ????????? ????????? ????? ?? ????????????? ????????
+        ' Формируем подробный отчет об отсутствующих колонках
         Dim missingCols As String
         missingCols = ""
         If colLichniyNomer = 0 Then missingCols = missingCols & "- " & StaffKeyPersonalNumber() & vbCrLf
@@ -328,7 +329,7 @@ Private Function ColumnContainsUnitText(ByVal ws As Worksheet, ByVal colNum As L
         If valueText <> "" Then
             If InStr(valueText, LCase$(StaffHeaderMilitaryUnit())) > 0 _
                Or InStr(valueText, LCase$(StaffHeaderArmyUnitAlt())) > 0 _
-               Or InStr(valueText, "РІ/С‡") > 0 Then
+               Or InStr(valueText, "в/ч") > 0 Then
                 ColumnContainsUnitText = True
                 Exit Function
             End If
@@ -424,26 +425,28 @@ End Function
 Public Function GetSettingCutBattalion() As Boolean
     On Error Resume Next
     Dim ws As Worksheet, val As Variant
-    Set ws = ThisWorkbook.Sheets("?????????")
-    If ws Is Nothing Then GetSettingCutBattalion = True: Exit Function
+    Set ws = ThisWorkbook.Sheets("Настройки")
+    If ws Is Nothing Then GetSettingCutBattalion = True: On Error GoTo 0: Exit Function
     val = ws.Range("B2").value
-    If IsEmpty(val) Then GetSettingCutBattalion = True: Exit Function
-    If UCase(CStr(val)) = "???" Or val = False Or val = 0 Then GetSettingCutBattalion = False Else GetSettingCutBattalion = True
+    If IsEmpty(val) Then GetSettingCutBattalion = True: On Error GoTo 0: Exit Function
+    If UCase(CStr(val)) = "НЕТ" Or val = False Or val = 0 Then GetSettingCutBattalion = False Else GetSettingCutBattalion = True
+    On Error GoTo 0
 End Function
 
 Public Sub SetupSettingsSheet()
     Dim ws As Worksheet
     On Error Resume Next
-    Set ws = ThisWorkbook.Sheets("?????????")
+    Set ws = ThisWorkbook.Sheets("Настройки")
+    On Error GoTo 0
     If ws Is Nothing Then
         Set ws = ThisWorkbook.Sheets.Add(After:=ThisWorkbook.Sheets(ThisWorkbook.Sheets.count))
-        ws.Name = "?????????"
-        ws.Cells(1, 1).value = "????????": ws.Cells(1, 2).value = "????????"
-        ws.Cells(2, 1).value = "???????? ???????? ??????????": ws.Cells(2, 2).value = "??"
+        ws.Name = "Настройки"
+        ws.Cells(1, 1).value = "Параметр": ws.Cells(1, 2).value = "Значение"
+        ws.Cells(2, 1).value = "Обрезать название батальона?": ws.Cells(2, 2).value = "ДА"
         ws.Columns("A:B").AutoFit
-        MsgBox "???? '?????????' ??????.", vbInformation
+        MsgBox "Лист 'Настройки' создан.", vbInformation
     Else
-        MsgBox "???? '?????????' ??? ??????????.", vbInformation
+        MsgBox "Лист 'Настройки' уже существует.", vbInformation
     End If
 End Sub
 
@@ -454,7 +457,7 @@ End Sub
 Public Function ParseDateSafe(val As Variant) As Date
     On Error Resume Next
     ParseDateSafe = 0
-    If IsEmpty(val) Or Trim(CStr(val)) = "" Then Exit Function
+    If IsEmpty(val) Or Trim(CStr(val)) = "" Then On Error GoTo 0: Exit Function
     
     Dim d As Date, sVal As String
     sVal = Trim(CStr(val))
@@ -464,18 +467,19 @@ Public Function ParseDateSafe(val As Variant) As Date
         d = CDate(CDbl(val))
         If Year(d) > 2000 And Year(d) < 2100 Then
             ParseDateSafe = d
+            On Error GoTo 0
             Exit Function
         End If
     End If
     
-    ' 1. ??????????? ???????????
+    ' 1. Стандартная конвертация
     If IsDate(sVal) Then
         d = CDate(sVal)
         If Year(d) < 2000 And Year(d) > 1900 Then d = DateSerial(Year(d) + 100, Month(d), Day(d))
-        If Year(d) > 2000 And Year(d) < 2100 Then ParseDateSafe = d: Exit Function
+        If Year(d) > 2000 And Year(d) < 2100 Then ParseDateSafe = d: On Error GoTo 0: Exit Function
     End If
     
-    ' 2. ?????? ??????
+    ' 2. Ручной разбор
     Dim parts() As String
     If InStr(sVal, ".") > 0 Then
         parts = Split(sVal, ".")
@@ -490,6 +494,7 @@ Public Function ParseDateSafe(val As Variant) As Date
             If y > 2000 And y < 2100 Then ParseDateSafe = DateSerial(y, CInt(parts(1)), CInt(parts(0)))
         End If
     End If
+    On Error GoTo 0
 End Function
 
 Public Function GetStaffData(queryValue As String, Optional byLichniyNomer As Boolean = True) As Object
@@ -515,7 +520,7 @@ Public Function FindEmployeeByAnyNumber(number As String) As Object
     Dim res As Object
     Set res = GetStaffData(number, True)
     
-    ' ???? ?? ????? ?? ???????, ??????? ?? ??????????
+    ' Если не нашли по личному, пробуем по табельному
     If res.count = 0 Then
         Dim wsStaff As Worksheet
         Dim colTable As Long
@@ -620,7 +625,7 @@ Public Function FindTableNumberColumn(ws As Worksheet) As Long
     
     For i = 1 To lastCol
         headerText = NormalizeHeaderText(CStr(ws.Cells(1, i).Value))
-        If headerText = "в„–" Or headerText = NormalizeHeaderText(StaffHeaderTableNumber()) Or InStr(headerText, NormalizeHeaderText(StaffHeaderTableNumber())) > 0 Then
+        If headerText = "№" Or headerText = NormalizeHeaderText(StaffHeaderTableNumber()) Or InStr(headerText, NormalizeHeaderText(StaffHeaderTableNumber())) > 0 Then
             val = ws.Cells(2, i).value
             If IsNumeric(val) And Not IsEmpty(val) Then
                 FindTableNumberColumn = i
@@ -632,7 +637,7 @@ Public Function FindTableNumberColumn(ws As Worksheet) As Long
 End Function
 
 Public Function GetStaffDataByTableNumber(tableNumber As String) As Object
-    ' ????? ??? ?????????????
+    ' Алиас для совместимости
     Set GetStaffDataByTableNumber = FindEmployeeByAnyNumber(tableNumber)
 End Function
 
@@ -648,7 +653,7 @@ SaveAsFallback:
     Exit Sub
 
 SaveFailed:
-    Err.Raise vbObjectError + 901, "SaveWordDocumentSafe", "РќРµ СѓРґР°Р»РѕСЃСЊ СЃРѕС…СЂР°РЅРёС‚СЊ РґРѕРєСѓРјРµРЅС‚ Word: " & filePath & ". " & Err.Description
+    Err.Raise vbObjectError + 901, "SaveWordDocumentSafe", "Не удалось сохранить документ Word: " & filePath & ". " & Err.Description
 End Sub
 
 Public Function IsWordAvailable() As Boolean
@@ -656,18 +661,22 @@ Public Function IsWordAvailable() As Boolean
     Dim app As Object: Set app = CreateObject("Word.Application")
     IsWordAvailable = Not app Is Nothing
     If Not app Is Nothing Then app.Quit
+    On Error GoTo 0
 End Function
 
 Public Sub CollectAllPersonPeriods(ws As Worksheet, rowNum As Long, periods As Collection)
     Dim lastCol As Long, j As Long, d1 As Date, d2 As Date
     lastCol = ws.Cells(rowNum, ws.Columns.count).End(xlToLeft).Column
+    If lastCol > DSO_LAST_PERIOD_COLUMN Then lastCol = DSO_LAST_PERIOD_COLUMN
     For j = 5 To lastCol Step 2
-        d1 = ParseDateSafe(ws.Cells(rowNum, j).value)
-        d2 = ParseDateSafe(ws.Cells(rowNum, j + 1).value)
-        If d1 > 0 And d2 > 0 Then
-            Dim p As Collection: Set p = New Collection
-            p.Add d1: p.Add d2: p.Add (DateDiff("d", d1, d2) + 1)
-            periods.Add p
+        If j + 1 <= lastCol Then
+            d1 = ParseDateSafe(ws.Cells(rowNum, j).value)
+            d2 = ParseDateSafe(ws.Cells(rowNum, j + 1).value)
+            If d1 > 0 And d2 > 0 Then
+                Dim p As Collection: Set p = New Collection
+                p.Add d1: p.Add d2: p.Add (DateDiff("d", d1, d2) + 1)
+                periods.Add p
+            End If
         End If
     Next j
 End Sub
@@ -683,8 +692,8 @@ Public Function FormatPeriodsForWord(periods As Collection, cutoff As Date, ByRe
     For i = 1 To sorted.count
         Set p = sorted(i)
         t = t + p(3)
-        s = s & "- ? " & Format(p(1), "dd.mm.yy") & " ?? " & Format(p(2), "dd.mm.yy") & " (" & p(3) & " ???.)"
-        If p(2) < cutoff Then s = s & " (?? ????????)"
+        s = s & "- с " & Format(p(1), "dd.mm.yy") & " по " & Format(p(2), "dd.mm.yy") & " (" & p(3) & " сут.)"
+        If p(2) < cutoff Then s = s & " (НЕ АКТУАЛЕН)"
         s = s & vbCrLf
     Next i
     r = (t \ 3) * 2
@@ -720,10 +729,12 @@ End Function
 
 Public Function hasCriticalErrors() As Boolean
     On Error Resume Next
-    Dim ws As Worksheet: Set ws = ThisWorkbook.Sheets("???")
+    Dim ws As Worksheet: Set ws = GetDsoWorksheet()
+    On Error GoTo 0
     If ws Is Nothing Then hasCriticalErrors = True: Exit Function
     Dim lastRow As Long: lastRow = ws.Cells(ws.Rows.count, "C").End(xlUp).Row
     Dim lastCol As Long: lastCol = ws.Cells(1, ws.Columns.count).End(xlToLeft).Column
+    If lastCol > DSO_LAST_PERIOD_COLUMN Then lastCol = DSO_LAST_PERIOD_COLUMN
     Dim i As Long, j As Long
     For i = 2 To lastRow
         For j = 5 To lastCol Step 2
@@ -743,18 +754,18 @@ Public Function SklonitDolzhnost(dolzhnost As String, VoinskayaChast As String) 
     Dim clean As String, role As String, body As String, res As String
     clean = LCase(Trim(dolzhnost))
     
-    ' 1. ????? ?????
+    ' 1. Режем хвост
     clean = CutUnitTail(clean)
     
-    ' 2. ?????????
+    ' 2. Разделяем
     Call SplitRoleAndBody(clean, role, body)
     
-    ' 3. ???????? ????
+    ' 3. Склоняем роль
     role = SklonitVoennayaDolzhnost(role)
     
     res = role
     If body <> "" Then res = res & " " & body
-    SklonitDolzhnost = res & " ????????? ????? " & VoinskayaChast
+    SklonitDolzhnost = res & " войсковой части " & VoinskayaChast
 End Function
 
 Private Function CutUnitTail(Text As String) As String
@@ -762,26 +773,26 @@ Private Function CutUnitTail(Text As String) As String
     cutBattalion = GetSettingCutBattalion()
     Dim t As String: t = Text
     
-    ' 1. ???????????? ?????: ??????
+    ' 1. ОБЯЗАТЕЛЬНАЯ РЕЗКА: Юрлица
     patterns = Array( _
-        "(\d+\s+)?(??????????|????????????|????????????????)\s+.*", _
-        "\d+\s+(?????|???????|???????|?????|?????????).*" _
+        "(\d+\s+)?(отдельного|гвардейского|краснознаменного)\s+.*", _
+        "\d+\s+(армии|дивизии|бригады|полка|батальона).*" _
     )
     For i = LBound(patterns) To UBound(patterns)
         t = RegExpReplace(t, patterns(i), "")
     Next i
     
-    ' 2. ??????? ??????????
+    ' 2. Крупные соединения
     patterns = Array( _
-        "(??????????|?????)\s+(?????|???????|???????).*" _
+        "(управления|штаба)\s+(полка|бригады|дивизии).*" _
     )
     For i = LBound(patterns) To UBound(patterns)
         t = RegExpReplace(t, patterns(i), "")
     Next i
     
-    ' 3. ???????? ?????
+    ' 3. Условная резка
     If cutBattalion Then
-        patterns = Array("(\d+\s+)?(?????????|?????????|??????????).*")
+        patterns = Array("(\d+\s+)?(батальона|дивизиона|эскадрильи).*")
         For i = LBound(patterns) To UBound(patterns)
             t = RegExpReplace(t, patterns(i), "")
         Next i
@@ -811,7 +822,7 @@ End Sub
 
 Private Function IsUnitKeyword(word As String) As Boolean
     Select Case LCase(word)
-        Case "??????", "????", "?????????", "???????", "???????", "??????", "???????", "???????", "???????", "??????", "??????", "????", "??????", "?????", "???????", "?????", "?????????", "??????", "????????", "??????????"
+        Case "взвода", "роты", "отделения", "расчета", "расчёта", "группы", "команды", "экипажа", "батареи", "службы", "пункта", "узла", "центра", "поста", "станции", "части", "секретной", "склада", "столовой", "гауптвахты"
             IsUnitKeyword = True
         Case Else
             IsUnitKeyword = False
@@ -820,62 +831,62 @@ End Function
 
 Public Function SklonitVoennayaDolzhnost(dolzhnost As String) As String
     Dim res As String: res = dolzhnost
-    If Left(res, 8) = "??????? " Then res = "???????? " & Mid(res, 9)
-    If Left(res, 8) = "??????? " Then res = "???????? " & Mid(res, 9)
-    If Left(res, 8) = "??????? " Then res = "???????? " & Mid(res, 9)
-    If Left(res, 8) = "??????? " Then res = "???????? " & Mid(res, 9)
+    If Left(res, 8) = "старший " Then res = "старшему " & Mid(res, 9)
+    If Left(res, 8) = "младший " Then res = "младшему " & Mid(res, 9)
+    If Left(res, 8) = "главный " Then res = "главному " & Mid(res, 9)
+    If Left(res, 8) = "ведущий " Then res = "ведущему " & Mid(res, 9)
     
-    res = Replace(res, "????????", "?????????")
-    res = Replace(res, "?????????", "??????????")
-    res = Replace(res, "???????????", "???????????")
-    res = Replace(res, "????????", "?????????")
-    res = Replace(res, "???????", "????????")
-    res = Replace(res, "????????", "????????")
-    res = Replace(res, "???????????????", "????????????????")
-    res = Replace(res, "?????????", "??????????")
-    res = Replace(res, "????????", "?????????")
-    res = Replace(res, "????????", "?????????")
-    res = Replace(res, "??????????", "???????????")
-    res = Replace(res, "??????", "???????")
-    res = Replace(res, "????????", "?????????")
-    res = Replace(res, "??????????", "???????????")
-    res = Replace(res, "?????????????", "??????????????")
-    res = Replace(res, "???????", "???????")
-    res = Replace(res, "?????", "??????")
-    res = Replace(res, "???????", "????????")
-    res = Replace(res, "???????", "????????")
-    res = Replace(res, "?????????????????", "?????????????????")
-    res = Replace(res, "????????", "?????????")
-    res = Replace(res, "????????", "????????")
-    res = Replace(res, "?????????", "??????????")
-    res = Replace(res, "????", "?????")
-    res = Replace(res, "????????", "?????????")
+    res = Replace(res, "командир", "командиру")
+    res = Replace(res, "начальник", "начальнику")
+    res = Replace(res, "заместитель", "заместителю")
+    res = Replace(res, "помощник", "помощнику")
+    res = Replace(res, "механик", "механику")
+    res = Replace(res, "водитель", "водителю")
+    res = Replace(res, "радиотелефонист", "радиотелефонисту")
+    res = Replace(res, "разведчик", "разведчику")
+    res = Replace(res, "оператор", "оператору")
+    res = Replace(res, "наводчик", "наводчику")
+    res = Replace(res, "инструктор", "инструктору")
+    res = Replace(res, "техник", "технику")
+    res = Replace(res, "электрик", "электрику")
+    res = Replace(res, "пулеметчик", "пулеметчику")
+    res = Replace(res, "гранатометчик", "гранатометчику")
+    res = Replace(res, "стрелок", "стрелку")
+    res = Replace(res, "сапер", "саперу")
+    res = Replace(res, "снайпер", "снайперу")
+    res = Replace(res, "курсант", "курсанту")
+    res = Replace(res, "делопроизводитель", "делопроизводителю")
+    res = Replace(res, "психолог", "психологу")
+    res = Replace(res, "старшина", "старшине")
+    res = Replace(res, "бухгалтер", "бухгалтеру")
+    res = Replace(res, "врач", "врачу")
+    res = Replace(res, "фельдшер", "фельдшеру")
     SklonitVoennayaDolzhnost = res
 End Function
 
 Public Function GetDolzhnostImenitelny(dolzhnost As String, VoinskayaChast As String) As String
-    GetDolzhnostImenitelny = CutUnitTail(LCase(Trim(dolzhnost))) & " ????????? ????? " & VoinskayaChast
+    GetDolzhnostImenitelny = CutUnitTail(LCase(Trim(dolzhnost))) & " войсковой части " & VoinskayaChast
 End Function
 
 Public Function SklonitZvanie(zvanie As String) As String
     Dim z As String: z = LCase(Trim(zvanie))
     Select Case z
-        Case "???????": SklonitZvanie = "????????"
-        Case "????????": SklonitZvanie = "?????????"
-        Case "??????? ???????": SklonitZvanie = "???????? ????????"
-        Case "???????": SklonitZvanie = "????????"
-        Case "??????? ???????": SklonitZvanie = "???????? ????????"
-        Case "????????": SklonitZvanie = "????????"
-        Case "?????????": SklonitZvanie = "??????????"
-        Case "??????? ?????????": SklonitZvanie = "???????? ??????????"
-        Case "??????? ?????????": SklonitZvanie = "???????? ??????????"
-        Case "?????????": SklonitZvanie = "??????????"
-        Case "??????? ?????????": SklonitZvanie = "???????? ??????????"
-        Case "???????": SklonitZvanie = "????????"
-        Case "?????": SklonitZvanie = "??????"
-        Case "????????????": SklonitZvanie = "?????????????"
-        Case "?????????": SklonitZvanie = "??????????"
-        Case "???????-?????": SklonitZvanie = "???????-??????"
+        Case "рядовой": SklonitZvanie = "Рядовому"
+        Case "ефрейтор": SklonitZvanie = "Ефрейтору"
+        Case "младший сержант": SklonitZvanie = "Младшему сержанту"
+        Case "сержант": SklonitZvanie = "Сержанту"
+        Case "старший сержант": SklonitZvanie = "Старшему сержанту"
+        Case "старшина": SklonitZvanie = "Старшине"
+        Case "прапорщик": SklonitZvanie = "Прапорщику"
+        Case "старший прапорщик": SklonitZvanie = "Старшему прапорщику"
+        Case "младший лейтенант": SklonitZvanie = "Младшему лейтенанту"
+        Case "лейтенант": SklonitZvanie = "Лейтенанту"
+        Case "старший лейтенант": SklonitZvanie = "Старшему лейтенанту"
+        Case "капитан": SklonitZvanie = "Капитану"
+        Case "майор": SklonitZvanie = "Майору"
+        Case "подполковник": SklonitZvanie = "Подполковнику"
+        Case "полковник": SklonitZvanie = "Полковнику"
+        Case "генерал-майор": SklonitZvanie = "Генерал-майору"
         Case Else: SklonitZvanie = UCase(Left(z, 1)) & Mid(z, 2)
     End Select
 End Function
@@ -887,11 +898,11 @@ End Function
 Public Function GetZvanieSkrasheno(zvanie As String) As String
     Dim z As String: z = LCase(Trim(zvanie))
     Select Case z
-        Case "??????? ???????": GetZvanieSkrasheno = "??. ????????"
-        Case "??????? ???????": GetZvanieSkrasheno = "??. ????????"
-        Case "??????? ?????????": GetZvanieSkrasheno = "??. ??????????"
-        Case "??????? ?????????": GetZvanieSkrasheno = "??. ??????????"
-        Case "??????? ?????????": GetZvanieSkrasheno = "??. ??????????"
+        Case "младший сержант": GetZvanieSkrasheno = "мл. сержанту"
+        Case "старший сержант": GetZvanieSkrasheno = "ст. сержанту"
+        Case "старший прапорщик": GetZvanieSkrasheno = "ст. прапорщику"
+        Case "младший лейтенант": GetZvanieSkrasheno = "мл. лейтенанту"
+        Case "старший лейтенант": GetZvanieSkrasheno = "ст. лейтенанту"
         Case Else: GetZvanieSkrasheno = SklonitZvanie(z)
     End Select
 End Function
@@ -1679,7 +1690,7 @@ Public Function RegExpExtract(ByVal Text As String, ByVal Pattern As String, Opt
     Dim objRegExp As Object, objMatches As Object, strResult As String, i As Integer
     On Error Resume Next
     Set objRegExp = CreateObject("VBScript.RegExp")
-    If objRegExp Is Nothing Then RegExpExtract = "": Exit Function
+    If objRegExp Is Nothing Then RegExpExtract = "": On Error GoTo 0: Exit Function
     With objRegExp
         .Global = True
         .IgnoreCase = Not MatchCase
@@ -1697,6 +1708,7 @@ Public Function RegExpExtract(ByVal Text As String, ByVal Pattern As String, Opt
         End If
     End If
     Set objRegExp = Nothing
+    On Error GoTo 0
 End Function
 
 Public Function RegExpMatch(ByVal Text As String, ByVal Pattern As String) As Boolean
@@ -1710,13 +1722,14 @@ Public Function RegExpMatch(ByVal Text As String, ByVal Pattern As String) As Bo
     End With
     RegExpMatch = objRegExp.Test(Text)
     Set objRegExp = Nothing
+    On Error GoTo 0
 End Function
 
 Public Function RegExpReplace(ByVal Text As String, ByVal Pattern As String, ByVal ReplaceWith As String) As String
     Dim objRegExp As Object
     On Error Resume Next
     Set objRegExp = CreateObject("VBScript.RegExp")
-    If objRegExp Is Nothing Then RegExpReplace = Text: Exit Function
+    If objRegExp Is Nothing Then RegExpReplace = Text: On Error GoTo 0: Exit Function
     With objRegExp
         .Global = True
         .IgnoreCase = True
@@ -1724,4 +1737,5 @@ Public Function RegExpReplace(ByVal Text As String, ByVal Pattern As String, ByV
     End With
     RegExpReplace = objRegExp.Replace(Text, ReplaceWith)
     Set objRegExp = Nothing
+    On Error GoTo 0
 End Function

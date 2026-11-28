@@ -589,6 +589,8 @@ try {
     Write-Output "Personnel event acceptance passed: $result"
 }
 finally {
+    if ($events -ne $null) { try { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($events) } catch {} }
+    if ($assignments -ne $null) { try { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($assignments) } catch {} }
     if ($workbook -ne $null) { try { $workbook.Close($false) } catch {} }
     if ($excel -ne $null) { try { $excel.Quit() } catch {} }
     if ($workbook -ne $null) { try { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($workbook) } catch {} }

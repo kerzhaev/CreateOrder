@@ -864,6 +864,7 @@ Private Function ReadTextFile(ByVal filePath As String) As String
 ReadError:
     On Error Resume Next
     If fileNumber > 0 Then Close #fileNumber
+    On Error GoTo 0
     ReadTextFile = ""
 End Function
 

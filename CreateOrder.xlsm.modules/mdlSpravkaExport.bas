@@ -185,6 +185,7 @@ CleanUp:
         wdApp.Quit
         Set wdApp = Nothing
     End If
+    On Error GoTo 0
 
     Set wsMain = Nothing
     Set wsStaff = Nothing

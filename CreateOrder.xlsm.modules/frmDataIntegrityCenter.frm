@@ -99,8 +99,11 @@ Private Sub RenderFiltered()
     Dim lines As Variant
     Dim lineText As String
     Dim parts As Variant
+    Dim allToken As String
     Dim severityFilter As String
     Dim categoryFilter As String
+    Dim showAllSeverity As Boolean
+    Dim showAllCategory As Boolean
     Dim resultText As String
     Dim i As Long
 
@@ -108,15 +111,18 @@ Private Sub RenderFiltered()
         txtFindings.Text = vbNullString
         Exit Sub
     End If
-    severityFilter = UCase$(CStr(cboSeverity.value))
-    categoryFilter = UCase$(CStr(cboCategory.value))
+    allToken = UCase$(Trim$(t("integrity.form.all", "ALL")))
+    severityFilter = UCase$(Trim$(CStr("" & cboSeverity.value)))
+    categoryFilter = UCase$(Trim$(CStr("" & cboCategory.value)))
+    showAllSeverity = (cboSeverity.ListIndex <= 0 Or severityFilter = "ALL" Or severityFilter = allToken Or severityFilter = "")
+    showAllCategory = (cboCategory.ListIndex <= 0 Or categoryFilter = "ALL" Or categoryFilter = allToken Or categoryFilter = "")
     lines = Split(mReport, vbCrLf)
     resultText = CStr(lines(0))
     For i = 1 To UBound(lines)
         lineText = CStr(lines(i))
         parts = Split(lineText, " | ")
         If UBound(parts) >= 1 Then
-            If (severityFilter = "ALL" Or UCase$(CStr(parts(0))) = severityFilter) And (categoryFilter = "ALL" Or UCase$(CStr(parts(1))) = categoryFilter) Then resultText = resultText & vbCrLf & lineText
+            If (showAllSeverity Or UCase$(Trim$(CStr(parts(0)))) = severityFilter) And (showAllCategory Or UCase$(Trim$(CStr(parts(1)))) = categoryFilter) Then resultText = resultText & vbCrLf & lineText
         End If
     Next i
     txtFindings.Text = resultText

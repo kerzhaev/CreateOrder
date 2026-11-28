@@ -291,6 +291,8 @@ try {
         @{ Id = 'history-center'; Script = Join-Path $projectRoot 'tools\Test-PersonnelHistoryCenterSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
         @{ Id = 'history-center-designer'; Script = Join-Path $projectRoot 'tools\Test-PersonnelHistoryCenterDesigner.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
         @{ Id = 'grouped-personnel-order'; Script = Join-Path $projectRoot 'tools\Test-GroupedPersonnelOrderSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
+         @{ Id = 'attraction-periods-word'; Script = Join-Path $projectRoot 'tools\Test-AttractionPeriodsWordSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
+        @{ Id = 'ribbon-clarity'; Script = Join-Path $projectRoot 'tools\Test-RibbonClarity.ps1'; Args = @() },
         @{ Id = 'personnel-ribbon'; Script = Join-Path $projectRoot 'tools\Test-PersonnelRibbonSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
         @{ Id = 'personnel-action'; Script = Join-Path $projectRoot 'tools\Test-PersonnelActionWizardSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
         @{ Id = 'personnel-events'; Script = Join-Path $projectRoot 'Test-PersonnelEvents.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
@@ -325,6 +327,10 @@ try {
             if ([string]::IsNullOrWhiteSpace($releasePath)) { throw 'Build-Release did not create a release artifact.' }
             Test-OpenXmlWorkbook -Path $releasePath
             Test-ExcelReadOnlyWorkbook -Path $releasePath
+            $releaseTemplatePath = Join-Path ([IO.Path]::GetDirectoryName($releasePath)) 'Список 2.docx'
+            if (-not (Test-Path -LiteralPath $releaseTemplatePath -PathType Leaf)) { throw 'Release artifact is missing the approved attraction-list DOCX template.' }
+            $releaseTemplateHash = (Get-FileHash -LiteralPath $releaseTemplatePath -Algorithm SHA256).Hash.ToUpperInvariant()
+            if ($releaseTemplateHash -ne 'AB978CAEE840A13961CDD7BCC06A87A3FFCCFF7C6B1DACEDE4589F4515D53364') { throw 'Release attraction-list template hash mismatch.' }
             Add-GateResult -Id 'release-artifact' -Status 'PASS' -DurationMs $timer.ElapsedMilliseconds -Message 'Release artifact passed Open XML and Excel read-only verification.' -LogPath (Join-Path $logDirectory 'build-release.log')
         } else {
             Add-GateResult -Id 'release-artifact' -Status 'PASS' -DurationMs $timer.ElapsedMilliseconds -Message 'Verify mode does not create a release artifact.'

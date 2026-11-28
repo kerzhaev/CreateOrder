@@ -163,6 +163,22 @@ finally {
 Write-Host "[4/4] �����������..." -ForegroundColor Yellow
 Copy-Item -Path $tempZip -Destination $OutputFile -Force
 
+# The attraction-list exporter resolves the approved DOCX beside the release
+# workbook. Package the exact owner-approved template with every release.
+$attractionTemplateSource = Join-Path $PSScriptRoot "ОбразцыДокументов\Список 2.docx"
+$attractionTemplateHash = "AB978CAEE840A13961CDD7BCC06A87A3FFCCFF7C6B1DACEDE4589F4515D53364"
+if (-not (Test-Path -LiteralPath $attractionTemplateSource -PathType Leaf)) {
+    Write-Host "[X] ������: ����������� ������ ������ ����������: $attractionTemplateSource" -ForegroundColor Red
+    Remove-Item $tempDir -Recurse -Force
+    exit 40
+}
+if ((Get-FileHash -LiteralPath $attractionTemplateSource -Algorithm SHA256).Hash.ToUpperInvariant() -ne $attractionTemplateHash) {
+    Write-Host "[X] ������: SHA-256 ����������� ������� �� ������������� ���������������� ��������." -ForegroundColor Red
+    Remove-Item $tempDir -Recurse -Force
+    exit 40
+}
+Copy-Item -LiteralPath $attractionTemplateSource -Destination (Join-Path $releaseDir "Список 2.docx") -Force
+
 # ������� ������
 Remove-Item $tempDir -Recurse -Force
 

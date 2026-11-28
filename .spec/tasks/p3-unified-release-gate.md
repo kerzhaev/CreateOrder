@@ -81,6 +81,12 @@
 
 ## 7. Фактическая проверка 30.08.2026
 
+## 7.1. Фактический выпуск 05.11.2026
+
+По запросу владельца `Build-Release.ps1` запущен с `-OutputDirectory` равным корню проекта. Полный `Release`-gate завершился `exit=0`; созданы [CreateOrder_Release_20261105_000409.xlsm](../../CreateOrder_Release_20261105_000409.xlsm) (SHA-256 `17EF2C449CC73199847F9E410C5C7AD4CAD31BBAB50D9F314474C6125BED1A3D`) и соседний утверждённый `Список 2.docx` (SHA-256 `AB978CAEE840A13961CDD7BCC06A87A3FFCCFF7C6B1DACEDE4589F4515D53364`).
+
+Отчёт выпуска — `Trash/release-gate-20261104-235724/report.md`, backup исходной книги — `CreateOrderBackups/release-gate-20261104-235724/CreateOrder.xlsm.before-release-gate.xlsm`. `source-book-sync`, все адресные тесты, `full-acceptance`, Open XML и Excel read-only для релизного файла — `PASS`; `manual-owner-gate` — `WARN`, поскольку запуск выполнен с `-SkipManual`. Нативная ручная визуальная приёмка Excel/Ribbon и live/deployment-проверка в этот выпуск не входят.
+
 `Verify -SkipManual` с P5 завершился `exit=0` в отчёте
 `Trash/release-gate-20260830-025544/report.md` после source/book sync, всех
 адресных тестов P1–P5, полного acceptance и read-only проверки. Grouped-тест

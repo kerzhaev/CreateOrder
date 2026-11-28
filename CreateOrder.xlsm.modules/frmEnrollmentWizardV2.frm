@@ -13,7 +13,6 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-
 Option Explicit
 
 Private Const RESULT_COL_PERSONAL_NUMBER As Long = 0
@@ -213,13 +212,13 @@ Private txtPreviewSection1 As Object
 Private txtPreviewSection2 As Object
 Private txtPreviewOutputPath As Object
 
-Private WithEvents cboEmployeeRankDynamic As MSForms.ComboBox
-Private WithEvents cboEmployeeTariffDynamic As MSForms.ComboBox
-Private WithEvents cboClassDynamic As MSForms.ComboBox
-Private WithEvents cboSecrecyDynamic As MSForms.ComboBox
-Private WithEvents cboFizoDynamic As MSForms.ComboBox
-Private WithEvents cboAchievementDynamic As MSForms.ComboBox
-Private WithEvents cboBankDynamic As MSForms.ComboBox
+Private WithEvents cboEmployeeRankDynamic As MSForms.comboBox
+Private WithEvents cboEmployeeTariffDynamic As MSForms.comboBox
+Private WithEvents cboClassDynamic As MSForms.comboBox
+Private WithEvents cboSecrecyDynamic As MSForms.comboBox
+Private WithEvents cboFizoDynamic As MSForms.comboBox
+Private WithEvents cboAchievementDynamic As MSForms.comboBox
+Private WithEvents cboBankDynamic As MSForms.comboBox
 
 Private currentSourceMode As String
 Private Const PREVIEW_PAGE_INDEX As Long = 6
@@ -238,11 +237,11 @@ Private Sub UserForm_Initialize()
     currentSourceMode = "manual"
     ReloadFromBackend
     UpdatePaymentBasisHighlights
-    lblStatus.Caption = t("enrollment.form.status.ready_to_pick", "Выберите сотрудника из листа 'Штат' или заполните карточку вручную. После выбора проверьте страницы мастера.")
+    lblStatus.caption = t("enrollment.form.status.ready_to_pick", "Выберите сотрудника из листа 'Штат' или заполните карточку вручную. После выбора проверьте страницы мастера.")
     Exit Sub
 
 ErrorHandler:
-    Err.Raise Err.Number, "frmEnrollmentWizardV2.UserForm_Initialize", Err.Description
+    Err.Raise Err.number, "frmEnrollmentWizardV2.UserForm_Initialize", Err.description
 End Sub
 
 Private Sub BindDesignerControls()
@@ -418,7 +417,7 @@ Private Function FindDesignerControlInContainer(ByVal containerHost As Object, B
     Dim foundControl As Object
 
     On Error Resume Next
-    Set foundControl = containerHost.Controls.Item(controlName)
+    Set foundControl = containerHost.Controls.item(controlName)
     On Error GoTo 0
     If Not foundControl Is Nothing Then
         Set FindDesignerControlInContainer = foundControl
@@ -426,7 +425,7 @@ Private Function FindDesignerControlInContainer(ByVal containerHost As Object, B
     End If
 
     For Each controlItem In containerHost.Controls
-        If TypeName(controlItem) = "MultiPage" Then
+        If typeName(controlItem) = "MultiPage" Then
             For Each pageItem In controlItem.Pages
                 Set foundControl = FindDesignerControlInContainer(pageItem, controlName)
                 If Not foundControl Is Nothing Then
@@ -434,7 +433,7 @@ Private Function FindDesignerControlInContainer(ByVal containerHost As Object, B
                     Exit Function
                 End If
             Next pageItem
-        ElseIf TypeName(controlItem) = "Frame" Then
+        ElseIf typeName(controlItem) = "Frame" Then
             Set foundControl = FindDesignerControlInContainer(controlItem, controlName)
             If Not foundControl Is Nothing Then
                 Set FindDesignerControlInContainer = foundControl
@@ -444,14 +443,14 @@ Private Function FindDesignerControlInContainer(ByVal containerHost As Object, B
     Next controlItem
 End Function
 Private Sub ApplyDesignerLocalization()
-    Me.Caption = t("enrollment.form.title", "Мастер зачисления")
-    pgEmployee.Caption = t("enrollment.page.employee", "Военнослужащий")
-    pgDocs.Caption = t("enrollment.page.docs", "Документы и даты")
-    pgMonthly.Caption = t("enrollment.page.monthly", "Ежемесячные выплаты")
-    pgOneTime.Caption = t("enrollment.page.onetime", "Разовые выплаты и реквизиты")
-    pgAdvanced.Caption = t("enrollment.page.advanced", "Основания выплат")
-    pgExtras.Caption = t("enrollment.page.extras", "Иные выплаты")
-    pgPreview.Caption = t("enrollment.page.preview", "Проверка и текст приказа")
+    Me.caption = t("enrollment.form.title", "Мастер зачисления")
+    pgEmployee.caption = t("enrollment.page.employee", "Военнослужащий")
+    pgDocs.caption = t("enrollment.page.docs", "Документы и даты")
+    pgMonthly.caption = t("enrollment.page.monthly", "Ежемесячные выплаты")
+    pgOneTime.caption = t("enrollment.page.onetime", "Разовые выплаты и реквизиты")
+    pgAdvanced.caption = t("enrollment.page.advanced", "Основания выплат")
+    pgExtras.caption = t("enrollment.page.extras", "Иные выплаты")
+    pgPreview.caption = t("enrollment.page.preview", "Проверка и текст приказа")
     SetDesignerCaption "lbl_____1", "enrollment.field.fio", "ФИО", 0
     SetDesignerCaption "lbl______________3", "enrollment.field.personal_number", "Личный номер", 0
     SetDesignerCaption "lbl_________________5", "enrollment.field.table_number", "Табельный номер", 0
@@ -593,7 +592,7 @@ Private Sub SetDesignerCaption(ByVal controlName As String, ByVal localizationKe
     Set targetControl = FindDesignerControl(controlName)
     resolvedCaption = t(localizationKey, fallbackText)
     If captionIndex > 0 Then resolvedCaption = Replace$(resolvedCaption, "{index}", CStr(captionIndex))
-    targetControl.Caption = resolvedCaption
+    targetControl.caption = resolvedCaption
 End Sub
 Private Sub txtSearch_Change()
     RefreshInlineSearchResults
@@ -619,19 +618,19 @@ Private Sub RefreshInlineSearchResults()
     lstResults.Clear
 
     If Len(query) < 2 Then
-        lblStatus.Caption = t("common.status_enter_min_chars", "Введите не менее 2 символов.")
+        lblStatus.caption = t("common.status_enter_min_chars", "Введите не менее 2 символов.")
         If Not btnLoadFromInlineSearchDynamic Is Nothing Then btnLoadFromInlineSearchDynamic.Enabled = False
         Exit Sub
     End If
 
-    lastRow = wsStaff.Cells(wsStaff.Rows.Count, mdlHelper.colFIO_Global).End(xlUp).Row
+    lastRow = wsStaff.Cells(wsStaff.Rows.count, mdlHelper.colFIO_Global).End(xlUp).Row
     colTableNumber = mdlHelper.FindTableNumberColumn(wsStaff)
 
     For rowNum = 2 To lastRow
-        fioValue = LCase$(Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colFIO_Global).Value)))
-        lnValue = LCase$(Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colLichniyNomer_Global).Value)))
+        fioValue = LCase$(Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colFIO_Global).value)))
+        lnValue = LCase$(Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colLichniyNomer_Global).value)))
         tableValue = ""
-        If colTableNumber > 0 Then tableValue = LCase$(Trim$(CStr(wsStaff.Cells(rowNum, colTableNumber).Value)))
+        If colTableNumber > 0 Then tableValue = LCase$(Trim$(CStr(wsStaff.Cells(rowNum, colTableNumber).value)))
 
         If InStr(1, fioValue, query, vbTextCompare) > 0 _
             Or InStr(1, lnValue, query, vbTextCompare) > 0 _
@@ -642,17 +641,17 @@ Private Sub RefreshInlineSearchResults()
     Next rowNum
 
     If foundCount = 0 Then
-        lblStatus.Caption = t("common.status_none", "Совпадения не найдены.")
+        lblStatus.caption = t("common.status_none", "Совпадения не найдены.")
         If Not btnLoadFromInlineSearchDynamic Is Nothing Then btnLoadFromInlineSearchDynamic.Enabled = False
     Else
-        lblStatus.Caption = tf("common.status_found", "Найдено: {count}", "{count}", foundCount)
+        lblStatus.caption = tf("common.status_found", "Найдено: {count}", "{count}", foundCount)
         If foundCount = 1 Then lstResults.ListIndex = 0
         If Not btnLoadFromInlineSearchDynamic Is Nothing Then btnLoadFromInlineSearchDynamic.Enabled = True
     End If
     Exit Sub
 
 ErrorHandler:
-    lblStatus.Caption = tf("enrollment.form.error.search", "Ошибка поиска сотрудника: {error}", "{error}", Err.Description)
+    lblStatus.caption = tf("enrollment.form.error.search", "Ошибка поиска сотрудника: {error}", "{error}", Err.description)
 End Sub
 
 Private Sub txtSearch_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
@@ -673,7 +672,7 @@ End Sub
 
 Private Sub lstResults_Click()
     If lstResults.ListCount = 0 Or lstResults.ListIndex < 0 Then Exit Sub
-    lblStatus.Caption = tf("enrollment.form.status.preview_found", "Найден сотрудник: {fio}", "{fio}", CStr(lstResults.List(lstResults.ListIndex, RESULT_COL_FIO)))
+    lblStatus.caption = tf("enrollment.form.status.preview_found", "Найден сотрудник: {fio}", "{fio}", CStr(lstResults.List(lstResults.ListIndex, RESULT_COL_FIO)))
 End Sub
 
 Private Sub lstResults_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
@@ -696,11 +695,11 @@ Private Sub btnSelect_Click()
     If selectedNumber = "" Then Exit Sub
 
     LoadEmployeeFromStaffNumber selectedNumber
-    mpWizard.Value = 0
+    mpWizard.value = 0
     Exit Sub
 
 ErrorHandler:
-    MsgBox tf("enrollment.form.error.load_employee", "Ошибка загрузки сотрудника: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Ошибка")
+    MsgBox tf("enrollment.form.error.load_employee", "Ошибка загрузки сотрудника: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
 End Sub
 
 Public Sub LoadEmployeeFromStaffNumber(ByVal employeeNumber As String)
@@ -723,33 +722,33 @@ Public Sub LoadEmployeeFromStaffNumber(ByVal employeeNumber As String)
     tableColumn = mdlHelper.FindTableNumberColumn(wsStaff)
     Set staffData = mdlHelper.GetStaffData(employeeNumber, True)
     currentSourceMode = "staff"
-    txtEmployeeNumber.Value = Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colLichniyNomer_Global).Value))
+    txtEmployeeNumber.value = Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colLichniyNomer_Global).value))
     If tableColumn > 0 Then
-        txtEmployeeTableNumber.Value = Trim$(CStr(wsStaff.Cells(staffRow, tableColumn).Value))
+        txtEmployeeTableNumber.value = Trim$(CStr(wsStaff.Cells(staffRow, tableColumn).value))
     Else
-        txtEmployeeTableNumber.Value = ""
+        txtEmployeeTableNumber.value = ""
     End If
-    txtEmployeeFIO.Value = Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colFIO_Global).Value))
-    txtEmployeeRank.Value = mdlEnrollmentWorkflow.GetEnrollmentReferenceDisplayNameOrCode("RANK", Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colZvanie_Global).Value)))
-    txtEmployeePosition.Value = Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colDolzhnost_Global).Value))
-    txtEmployeeSection.Value = Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colVoinskayaChast_Global).Value))
-    txtEmployeeServiceCategory.Value = StaffDictValue(staffData, mdlHelper.Ru(1043, 1088, 1091, 1087, 1087, 1072, 32, 1089, 1086, 1090, 1088, 1091, 1076, 1085, 1080, 1082, 1086, 1074))
-    txtEmployeeVus.Value = StaffDictValue(staffData, mdlHelper.Ru(1042, 1059, 1057))
-    txtEmployeeTariff.Value = StaffDictValue(staffData, mdlHelper.Ru(1058, 1072, 1088, 1080, 1092, 1085, 1099, 1081, 32, 1088, 1072, 1079, 1088, 1103, 1076))
-    txtBirthDate.Value = StaffDictDateValue(staffData, mdlHelper.Ru(1044, 1072, 1090, 1072, 32, 1088, 1086, 1078, 1076, 1077, 1085, 1080, 1103))
-    txtCitizenship.Value = StaffDictValue(staffData, mdlHelper.Ru(1043, 1088, 1072, 1078, 1076, 1072, 1085, 1089, 1090, 1074, 1086))
-    txtBankAccount.Value = StaffDictValue(staffData, mdlHelper.Ru(1053, 1086, 1084, 1077, 1088, 32, 1089, 1095, 1077, 1090, 1072, 32, 1074, 32, 1073, 1072, 1085, 1082, 1077))
+    txtEmployeeFIO.value = Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colFIO_Global).value))
+    txtEmployeeRank.value = mdlEnrollmentWorkflow.GetEnrollmentReferenceDisplayNameOrCode("RANK", Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colZvanie_Global).value)))
+    txtEmployeePosition.value = Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colDolzhnost_Global).value))
+    txtEmployeeSection.value = Trim$(CStr(wsStaff.Cells(staffRow, mdlHelper.colVoinskayaChast_Global).value))
+    txtEmployeeServiceCategory.value = StaffDictValue(staffData, mdlHelper.Ru(1043, 1088, 1091, 1087, 1087, 1072, 32, 1089, 1086, 1090, 1088, 1091, 1076, 1085, 1080, 1082, 1086, 1074))
+    txtEmployeeVus.value = StaffDictValue(staffData, mdlHelper.Ru(1042, 1059, 1057))
+    txtEmployeeTariff.value = StaffDictValue(staffData, mdlHelper.Ru(1058, 1072, 1088, 1080, 1092, 1085, 1099, 1081, 32, 1088, 1072, 1079, 1088, 1103, 1076))
+    txtBirthDate.value = StaffDictDateValue(staffData, mdlHelper.Ru(1044, 1072, 1090, 1072, 32, 1088, 1086, 1078, 1076, 1077, 1085, 1080, 1103))
+    txtCitizenship.value = StaffDictValue(staffData, mdlHelper.Ru(1043, 1088, 1072, 1078, 1076, 1072, 1085, 1089, 1090, 1074, 1086))
+    txtBankAccount.value = StaffDictValue(staffData, mdlHelper.Ru(1053, 1086, 1084, 1077, 1088, 32, 1089, 1095, 1077, 1090, 1072, 32, 1074, 32, 1073, 1072, 1085, 1082, 1077))
 
     PushFormToBackend
     mdlEnrollmentWorkflow.RefreshEnrollmentForm
     ReloadFromBackend
 
-    lblStatus.Caption = tf("enrollment.form.status.employee_loaded", "Данные из листа 'Штат' загружены. Сотрудник: {fio}", "{fio}", txtEmployeeFIO.Value)
+    lblStatus.caption = tf("enrollment.form.status.employee_loaded", "Данные из листа 'Штат' загружены. Сотрудник: {fio}", "{fio}", txtEmployeeFIO.value)
 End Sub
 
 Private Function StaffDictValue(ByVal staffData As Object, ByVal key As String) As String
     If staffData Is Nothing Then Exit Function
-    If Not staffData.Exists(key) Then Exit Function
+    If Not staffData.exists(key) Then Exit Function
 
     StaffDictValue = Trim$(CStr(staffData(key)))
 End Function
@@ -758,7 +757,7 @@ Private Function StaffDictDateValue(ByVal staffData As Object, ByVal key As Stri
     Dim rawValue As Variant
 
     If staffData Is Nothing Then Exit Function
-    If Not staffData.Exists(key) Then Exit Function
+    If Not staffData.exists(key) Then Exit Function
 
     rawValue = staffData(key)
     If IsDate(rawValue) Then
@@ -770,17 +769,17 @@ End Function
 
 Public Function GetEmployeeSnapshot() As String
     GetEmployeeSnapshot = currentSourceMode & "|" & _
-        Trim$(CStr(txtEmployeeFIO.Value)) & "|" & _
-        Trim$(CStr(txtEmployeeNumber.Value)) & "|" & _
-        Trim$(CStr(txtEmployeePosition.Value)) & "|" & _
-        Trim$(CStr(txtEmployeeSection.Value)) & "|" & _
-        Trim$(CStr(txtEmployeeTableNumber.Value)) & "|" & _
-        Trim$(CStr(txtEmployeeServiceCategory.Value)) & "|" & _
-        Trim$(CStr(txtEmployeeVus.Value)) & "|" & _
-        Trim$(CStr(txtEmployeeTariff.Value)) & "|" & _
-        Trim$(CStr(txtBirthDate.Value)) & "|" & _
-        Trim$(CStr(txtCitizenship.Value)) & "|" & _
-        Trim$(CStr(txtBankAccount.Value))
+        Trim$(CStr(txtEmployeeFIO.value)) & "|" & _
+        Trim$(CStr(txtEmployeeNumber.value)) & "|" & _
+        Trim$(CStr(txtEmployeePosition.value)) & "|" & _
+        Trim$(CStr(txtEmployeeSection.value)) & "|" & _
+        Trim$(CStr(txtEmployeeTableNumber.value)) & "|" & _
+        Trim$(CStr(txtEmployeeServiceCategory.value)) & "|" & _
+        Trim$(CStr(txtEmployeeVus.value)) & "|" & _
+        Trim$(CStr(txtEmployeeTariff.value)) & "|" & _
+        Trim$(CStr(txtBirthDate.value)) & "|" & _
+        Trim$(CStr(txtCitizenship.value)) & "|" & _
+        Trim$(CStr(txtBankAccount.value))
 End Function
 
 Public Function ProbeInlineSearch(ByVal queryText As String) As String
@@ -822,7 +821,7 @@ Private Sub btnLoadFromInlineSearchDynamic_Click()
     End If
 
     LoadEmployeeFromStaffNumber CStr(lstResults.List(lstResults.ListIndex, RESULT_COL_PERSONAL_NUMBER))
-    mpWizard.Value = 0
+    mpWizard.value = 0
 End Sub
 
 Private Sub btnAddPeriod_Click()
@@ -830,7 +829,7 @@ Private Sub btnAddPeriod_Click()
     PerformCheckPreview True
     Exit Sub
 ErrorHandler:
-    MsgBox tf("enrollment.form.error.refresh", "Ошибка обновления карточки зачисления: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Ошибка")
+    MsgBox tf("enrollment.form.error.refresh", "Ошибка обновления карточки зачисления: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
 End Sub
 Private Sub btnEditPeriod_Click()
     On Error GoTo ErrorHandler
@@ -839,7 +838,7 @@ Private Sub btnEditPeriod_Click()
     Exit Sub
 
 ErrorHandler:
-    MsgBox tf("enrollment.form.error.save", "Ошибка сохранения карточки зачисления: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Ошибка")
+    MsgBox tf("enrollment.form.error.save", "Ошибка сохранения карточки зачисления: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
 End Sub
 
 Private Sub btnDeletePeriod_Click()
@@ -849,7 +848,7 @@ Private Sub btnDeletePeriod_Click()
     Exit Sub
 
 ErrorHandler:
-    MsgBox tf("enrollment.form.error.export", "Ошибка экспорта приказа о зачислении: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Ошибка")
+    MsgBox tf("enrollment.form.error.export", "Ошибка экспорта приказа о зачислении: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
 End Sub
 
 Private Sub btnCheckDynamic_Click()
@@ -871,7 +870,7 @@ Private Sub btnSaveGenerateDynamic_Click()
     Exit Sub
 
 ErrorHandler:
-    MsgBox tf("enrollment.form.error.save_generate", "Ошибка сохранения карточки зачисления с подготовкой выплат: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Ошибка")
+    MsgBox tf("enrollment.form.error.save_generate", "Ошибка сохранения карточки зачисления с подготовкой выплат: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
 End Sub
 
 Private Sub btnSaveContinueDynamic_Click()
@@ -881,7 +880,7 @@ Private Sub btnSaveContinueDynamic_Click()
     Exit Sub
 
 ErrorHandler:
-    MsgBox tf("enrollment.ribbon.error.package_next", "Ошибка подготовки следующей карточки пакета: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Ошибка")
+    MsgBox tf("enrollment.ribbon.error.package_next", "Ошибка подготовки следующей карточки пакета: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
 End Sub
 
 Public Function RunSaveGenerateAction() As String
@@ -916,7 +915,7 @@ Public Function ProbeLayoutSnapshot() As String
         CStr(CLng(chkStdDuty.Top)) & "|" & _
         CStr(CLng(txtRequisitesNote.Left + txtRequisitesNote.Width)) & "|" & _
         CStr(CLng(txtRequisitesNote.Top + txtRequisitesNote.Height)) & "|" & _
-        CStr(btnLoadFromInlineSearchDynamic.Caption) & "|" & _
+        CStr(btnLoadFromInlineSearchDynamic.caption) & "|" & _
         CStr(CLng(txtExtraMonthlyBasis(1).Top + txtExtraMonthlyBasis(1).Height)) & "|" & _
         CStr(CLng(txtExtraMonthlyName(2).Top)) & "|" & _
         CStr(CLng(txtExtraMonthlyBasis(4).Top + txtExtraMonthlyBasis(4).Height)) & "|" & _
@@ -935,9 +934,9 @@ Private Function FindPageLabelCaption(ByVal pageHost As Object, ByVal leftPos As
     Dim controlItem As Object
 
     For Each controlItem In pageHost.Controls
-        If TypeName(controlItem) = "Label" Then
+        If typeName(controlItem) = "Label" Then
             If CLng(controlItem.Left) = CLng(leftPos) And CLng(controlItem.Top) = CLng(topPos) Then
-                FindPageLabelCaption = CStr(controlItem.Caption)
+                FindPageLabelCaption = CStr(controlItem.caption)
                 Exit Function
             End If
         End If
@@ -945,30 +944,30 @@ Private Function FindPageLabelCaption(ByVal pageHost As Object, ByVal leftPos As
 End Function
 
 Public Function ProbeFullCardSnapshot() As String
-    ProbeFullCardSnapshot = SafeText(txtEmployeeFIO.Value) & "|" & _
-        SafeText(txtEmployeeNumber.Value) & "|" & _
-        SafeText(txtOrderDraftId.Value) & "|" & _
-        SafeText(txtPremiumEnd.Value) & "|" & _
-        SafeText(txtPassportSeries.Value) & "|" & _
-        SafeText(txtPassportNumber.Value) & "|" & _
-        SafeText(txtBankAccount.Value) & "|" & _
-        SafeText(txtBankName.Value) & "|" & _
-        SafeText(txtBasisSection2.Value) & "|" & _
-        SafeText(txtEdvBasis.Value) & "|" & _
-        SafeText(txtExtraMonthlyName(1).Value) & "|" & _
-        SafeText(txtExtraMonthlyAmount(1).Value) & "|" & _
-        SafeText(txtExtraMonthlyBasis(1).Value) & "|" & _
-        SafeText(txtExtraOneTimeName(1).Value) & "|" & _
-        SafeText(txtExtraOneTimeAmount(1).Value) & "|" & _
-        SafeText(txtExtraOneTimeBasis(1).Value)
+    ProbeFullCardSnapshot = SafeText(txtEmployeeFIO.value) & "|" & _
+        SafeText(txtEmployeeNumber.value) & "|" & _
+        SafeText(txtOrderDraftId.value) & "|" & _
+        SafeText(txtPremiumEnd.value) & "|" & _
+        SafeText(txtPassportSeries.value) & "|" & _
+        SafeText(txtPassportNumber.value) & "|" & _
+        SafeText(txtBankAccount.value) & "|" & _
+        SafeText(txtBankName.value) & "|" & _
+        SafeText(txtBasisSection2.value) & "|" & _
+        SafeText(txtEdvBasis.value) & "|" & _
+        SafeText(txtExtraMonthlyName(1).value) & "|" & _
+        SafeText(txtExtraMonthlyAmount(1).value) & "|" & _
+        SafeText(txtExtraMonthlyBasis(1).value) & "|" & _
+        SafeText(txtExtraOneTimeName(1).value) & "|" & _
+        SafeText(txtExtraOneTimeAmount(1).value) & "|" & _
+        SafeText(txtExtraOneTimeBasis(1).value)
 End Function
 
 Private Function PerformCheckPreview(Optional ByVal keepPreviewPage As Boolean = True) As String
     PushFormToBackend
     mdlEnrollmentWorkflow.RefreshEnrollmentForm
     ReloadFromBackend
-    If keepPreviewPage Then mpWizard.Value = PREVIEW_PAGE_INDEX
-    lblStatus.Caption = t("enrollment.form.status.checked", "Карточка зачисления проверена. Открыта вкладка предпросмотра.")
+    If keepPreviewPage Then mpWizard.value = PREVIEW_PAGE_INDEX
+    lblStatus.caption = t("enrollment.form.status.checked", "Карточка зачисления проверена. Открыта вкладка предпросмотра.")
     PerformCheckPreview = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_word_ready")) & "|" & _
         CStr(Len(SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_section1")))) & "|" & _
         CStr(Len(SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_section2")))) & "|" & _
@@ -983,7 +982,7 @@ Private Function PerformSaveCard(Optional ByVal showMessage As Boolean = True) A
     targetRow = mdlEnrollmentWorkflow.SaveEnrollmentFormToSheet(False)
     orderDraftId = mdlEnrollmentOrderExport.GetOrderDraftIdForRow(targetRow)
     ReloadFromBackend
-    lblStatus.Caption = tf("enrollment.form.status.saved", "Карточка сохранена. OrderDraftId: {draftId}.", "{draftId}", orderDraftId)
+    lblStatus.caption = tf("enrollment.form.status.saved", "Карточка сохранена. OrderDraftId: {draftId}.", "{draftId}", orderDraftId)
 
     If showMessage Then
         MsgBox tf("enrollment.form.message.saved", "Карточка зачисления сохранена в строку {row}. OrderDraftId: {draftId}.", "{row}", targetRow, "{draftId}", orderDraftId), vbInformation, t("enrollment.caption.main", "Зачисление")
@@ -1002,8 +1001,8 @@ Private Function PerformSaveGenerate(Optional ByVal keepPreviewPage As Boolean =
     createdCount = mdlEnrollmentWorkflow.GeneratePaymentsFromEnrollmentRowDirect(targetRow)
     orderDraftId = mdlEnrollmentOrderExport.GetOrderDraftIdForRow(targetRow)
     ReloadFromBackend
-    If keepPreviewPage Then mpWizard.Value = PREVIEW_PAGE_INDEX
-    lblStatus.Caption = tf("enrollment.form.status.saved_generated", "Карточка сохранена. Подготовлено выплат: {count}.", "{count}", createdCount)
+    If keepPreviewPage Then mpWizard.value = PREVIEW_PAGE_INDEX
+    lblStatus.caption = tf("enrollment.form.status.saved_generated", "Карточка сохранена. Подготовлено выплат: {count}.", "{count}", createdCount)
 
     If showMessage Then
         MsgBox tf("enrollment.form.message.saved_generated", "Карточка сохранена в строку {row}. OrderDraftId: {draftId}.{nl}Подготовлено выплат: {count}.", "{row}", targetRow, "{draftId}", orderDraftId, "{nl}", vbCrLf, "{count}", createdCount), vbInformation, t("enrollment.caption.main", "Зачисление")
@@ -1022,7 +1021,7 @@ Private Function PerformExportPackage(Optional ByVal showMessage As Boolean = Tr
 
     On Error GoTo ExportBlocked
 
-    lblStatus.Caption = t("enrollment.form.status.export_preparing", "Подготавливается Word-приказ. Пожалуйста, подождите.")
+    lblStatus.caption = t("enrollment.form.status.export_preparing", "Подготавливается Word-приказ. Пожалуйста, подождите.")
     Me.Repaint
     DoEvents
 
@@ -1041,22 +1040,22 @@ Private Function PerformExportPackage(Optional ByVal showMessage As Boolean = Tr
     End If
 
     ReloadFromBackend
-    mpWizard.Value = PREVIEW_PAGE_INDEX
+    mpWizard.value = PREVIEW_PAGE_INDEX
 
-    lblStatus.Caption = tf("enrollment.form.status.exported", "Сформирован пакет приказа: {scope}.", "{scope}", exportScope)
+    lblStatus.caption = tf("enrollment.form.status.exported", "Сформирован пакет приказа: {scope}.", "{scope}", exportScope)
     mdlEnrollmentEventLink.RegisterEnrollmentOrderForEvent personnelEventID, outputPath, CStr(mdlEnrollmentWorkflow.GetBackendValue("order_number"))
-    lblStatus.Caption = tf("enrollment.form.status.exported", "Пакет приказа сформирован: {scope}.", "{scope}", exportScope) & " " & outputPath
-    txtPreviewOutputPath.Value = outputPath
+    lblStatus.caption = tf("enrollment.form.status.exported", "Пакет приказа сформирован: {scope}.", "{scope}", exportScope) & " " & outputPath
+    txtPreviewOutputPath.value = outputPath
 
     PerformExportPackage = outputPath
     Exit Function
 
 ExportBlocked:
-    If exportErrorText = "" Then exportErrorText = Err.Description
+    If exportErrorText = "" Then exportErrorText = Err.description
     On Error Resume Next
     ReloadFromBackend
-    mpWizard.Value = PREVIEW_PAGE_INDEX
-    lblStatus.Caption = t("enrollment.form.status.export_blocked", "Экспорт заблокирован. Проверьте замечания на вкладке предпросмотра.")
+    mpWizard.value = PREVIEW_PAGE_INDEX
+    lblStatus.caption = t("enrollment.form.status.export_blocked", "Экспорт заблокирован. Проверьте замечания на вкладке предпросмотра.")
     On Error GoTo 0
 
     If showMessage Then
@@ -1072,8 +1071,8 @@ Private Function PerformSaveContinuePackage(Optional ByVal showMessage As Boolea
     PushFormToBackend
     orderDraftId = mdlEnrollmentWorkflow.SaveEnrollmentFormAndContinuePackage()
     ReloadFromBackend
-    mpWizard.Value = 0
-    lblStatus.Caption = tf("enrollment.form.status.package_next", "Подготовлена новая карточка в пакете {draftId}. Заполните сведения о следующем военнослужащем.", "{draftId}", orderDraftId)
+    mpWizard.value = 0
+    lblStatus.caption = tf("enrollment.form.status.package_next", "Подготовлена новая карточка в пакете {draftId}. Заполните сведения о следующем военнослужащем.", "{draftId}", orderDraftId)
 
     If showMessage Then
         MsgBox tf("enrollment.form.message.package_next", "Следующий военнослужащий пакета подготовлен. OrderDraftId: {draftId}", "{draftId}", orderDraftId), vbInformation, t("enrollment.caption.main", "Зачисление")
@@ -1087,7 +1086,7 @@ Private Sub btnClose_Click()
 End Sub
 
 Private Sub ConfigureWindow()
-    Me.Caption = t("enrollment.form.title", "Мастер зачисления")
+    Me.caption = t("enrollment.form.title", "Мастер зачисления")
     ConfigureInlineSearchUi
 End Sub
 Private Sub ConfigureSearchArea()
@@ -1106,18 +1105,18 @@ End Sub
 Private Sub ConfigureInlineSearchUi()
     txtSearch.Visible = True
     txtSearch.ControlTipText = t("enrollment.form.search.tip", "Введите ФИО, личный или табельный номер.")
-    btnLoadFromInlineSearchDynamic.Caption = t("enrollment.form.button.load_from_search", "Загрузить из поиска")
+    btnLoadFromInlineSearchDynamic.caption = t("enrollment.form.button.load_from_search", "Загрузить из поиска")
     btnLoadFromInlineSearchDynamic.Visible = True
     btnLoadFromInlineSearchDynamic.Enabled = False
     lstResults.Visible = True
 End Sub
 Private Sub ConfigureButtons()
-    btnSelect.Caption = t("enrollment.form.button.pick_from_staff", "Выбрать сотрудника из штата")
-    btnCheckDynamic.Caption = t("enrollment.form.button.check", "Проверить и показать")
-    btnSaveCardDynamic.Caption = t("enrollment.form.button.save", "Сохранить")
-    btnExportPackageDynamic.Caption = t("enrollment.form.button.export", "Экспортировать Word")
-    btnSaveContinueDynamic.Caption = t("enrollment.form.button.save_continue_package", "Следующий в пакете")
-    btnClose.Caption = t("common.close", "Закрыть")
+    btnSelect.caption = t("enrollment.form.button.pick_from_staff", "Выбрать сотрудника из штата")
+    btnCheckDynamic.caption = t("enrollment.form.button.check", "Проверить и показать")
+    btnSaveCardDynamic.caption = t("enrollment.form.button.save", "Сохранить")
+    btnExportPackageDynamic.caption = t("enrollment.form.button.export", "Экспортировать Word")
+    btnSaveContinueDynamic.caption = t("enrollment.form.button.save_continue_package", "Следующий в пакете")
+    btnClose.caption = t("common.close", "Закрыть")
 End Sub
 Private Sub PopulateOperatorReferenceLists()
     PopulateComboBox txtEmployeeRank, "RANK"
@@ -1169,36 +1168,36 @@ Private Sub UpdateReferenceSalaryPreview()
     Dim amountValue As String
     Dim missingValues As String
 
-    amountValue = mdlEnrollmentWorkflow.GetRankReferenceAmount(SafeText(txtEmployeeRank.Value))
+    amountValue = mdlEnrollmentWorkflow.GetRankReferenceAmount(SafeText(txtEmployeeRank.value))
     If amountValue <> "" Then
-        txtEmployeeRankSalary.Value = amountValue
-    ElseIf SafeText(txtEmployeeRank.Value) <> "" Then
-        txtEmployeeRankSalary.Value = ""
+        txtEmployeeRankSalary.value = amountValue
+    ElseIf SafeText(txtEmployeeRank.value) <> "" Then
+        txtEmployeeRankSalary.value = ""
         missingValues = t("enrollment.hint.rank_amount_missing", "оклад по званию")
     End If
-    amountValue = mdlEnrollmentWorkflow.GetTariffRankReferenceAmount(SafeText(txtEmployeeTariff.Value))
+    amountValue = mdlEnrollmentWorkflow.GetTariffRankReferenceAmount(SafeText(txtEmployeeTariff.value))
     If amountValue <> "" Then
-        txtEmployeePositionSalary.Value = amountValue
-    ElseIf SafeText(txtEmployeeTariff.Value) <> "" Then
-        txtEmployeePositionSalary.Value = ""
+        txtEmployeePositionSalary.value = amountValue
+    ElseIf SafeText(txtEmployeeTariff.value) <> "" Then
+        txtEmployeePositionSalary.value = ""
         If missingValues <> "" Then missingValues = missingValues & "; "
         missingValues = missingValues & t("enrollment.hint.tariff_amount_missing", "оклад по должности")
     End If
     UpdateAutomaticTariffAllowance
-    amountValue = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("CLASS", SafeText(txtClassParam.Value))
-    If amountValue <> "" Then txtClassPercent.Value = amountValue
-    amountValue = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("SECRECY", SafeText(txtSecrecyParam.Value))
-    If amountValue <> "" Then txtSecrecyPercent.Value = amountValue
-    amountValue = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("FIZO", SafeText(txtFizoParam.Value))
-    If amountValue <> "" Then txtFizoPercent.Value = amountValue
-    amountValue = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("ACHIEVEMENT", SafeText(txtAchievementParam.Value))
-    If amountValue <> "" Then txtAchievementAmount.Value = amountValue
-    txtBankBik.Value = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("BANK", SafeText(txtBankName.Value))
+    amountValue = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("CLASS", SafeText(txtClassParam.value))
+    If amountValue <> "" Then txtClassPercent.value = amountValue
+    amountValue = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("SECRECY", SafeText(txtSecrecyParam.value))
+    If amountValue <> "" Then txtSecrecyPercent.value = amountValue
+    amountValue = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("FIZO", SafeText(txtFizoParam.value))
+    If amountValue <> "" Then txtFizoPercent.value = amountValue
+    amountValue = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("ACHIEVEMENT", SafeText(txtAchievementParam.value))
+    If amountValue <> "" Then txtAchievementAmount.value = amountValue
+    txtBankBik.value = mdlEnrollmentWorkflow.GetEnrollmentReferenceAmount("BANK", SafeText(txtBankName.value))
     If missingValues = "" Then
-        lblReferenceAmountHint.Caption = ""
+        lblReferenceAmountHint.caption = ""
     Else
-        lblReferenceAmountHint.Caption = t("enrollment.hint.reference_amount_missing", "Для выбранного значения не указан {amount} в справочнике EnrollmentReferenceData (столбец Amount).")
-        lblReferenceAmountHint.Caption = Replace$(lblReferenceAmountHint.Caption, "{amount}", missingValues)
+        lblReferenceAmountHint.caption = t("enrollment.hint.reference_amount_missing", "Для выбранного значения не указан {amount} в справочнике EnrollmentReferenceData (столбец Amount).")
+        lblReferenceAmountHint.caption = Replace$(lblReferenceAmountHint.caption, "{amount}", missingValues)
     End If
 End Sub
 
@@ -1206,13 +1205,13 @@ Private Sub UpdateAutomaticTariffAllowance()
     Dim tariffCode As String
     Dim isAutomaticAllowance As Boolean
 
-    tariffCode = mdlEnrollmentWorkflow.GetEnrollmentReferenceCodeOrDisplay("TARIFF_RANK", SafeText(txtEmployeeTariff.Value))
+    tariffCode = mdlEnrollmentWorkflow.GetEnrollmentReferenceCodeOrDisplay("TARIFF_RANK", SafeText(txtEmployeeTariff.value))
     If IsNumeric(tariffCode) Then isAutomaticAllowance = CLng(tariffCode) >= 1 And CLng(tariffCode) <= 4
-    chkStdTariff.Value = isAutomaticAllowance
+    chkStdTariff.value = isAutomaticAllowance
     If isAutomaticAllowance Then
-        lblTariffAllowanceState.Caption = "1–4 тариф: надбавка назначается автоматически"
+        lblTariffAllowanceState.caption = "1–4 тариф: надбавка назначается автоматически"
     Else
-        lblTariffAllowanceState.Caption = "1–4 тариф: для выбранного разряда не применяется"
+        lblTariffAllowanceState.caption = "1–4 тариф: для выбранного разряда не применяется"
     End If
 End Sub
 
@@ -1367,10 +1366,10 @@ Private Sub UpdateExtraPaymentBasisHighlights()
 End Sub
 
 Private Sub ApplyPaymentBasisHighlight(ByVal checkBox As Object, ByVal basisTextBox As Object)
-    Dim missing As Boolean
+    Dim Missing As Boolean
     If checkBox Is Nothing Or basisTextBox Is Nothing Then Exit Sub
-    missing = CBool(checkBox.Value) And Len(Trim$(CStr(basisTextBox.Value))) = 0
-    If missing Then
+    Missing = CBool(checkBox.value) And Len(Trim$(CStr(basisTextBox.value))) = 0
+    If Missing Then
         basisTextBox.BackColor = RGB(255, 230, 230)
         basisTextBox.ControlTipText = t("enrollment.issue.payment_field_missing", "Заполните обязательное основание выплаты.")
     Else
@@ -1379,132 +1378,132 @@ Private Sub ApplyPaymentBasisHighlight(ByVal checkBox As Object, ByVal basisText
     End If
 End Sub
 Private Sub AddSearchResult(ByVal wsStaff As Worksheet, ByVal rowNum As Long, ByVal listRow As Long)
-    lstResults.AddItem Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colLichniyNomer_Global).Value))
-    lstResults.List(listRow, RESULT_COL_FIO) = Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colFIO_Global).Value))
-    lstResults.List(listRow, RESULT_COL_RANK) = Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colZvanie_Global).Value))
-    lstResults.List(listRow, RESULT_COL_POSITION) = Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colDolzhnost_Global).Value))
-    lstResults.List(listRow, RESULT_COL_SECTION) = Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colVoinskayaChast_Global).Value))
+    lstResults.AddItem Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colLichniyNomer_Global).value))
+    lstResults.List(listRow, RESULT_COL_FIO) = Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colFIO_Global).value))
+    lstResults.List(listRow, RESULT_COL_RANK) = Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colZvanie_Global).value))
+    lstResults.List(listRow, RESULT_COL_POSITION) = Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colDolzhnost_Global).value))
+    lstResults.List(listRow, RESULT_COL_SECTION) = Trim$(CStr(wsStaff.Cells(rowNum, mdlHelper.colVoinskayaChast_Global).value))
 End Sub
 
 Private Sub PushFormToBackend()
     mdlEnrollmentWorkflow.SetBackendValue "source_mode", currentSourceMode
-    mdlEnrollmentWorkflow.SetBackendValue "fio", txtEmployeeFIO.Value
-    mdlEnrollmentWorkflow.SetBackendValue "personal_number", txtEmployeeNumber.Value
-    mdlEnrollmentWorkflow.SetBackendValue "table_number", txtEmployeeTableNumber.Value
-    mdlEnrollmentWorkflow.SetBackendValue "rank", mdlEnrollmentWorkflow.GetEnrollmentReferenceCodeOrDisplay("RANK", txtEmployeeRank.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "service_category", txtEmployeeServiceCategory.Value
-    mdlEnrollmentWorkflow.SetBackendValue "contract_kind", txtEmployeeServiceCategory.Value
-    mdlEnrollmentWorkflow.SetBackendValue "contract_basis", txtEmployeeContractBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "vus", txtEmployeeVus.Value
-    mdlEnrollmentWorkflow.SetBackendValue "position", txtEmployeePosition.Value
-    mdlEnrollmentWorkflow.SetBackendValue "section", txtEmployeeSection.Value
-    mdlEnrollmentWorkflow.SetBackendValue "military_unit", txtEmployeeSection.Value
-    mdlEnrollmentWorkflow.SetBackendValue "tariff_rank", txtEmployeeTariff.Value
-    mdlEnrollmentWorkflow.SetBackendValue "position_salary", txtEmployeePositionSalary.Value
-    mdlEnrollmentWorkflow.SetBackendValue "rank_salary", txtEmployeeRankSalary.Value
+    mdlEnrollmentWorkflow.SetBackendValue "fio", txtEmployeeFIO.value
+    mdlEnrollmentWorkflow.SetBackendValue "personal_number", txtEmployeeNumber.value
+    mdlEnrollmentWorkflow.SetBackendValue "table_number", txtEmployeeTableNumber.value
+    mdlEnrollmentWorkflow.SetBackendValue "rank", mdlEnrollmentWorkflow.GetEnrollmentReferenceCodeOrDisplay("RANK", txtEmployeeRank.value)
+    mdlEnrollmentWorkflow.SetBackendValue "service_category", txtEmployeeServiceCategory.value
+    mdlEnrollmentWorkflow.SetBackendValue "contract_kind", txtEmployeeServiceCategory.value
+    mdlEnrollmentWorkflow.SetBackendValue "contract_basis", txtEmployeeContractBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "vus", txtEmployeeVus.value
+    mdlEnrollmentWorkflow.SetBackendValue "position", txtEmployeePosition.value
+    mdlEnrollmentWorkflow.SetBackendValue "section", txtEmployeeSection.value
+    mdlEnrollmentWorkflow.SetBackendValue "military_unit", txtEmployeeSection.value
+    mdlEnrollmentWorkflow.SetBackendValue "tariff_rank", txtEmployeeTariff.value
+    mdlEnrollmentWorkflow.SetBackendValue "position_salary", txtEmployeePositionSalary.value
+    mdlEnrollmentWorkflow.SetBackendValue "rank_salary", txtEmployeeRankSalary.value
 
-    mdlEnrollmentWorkflow.SetBackendValue "order_draft_id", txtOrderDraftId.Value
-    mdlEnrollmentWorkflow.SetBackendValue "order_date", txtOrderDate.Value
-    mdlEnrollmentWorkflow.SetBackendValue "order_number", txtOrderNumber.Value
-    mdlEnrollmentWorkflow.SetBackendValue "order_issuer", txtOrderIssuer.Value
-    mdlEnrollmentWorkflow.SetBackendValue "arrival_details_enabled", CheckValue(chkArrivalDetails.Value)
-    If chkArrivalDetails.Value Then
-        mdlEnrollmentWorkflow.SetBackendValue "arrival_source", txtArrivalSource.Value
-        mdlEnrollmentWorkflow.SetBackendValue "prescription_number", txtPrescriptionNumber.Value
-        mdlEnrollmentWorkflow.SetBackendValue "prescription_date", txtPrescriptionDate.Value
-        mdlEnrollmentWorkflow.SetBackendValue "assignment_info", txtAssignmentInfo.Value
+    mdlEnrollmentWorkflow.SetBackendValue "order_draft_id", txtOrderDraftId.value
+    mdlEnrollmentWorkflow.SetBackendValue "order_date", txtOrderDate.value
+    mdlEnrollmentWorkflow.SetBackendValue "order_number", txtOrderNumber.value
+    mdlEnrollmentWorkflow.SetBackendValue "order_issuer", txtOrderIssuer.value
+    mdlEnrollmentWorkflow.SetBackendValue "arrival_details_enabled", CheckValue(chkArrivalDetails.value)
+    If chkArrivalDetails.value Then
+        mdlEnrollmentWorkflow.SetBackendValue "arrival_source", txtArrivalSource.value
+        mdlEnrollmentWorkflow.SetBackendValue "prescription_number", txtPrescriptionNumber.value
+        mdlEnrollmentWorkflow.SetBackendValue "prescription_date", txtPrescriptionDate.value
+        mdlEnrollmentWorkflow.SetBackendValue "assignment_info", txtAssignmentInfo.value
     Else
         ClearBackendValues Array("arrival_source", "prescription_number", "prescription_date", "assignment_info")
     End If
-    mdlEnrollmentWorkflow.SetBackendValue "report_details_enabled", CheckValue(chkReportDetails.Value)
-    If chkReportDetails.Value Then
-        mdlEnrollmentWorkflow.SetBackendValue "report_number", txtReportNumber.Value
-        mdlEnrollmentWorkflow.SetBackendValue "report_date", txtReportDate.Value
-        mdlEnrollmentWorkflow.SetBackendValue "report_info", txtReportInfo.Value
+    mdlEnrollmentWorkflow.SetBackendValue "report_details_enabled", CheckValue(chkReportDetails.value)
+    If chkReportDetails.value Then
+        mdlEnrollmentWorkflow.SetBackendValue "report_number", txtReportNumber.value
+        mdlEnrollmentWorkflow.SetBackendValue "report_date", txtReportDate.value
+        mdlEnrollmentWorkflow.SetBackendValue "report_info", txtReportInfo.value
     Else
         ClearBackendValues Array("report_number", "report_date", "report_info")
     End If
-    mdlEnrollmentWorkflow.SetBackendValue "accept_date", txtAcceptDate.Value
-    mdlEnrollmentWorkflow.SetBackendValue "enroll_date", txtEnrollDate.Value
-    mdlEnrollmentWorkflow.SetBackendValue "duty_start_date", txtDutyStartDate.Value
-    mdlEnrollmentWorkflow.SetBackendValue "manual_start_date", txtManualStart.Value
-    mdlEnrollmentWorkflow.SetBackendValue "standard_start_date", txtStandardStart.Value
-    mdlEnrollmentWorkflow.SetBackendValue "preferential_start_date", txtPreferentialStart.Value
-    mdlEnrollmentWorkflow.SetBackendValue "basis_section1", txtBasisSection1.Value
-    mdlEnrollmentWorkflow.SetBackendValue "basis_section2", txtBasisSection2.Value
+    mdlEnrollmentWorkflow.SetBackendValue "accept_date", txtAcceptDate.value
+    mdlEnrollmentWorkflow.SetBackendValue "enroll_date", txtEnrollDate.value
+    mdlEnrollmentWorkflow.SetBackendValue "duty_start_date", txtDutyStartDate.value
+    mdlEnrollmentWorkflow.SetBackendValue "manual_start_date", txtManualStart.value
+    mdlEnrollmentWorkflow.SetBackendValue "standard_start_date", txtStandardStart.value
+    mdlEnrollmentWorkflow.SetBackendValue "preferential_start_date", txtPreferentialStart.value
+    mdlEnrollmentWorkflow.SetBackendValue "basis_section1", txtBasisSection1.value
+    mdlEnrollmentWorkflow.SetBackendValue "basis_section2", txtBasisSection2.value
     ClearBackendValues Array("preferential_basis", "std_duty_basis", "std_special_basis", "std_tariff_basis")
 
-    mdlEnrollmentWorkflow.SetBackendValue "preferential_enabled", CheckValue(chkPreferential.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "preferential_coeff", txtPreferentialCoeff.Value
-    mdlEnrollmentWorkflow.SetBackendValue "std_duty_enabled", CheckValue(chkStdDuty.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "std_duty_percent", txtStdDutyPercent.Value
-    mdlEnrollmentWorkflow.SetBackendValue "std_special_enabled", CheckValue(chkStdSpecial.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "std_special_percent", txtStdSpecialPercent.Value
+    mdlEnrollmentWorkflow.SetBackendValue "preferential_enabled", CheckValue(chkPreferential.value)
+    mdlEnrollmentWorkflow.SetBackendValue "preferential_coeff", txtPreferentialCoeff.value
+    mdlEnrollmentWorkflow.SetBackendValue "std_duty_enabled", CheckValue(chkStdDuty.value)
+    mdlEnrollmentWorkflow.SetBackendValue "std_duty_percent", txtStdDutyPercent.value
+    mdlEnrollmentWorkflow.SetBackendValue "std_special_enabled", CheckValue(chkStdSpecial.value)
+    mdlEnrollmentWorkflow.SetBackendValue "std_special_percent", txtStdSpecialPercent.value
     UpdateAutomaticTariffAllowance
-    mdlEnrollmentWorkflow.SetBackendValue "std_tariff_enabled", CheckValue(chkStdTariff.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "std_tariff_percent", txtStdTariffPercent.Value
-    mdlEnrollmentWorkflow.SetBackendValue "std_contract430_enabled", CheckValue(chkStdContract430.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "std_contract430_percent", txtStdContract430Percent.Value
-    mdlEnrollmentWorkflow.SetBackendValue "premium_enabled", CheckValue(chkPremium.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "premium_percent", txtPremiumPercent.Value
-    mdlEnrollmentWorkflow.SetBackendValue "premium_start", txtPremiumStart.Value
-    mdlEnrollmentWorkflow.SetBackendValue "premium_end", txtPremiumEnd.Value
-    mdlEnrollmentWorkflow.SetBackendValue "premium_basis", txtPremiumBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "class_param", txtClassParam.Value
-    mdlEnrollmentWorkflow.SetBackendValue "class_enabled", CheckValue(chkClass.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "class_percent", txtClassPercent.Value
-    mdlEnrollmentWorkflow.SetBackendValue "class_basis", txtClassBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "fizo_param", txtFizoParam.Value
-    mdlEnrollmentWorkflow.SetBackendValue "fizo_enabled", CheckValue(chkFizo.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "fizo_percent", txtFizoPercent.Value
-    mdlEnrollmentWorkflow.SetBackendValue "fizo_basis", txtFizoBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "secrecy_param", txtSecrecyParam.Value
-    mdlEnrollmentWorkflow.SetBackendValue "secrecy_enabled", CheckValue(chkSecrecy.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "secrecy_percent", txtSecrecyPercent.Value
-    mdlEnrollmentWorkflow.SetBackendValue "secrecy_basis", txtSecrecyBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "achievement_param", txtAchievementParam.Value
-    mdlEnrollmentWorkflow.SetBackendValue "achievement_enabled", CheckValue(chkAchievement.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "achievement_amount", txtAchievementAmount.Value
-    mdlEnrollmentWorkflow.SetBackendValue "achievement_basis", txtAchievementBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "achievement_award_date", txtAchievementAwardDate.Value
-    mdlEnrollmentWorkflow.SetBackendValue "achievement_document_reference", txtAchievementDocumentReference.Value
-    mdlEnrollmentWorkflow.SetBackendValue "std_contract430_basis", txtStdContract430Basis.Value
+    mdlEnrollmentWorkflow.SetBackendValue "std_tariff_enabled", CheckValue(chkStdTariff.value)
+    mdlEnrollmentWorkflow.SetBackendValue "std_tariff_percent", txtStdTariffPercent.value
+    mdlEnrollmentWorkflow.SetBackendValue "std_contract430_enabled", CheckValue(chkStdContract430.value)
+    mdlEnrollmentWorkflow.SetBackendValue "std_contract430_percent", txtStdContract430Percent.value
+    mdlEnrollmentWorkflow.SetBackendValue "premium_enabled", CheckValue(chkPremium.value)
+    mdlEnrollmentWorkflow.SetBackendValue "premium_percent", txtPremiumPercent.value
+    mdlEnrollmentWorkflow.SetBackendValue "premium_start", txtPremiumStart.value
+    mdlEnrollmentWorkflow.SetBackendValue "premium_end", txtPremiumEnd.value
+    mdlEnrollmentWorkflow.SetBackendValue "premium_basis", txtPremiumBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "class_param", txtClassParam.value
+    mdlEnrollmentWorkflow.SetBackendValue "class_enabled", CheckValue(chkClass.value)
+    mdlEnrollmentWorkflow.SetBackendValue "class_percent", txtClassPercent.value
+    mdlEnrollmentWorkflow.SetBackendValue "class_basis", txtClassBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "fizo_param", txtFizoParam.value
+    mdlEnrollmentWorkflow.SetBackendValue "fizo_enabled", CheckValue(chkFizo.value)
+    mdlEnrollmentWorkflow.SetBackendValue "fizo_percent", txtFizoPercent.value
+    mdlEnrollmentWorkflow.SetBackendValue "fizo_basis", txtFizoBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "secrecy_param", txtSecrecyParam.value
+    mdlEnrollmentWorkflow.SetBackendValue "secrecy_enabled", CheckValue(chkSecrecy.value)
+    mdlEnrollmentWorkflow.SetBackendValue "secrecy_percent", txtSecrecyPercent.value
+    mdlEnrollmentWorkflow.SetBackendValue "secrecy_basis", txtSecrecyBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "achievement_param", txtAchievementParam.value
+    mdlEnrollmentWorkflow.SetBackendValue "achievement_enabled", CheckValue(chkAchievement.value)
+    mdlEnrollmentWorkflow.SetBackendValue "achievement_amount", txtAchievementAmount.value
+    mdlEnrollmentWorkflow.SetBackendValue "achievement_basis", txtAchievementBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "achievement_award_date", txtAchievementAwardDate.value
+    mdlEnrollmentWorkflow.SetBackendValue "achievement_document_reference", txtAchievementDocumentReference.value
+    mdlEnrollmentWorkflow.SetBackendValue "std_contract430_basis", txtStdContract430Basis.value
     PushExtraPaymentsToBackend
 
-    mdlEnrollmentWorkflow.SetBackendValue "lift_enabled", CheckValue(chkLift.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "lift_amount", txtLiftAmount.Value
-    mdlEnrollmentWorkflow.SetBackendValue "lift_date", txtLiftDate.Value
-    mdlEnrollmentWorkflow.SetBackendValue "lift_basis", txtLiftBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "per_diem_enabled", CheckValue(chkPerDiem.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "per_diem_days", txtPerDiemDays.Value
-    mdlEnrollmentWorkflow.SetBackendValue "per_diem_amount", txtPerDiemAmount.Value
-    mdlEnrollmentWorkflow.SetBackendValue "per_diem_date", txtPerDiemDate.Value
-    mdlEnrollmentWorkflow.SetBackendValue "per_diem_basis", txtPerDiemBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "edv_enabled", CheckValue(chkEdv.Value)
-    mdlEnrollmentWorkflow.SetBackendValue "edv_amount", txtEdvAmount.Value
-    mdlEnrollmentWorkflow.SetBackendValue "edv_date", txtEdvDate.Value
-    mdlEnrollmentWorkflow.SetBackendValue "edv_basis", txtEdvBasis.Value
-    mdlEnrollmentWorkflow.SetBackendValue "personal_details_enabled", CheckValue(chkPersonalDetails.Value)
-    If chkPersonalDetails.Value Then
-        mdlEnrollmentWorkflow.SetBackendValue "birth_date", txtBirthDate.Value
-        mdlEnrollmentWorkflow.SetBackendValue "birth_place", txtBirthPlace.Value
-        mdlEnrollmentWorkflow.SetBackendValue "citizenship", txtCitizenship.Value
-        mdlEnrollmentWorkflow.SetBackendValue "inn", txtInn.Value
-        mdlEnrollmentWorkflow.SetBackendValue "snils", txtSnils.Value
-        mdlEnrollmentWorkflow.SetBackendValue "passport_series", txtPassportSeries.Value
-        mdlEnrollmentWorkflow.SetBackendValue "passport_number", txtPassportNumber.Value
-        mdlEnrollmentWorkflow.SetBackendValue "passport_issuer", txtPassportIssuer.Value
-        mdlEnrollmentWorkflow.SetBackendValue "passport_issue_date", txtPassportIssueDate.Value
-        mdlEnrollmentWorkflow.SetBackendValue "passport_code", txtPassportCode.Value
+    mdlEnrollmentWorkflow.SetBackendValue "lift_enabled", CheckValue(chkLift.value)
+    mdlEnrollmentWorkflow.SetBackendValue "lift_amount", txtLiftAmount.value
+    mdlEnrollmentWorkflow.SetBackendValue "lift_date", txtLiftDate.value
+    mdlEnrollmentWorkflow.SetBackendValue "lift_basis", txtLiftBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "per_diem_enabled", CheckValue(chkPerDiem.value)
+    mdlEnrollmentWorkflow.SetBackendValue "per_diem_days", txtPerDiemDays.value
+    mdlEnrollmentWorkflow.SetBackendValue "per_diem_amount", txtPerDiemAmount.value
+    mdlEnrollmentWorkflow.SetBackendValue "per_diem_date", txtPerDiemDate.value
+    mdlEnrollmentWorkflow.SetBackendValue "per_diem_basis", txtPerDiemBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "edv_enabled", CheckValue(chkEdv.value)
+    mdlEnrollmentWorkflow.SetBackendValue "edv_amount", txtEdvAmount.value
+    mdlEnrollmentWorkflow.SetBackendValue "edv_date", txtEdvDate.value
+    mdlEnrollmentWorkflow.SetBackendValue "edv_basis", txtEdvBasis.value
+    mdlEnrollmentWorkflow.SetBackendValue "personal_details_enabled", CheckValue(chkPersonalDetails.value)
+    If chkPersonalDetails.value Then
+        mdlEnrollmentWorkflow.SetBackendValue "birth_date", txtBirthDate.value
+        mdlEnrollmentWorkflow.SetBackendValue "birth_place", txtBirthPlace.value
+        mdlEnrollmentWorkflow.SetBackendValue "citizenship", txtCitizenship.value
+        mdlEnrollmentWorkflow.SetBackendValue "inn", txtInn.value
+        mdlEnrollmentWorkflow.SetBackendValue "snils", txtSnils.value
+        mdlEnrollmentWorkflow.SetBackendValue "passport_series", txtPassportSeries.value
+        mdlEnrollmentWorkflow.SetBackendValue "passport_number", txtPassportNumber.value
+        mdlEnrollmentWorkflow.SetBackendValue "passport_issuer", txtPassportIssuer.value
+        mdlEnrollmentWorkflow.SetBackendValue "passport_issue_date", txtPassportIssueDate.value
+        mdlEnrollmentWorkflow.SetBackendValue "passport_code", txtPassportCode.value
     Else
         ClearBackendValues Array("birth_date", "birth_place", "citizenship", "inn", "snils", "passport_series", "passport_number", "passport_issuer", "passport_issue_date", "passport_code")
     End If
-    mdlEnrollmentWorkflow.SetBackendValue "bank_details_enabled", CheckValue(chkBankDetails.Value)
-    If chkBankDetails.Value Then
-        mdlEnrollmentWorkflow.SetBackendValue "bank_account", txtBankAccount.Value
-        mdlEnrollmentWorkflow.SetBackendValue "bank_name", txtBankName.Value
-        mdlEnrollmentWorkflow.SetBackendValue "bank_bik", txtBankBik.Value
-        mdlEnrollmentWorkflow.SetBackendValue "requisites_note", txtRequisitesNote.Value
+    mdlEnrollmentWorkflow.SetBackendValue "bank_details_enabled", CheckValue(chkBankDetails.value)
+    If chkBankDetails.value Then
+        mdlEnrollmentWorkflow.SetBackendValue "bank_account", txtBankAccount.value
+        mdlEnrollmentWorkflow.SetBackendValue "bank_name", txtBankName.value
+        mdlEnrollmentWorkflow.SetBackendValue "bank_bik", txtBankBik.value
+        mdlEnrollmentWorkflow.SetBackendValue "requisites_note", txtRequisitesNote.value
     Else
         ClearBackendValues Array("bank_account", "bank_name", "bank_bik", "requisites_note")
     End If
@@ -1530,20 +1529,20 @@ Private Sub PushExtraPaymentsToBackend()
     Dim i As Long
 
     For i = 1 To 4
-        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "name"), txtExtraMonthlyName(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "param"), txtExtraMonthlyParam(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "amount"), txtExtraMonthlyAmount(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "start"), txtExtraMonthlyStart(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "basis"), txtExtraMonthlyBasis(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "enabled"), CheckValue(chkExtraMonthly(i).Value)
+        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "name"), txtExtraMonthlyName(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "param"), txtExtraMonthlyParam(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "amount"), txtExtraMonthlyAmount(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "start"), txtExtraMonthlyStart(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "basis"), txtExtraMonthlyBasis(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraMonthlyKey(i, "enabled"), CheckValue(chkExtraMonthly(i).value)
     Next i
 
     For i = 1 To 3
-        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "name"), txtExtraOneTimeName(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "amount"), txtExtraOneTimeAmount(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "date"), txtExtraOneTimeDate(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "basis"), txtExtraOneTimeBasis(i).Value
-        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "enabled"), CheckValue(chkExtraOneTime(i).Value)
+        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "name"), txtExtraOneTimeName(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "amount"), txtExtraOneTimeAmount(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "date"), txtExtraOneTimeDate(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "basis"), txtExtraOneTimeBasis(i).value
+        mdlEnrollmentWorkflow.SetBackendValue ExtraOneTimeKey(i, "enabled"), CheckValue(chkExtraOneTime(i).value)
     Next i
 End Sub
 
@@ -1551,20 +1550,20 @@ Private Sub ReloadExtraPaymentsFromBackend()
     Dim i As Long
 
     For i = 1 To 4
-        txtExtraMonthlyName(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "name")))
-        txtExtraMonthlyParam(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "param")))
-        txtExtraMonthlyAmount(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "amount")))
-        txtExtraMonthlyStart(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "start")))
-        txtExtraMonthlyBasis(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "basis")))
-        chkExtraMonthly(i).Value = BackendYesNo(ExtraMonthlyKey(i, "enabled"))
+        txtExtraMonthlyName(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "name")))
+        txtExtraMonthlyParam(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "param")))
+        txtExtraMonthlyAmount(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "amount")))
+        txtExtraMonthlyStart(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "start")))
+        txtExtraMonthlyBasis(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraMonthlyKey(i, "basis")))
+        chkExtraMonthly(i).value = BackendYesNo(ExtraMonthlyKey(i, "enabled"))
     Next i
 
     For i = 1 To 3
-        txtExtraOneTimeName(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraOneTimeKey(i, "name")))
-        txtExtraOneTimeAmount(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraOneTimeKey(i, "amount")))
-        txtExtraOneTimeDate(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraOneTimeKey(i, "date")))
-        txtExtraOneTimeBasis(i).Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraOneTimeKey(i, "basis")))
-        chkExtraOneTime(i).Value = BackendYesNo(ExtraOneTimeKey(i, "enabled"))
+        txtExtraOneTimeName(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraOneTimeKey(i, "name")))
+        txtExtraOneTimeAmount(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraOneTimeKey(i, "amount")))
+        txtExtraOneTimeDate(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraOneTimeKey(i, "date")))
+        txtExtraOneTimeBasis(i).value = SafeText(mdlEnrollmentWorkflow.GetBackendValue(ExtraOneTimeKey(i, "basis")))
+        chkExtraOneTime(i).value = BackendYesNo(ExtraOneTimeKey(i, "enabled"))
     Next i
 End Sub
 
@@ -1580,123 +1579,123 @@ Public Sub ReloadFromBackend()
     currentSourceMode = SafeText(mdlEnrollmentWorkflow.GetBackendValue("source_mode"))
     If currentSourceMode = "" Then currentSourceMode = "manual"
 
-    txtEmployeeFIO.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("fio"))
-    txtEmployeeNumber.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("personal_number"))
-    txtEmployeeTableNumber.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("table_number"))
-    txtEmployeeRank.Value = mdlEnrollmentWorkflow.GetEnrollmentReferenceDisplayNameOrCode("RANK", SafeText(mdlEnrollmentWorkflow.GetBackendValue("rank")))
-    txtEmployeeServiceCategory.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("service_category"))
-    txtEmployeeContractBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("contract_basis"))
-    txtEmployeeVus.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("vus"))
-    txtEmployeePosition.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("position"))
-    txtEmployeeSection.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("section"))
-    txtEmployeeTariff.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("tariff_rank"))
-    txtEmployeePositionSalary.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("position_salary"))
-    txtEmployeeRankSalary.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("rank_salary"))
+    txtEmployeeFIO.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("fio"))
+    txtEmployeeNumber.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("personal_number"))
+    txtEmployeeTableNumber.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("table_number"))
+    txtEmployeeRank.value = mdlEnrollmentWorkflow.GetEnrollmentReferenceDisplayNameOrCode("RANK", SafeText(mdlEnrollmentWorkflow.GetBackendValue("rank")))
+    txtEmployeeServiceCategory.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("service_category"))
+    txtEmployeeContractBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("contract_basis"))
+    txtEmployeeVus.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("vus"))
+    txtEmployeePosition.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("position"))
+    txtEmployeeSection.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("section"))
+    txtEmployeeTariff.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("tariff_rank"))
+    txtEmployeePositionSalary.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("position_salary"))
+    txtEmployeeRankSalary.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("rank_salary"))
     UpdateReferenceSalaryPreview
 
-    txtOrderDraftId.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("order_draft_id"))
-    txtOrderDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("order_date"))
-    txtOrderNumber.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("order_number"))
-    txtOrderIssuer.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("order_issuer"))
-    chkArrivalDetails.Value = BackendYesNo("arrival_details_enabled")
-    txtArrivalSource.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("arrival_source"))
-    txtPrescriptionNumber.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("prescription_number"))
-    txtPrescriptionDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("prescription_date"))
-    chkReportDetails.Value = BackendYesNo("report_details_enabled")
-    txtReportNumber.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("report_number"))
-    txtReportDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("report_date"))
-    txtReportInfo.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("report_info"))
-    txtAssignmentInfo.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("assignment_info"))
-    chkArrivalDetails.Value = BackendYesNo("arrival_details_enabled") Or SafeText(txtArrivalSource.Value) <> "" Or _
-        SafeText(txtPrescriptionNumber.Value) <> "" Or SafeText(txtPrescriptionDate.Value) <> "" Or SafeText(txtAssignmentInfo.Value) <> ""
-    chkReportDetails.Value = BackendYesNo("report_details_enabled") Or SafeText(txtReportNumber.Value) <> "" Or _
-        SafeText(txtReportDate.Value) <> "" Or SafeText(txtReportInfo.Value) <> ""
-    txtAcceptDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("accept_date"))
-    txtEnrollDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("enroll_date"))
-    txtDutyStartDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("duty_start_date"))
-    txtManualStart.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("manual_start_date"))
-    txtStandardStart.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("standard_start_date"))
-    txtPreferentialStart.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preferential_start_date"))
-    txtBasisSection1.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("basis_section1"))
-    txtBasisSection2.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("basis_section2"))
+    txtOrderDraftId.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("order_draft_id"))
+    txtOrderDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("order_date"))
+    txtOrderNumber.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("order_number"))
+    txtOrderIssuer.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("order_issuer"))
+    chkArrivalDetails.value = BackendYesNo("arrival_details_enabled")
+    txtArrivalSource.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("arrival_source"))
+    txtPrescriptionNumber.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("prescription_number"))
+    txtPrescriptionDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("prescription_date"))
+    chkReportDetails.value = BackendYesNo("report_details_enabled")
+    txtReportNumber.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("report_number"))
+    txtReportDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("report_date"))
+    txtReportInfo.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("report_info"))
+    txtAssignmentInfo.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("assignment_info"))
+    chkArrivalDetails.value = BackendYesNo("arrival_details_enabled") Or SafeText(txtArrivalSource.value) <> "" Or _
+        SafeText(txtPrescriptionNumber.value) <> "" Or SafeText(txtPrescriptionDate.value) <> "" Or SafeText(txtAssignmentInfo.value) <> ""
+    chkReportDetails.value = BackendYesNo("report_details_enabled") Or SafeText(txtReportNumber.value) <> "" Or _
+        SafeText(txtReportDate.value) <> "" Or SafeText(txtReportInfo.value) <> ""
+    txtAcceptDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("accept_date"))
+    txtEnrollDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("enroll_date"))
+    txtDutyStartDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("duty_start_date"))
+    txtManualStart.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("manual_start_date"))
+    txtStandardStart.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("standard_start_date"))
+    txtPreferentialStart.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preferential_start_date"))
+    txtBasisSection1.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("basis_section1"))
+    txtBasisSection2.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("basis_section2"))
 
-    chkPreferential.Value = BackendYesNo("preferential_enabled")
-    txtPreferentialCoeff.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preferential_coeff"))
-    chkStdDuty.Value = BackendYesNo("std_duty_enabled")
-    txtStdDutyPercent.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_duty_percent"))
-    chkStdSpecial.Value = BackendYesNo("std_special_enabled")
-    txtStdSpecialPercent.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_special_percent"))
-    chkStdTariff.Value = BackendYesNo("std_tariff_enabled")
-    txtStdTariffPercent.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_tariff_percent"))
-    chkStdContract430.Value = BackendYesNo("std_contract430_enabled")
-    txtStdContract430Percent.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_contract430_percent"))
-    chkPremium.Value = BackendYesNo("premium_enabled")
-    txtPremiumPercent.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("premium_percent"))
-    txtPremiumStart.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("premium_start"))
-    txtPremiumEnd.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("premium_end"))
-    txtPremiumBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("premium_basis"))
-    txtClassParam.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("class_param"))
-    chkClass.Value = BackendYesNo("class_enabled")
-    txtClassPercent.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("class_percent"))
-    txtClassBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("class_basis"))
-    txtFizoParam.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("fizo_param"))
-    chkFizo.Value = BackendYesNo("fizo_enabled")
-    txtFizoPercent.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("fizo_percent"))
-    txtFizoBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("fizo_basis"))
-    txtSecrecyParam.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("secrecy_param"))
-    chkSecrecy.Value = BackendYesNo("secrecy_enabled")
-    txtSecrecyPercent.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("secrecy_percent"))
-    txtSecrecyBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("secrecy_basis"))
-    txtAchievementParam.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_param"))
-    chkAchievement.Value = BackendYesNo("achievement_enabled")
-    txtAchievementAmount.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_amount"))
-    txtAchievementBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_basis"))
-    txtAchievementAwardDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_award_date"))
-    txtAchievementDocumentReference.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_document_reference"))
-    txtStdContract430Basis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_contract430_basis"))
+    chkPreferential.value = BackendYesNo("preferential_enabled")
+    txtPreferentialCoeff.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preferential_coeff"))
+    chkStdDuty.value = BackendYesNo("std_duty_enabled")
+    txtStdDutyPercent.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_duty_percent"))
+    chkStdSpecial.value = BackendYesNo("std_special_enabled")
+    txtStdSpecialPercent.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_special_percent"))
+    chkStdTariff.value = BackendYesNo("std_tariff_enabled")
+    txtStdTariffPercent.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_tariff_percent"))
+    chkStdContract430.value = BackendYesNo("std_contract430_enabled")
+    txtStdContract430Percent.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_contract430_percent"))
+    chkPremium.value = BackendYesNo("premium_enabled")
+    txtPremiumPercent.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("premium_percent"))
+    txtPremiumStart.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("premium_start"))
+    txtPremiumEnd.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("premium_end"))
+    txtPremiumBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("premium_basis"))
+    txtClassParam.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("class_param"))
+    chkClass.value = BackendYesNo("class_enabled")
+    txtClassPercent.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("class_percent"))
+    txtClassBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("class_basis"))
+    txtFizoParam.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("fizo_param"))
+    chkFizo.value = BackendYesNo("fizo_enabled")
+    txtFizoPercent.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("fizo_percent"))
+    txtFizoBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("fizo_basis"))
+    txtSecrecyParam.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("secrecy_param"))
+    chkSecrecy.value = BackendYesNo("secrecy_enabled")
+    txtSecrecyPercent.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("secrecy_percent"))
+    txtSecrecyBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("secrecy_basis"))
+    txtAchievementParam.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_param"))
+    chkAchievement.value = BackendYesNo("achievement_enabled")
+    txtAchievementAmount.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_amount"))
+    txtAchievementBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_basis"))
+    txtAchievementAwardDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_award_date"))
+    txtAchievementDocumentReference.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("achievement_document_reference"))
+    txtStdContract430Basis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("std_contract430_basis"))
     ReloadExtraPaymentsFromBackend
 
-    chkLift.Value = BackendYesNo("lift_enabled")
-    txtLiftAmount.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("lift_amount"))
-    txtLiftDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("lift_date"))
-    txtLiftBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("lift_basis"))
-    chkPerDiem.Value = BackendYesNo("per_diem_enabled")
-    txtPerDiemDays.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("per_diem_days"))
-    txtPerDiemAmount.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("per_diem_amount"))
-    txtPerDiemDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("per_diem_date"))
-    txtPerDiemBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("per_diem_basis"))
-    chkEdv.Value = BackendYesNo("edv_enabled")
-    txtEdvAmount.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("edv_amount"))
-    txtEdvDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("edv_date"))
-    txtEdvBasis.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("edv_basis"))
-    txtBirthDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("birth_date"))
-    txtBirthPlace.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("birth_place"))
-    txtCitizenship.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("citizenship"))
-    txtInn.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("inn"))
-    txtSnils.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("snils"))
-    txtPassportSeries.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_series"))
-    txtPassportNumber.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_number"))
-    txtPassportIssuer.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_issuer"))
-    txtPassportIssueDate.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_issue_date"))
-    txtPassportCode.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_code"))
-    chkPersonalDetails.Value = BackendYesNo("personal_details_enabled") Or SafeText(txtBirthDate.Value) <> "" Or _
-        SafeText(txtBirthPlace.Value) <> "" Or SafeText(txtCitizenship.Value) <> "" Or SafeText(txtInn.Value) <> "" Or _
-        SafeText(txtSnils.Value) <> "" Or SafeText(txtPassportSeries.Value) <> "" Or SafeText(txtPassportNumber.Value) <> "" Or _
-        SafeText(txtPassportIssuer.Value) <> "" Or SafeText(txtPassportIssueDate.Value) <> "" Or SafeText(txtPassportCode.Value) <> ""
-    txtBankAccount.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("bank_account"))
-    txtBankName.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("bank_name"))
-    txtBankBik.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("bank_bik"))
-    chkBankDetails.Value = BackendYesNo("bank_details_enabled") Or SafeText(txtBankAccount.Value) <> "" Or _
-        SafeText(txtBankName.Value) <> "" Or SafeText(txtBankBik.Value) <> ""
-    txtRequisitesNote.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("requisites_note"))
+    chkLift.value = BackendYesNo("lift_enabled")
+    txtLiftAmount.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("lift_amount"))
+    txtLiftDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("lift_date"))
+    txtLiftBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("lift_basis"))
+    chkPerDiem.value = BackendYesNo("per_diem_enabled")
+    txtPerDiemDays.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("per_diem_days"))
+    txtPerDiemAmount.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("per_diem_amount"))
+    txtPerDiemDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("per_diem_date"))
+    txtPerDiemBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("per_diem_basis"))
+    chkEdv.value = BackendYesNo("edv_enabled")
+    txtEdvAmount.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("edv_amount"))
+    txtEdvDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("edv_date"))
+    txtEdvBasis.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("edv_basis"))
+    txtBirthDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("birth_date"))
+    txtBirthPlace.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("birth_place"))
+    txtCitizenship.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("citizenship"))
+    txtInn.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("inn"))
+    txtSnils.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("snils"))
+    txtPassportSeries.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_series"))
+    txtPassportNumber.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_number"))
+    txtPassportIssuer.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_issuer"))
+    txtPassportIssueDate.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_issue_date"))
+    txtPassportCode.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("passport_code"))
+    chkPersonalDetails.value = BackendYesNo("personal_details_enabled") Or SafeText(txtBirthDate.value) <> "" Or _
+        SafeText(txtBirthPlace.value) <> "" Or SafeText(txtCitizenship.value) <> "" Or SafeText(txtInn.value) <> "" Or _
+        SafeText(txtSnils.value) <> "" Or SafeText(txtPassportSeries.value) <> "" Or SafeText(txtPassportNumber.value) <> "" Or _
+        SafeText(txtPassportIssuer.value) <> "" Or SafeText(txtPassportIssueDate.value) <> "" Or SafeText(txtPassportCode.value) <> ""
+    txtBankAccount.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("bank_account"))
+    txtBankName.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("bank_name"))
+    txtBankBik.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("bank_bik"))
+    chkBankDetails.value = BackendYesNo("bank_details_enabled") Or SafeText(txtBankAccount.value) <> "" Or _
+        SafeText(txtBankName.value) <> "" Or SafeText(txtBankBik.value) <> ""
+    txtRequisitesNote.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("requisites_note"))
 
-    txtPreviewStatus.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_status"))
-    txtPreviewReady.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_word_ready"))
-    txtPreviewIssues.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_issues"))
-    txtPreviewStandard.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_standard"))
-    txtPreviewPersonal.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_personal"))
-    txtPreviewSection1.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_section1"))
-    txtPreviewSection2.Value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_section2"))
+    txtPreviewStatus.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_status"))
+    txtPreviewReady.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_word_ready"))
+    txtPreviewIssues.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_issues"))
+    txtPreviewStandard.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_standard"))
+    txtPreviewPersonal.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_personal"))
+    txtPreviewSection1.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_section1"))
+    txtPreviewSection2.value = SafeText(mdlEnrollmentWorkflow.GetBackendValue("preview_section2"))
     UpdatePaymentBasisHighlights
 End Sub
 
@@ -1709,3 +1708,5 @@ Private Function SafeText(ByVal rawValue As Variant) As String
     If IsNull(rawValue) Then Exit Function
     SafeText = Trim$(CStr(rawValue))
 End Function
+
+

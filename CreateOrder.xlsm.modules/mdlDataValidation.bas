@@ -11,6 +11,9 @@ Attribute VB_Name = "mdlDataValidation"
 Option Explicit
 
 Private Const LONG_PERIOD_WARNING_DAYS As Long = 120
+Private Const DSO_FIRST_PERIOD_COL As Long = 5
+Private Const DSO_LAST_PERIOD_COL As Long = 52
+Private Const DSO_MAX_PERIOD_PAIRS As Long = 24
 
 ' /**
 '  * Main entry point for the "Validate Data" ribbon button.
@@ -102,30 +105,33 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
     
     cutoffDate = mdlHelper.GetExportCutoffDate()
     lastCol = ws.Cells(rowNum, ws.Columns.count).End(xlToLeft).Column
-    If lastCol < 5 Then lastCol = 5
-    If lastCol > 60 Then lastCol = 60
+    If lastCol < DSO_FIRST_PERIOD_COL Then lastCol = DSO_FIRST_PERIOD_COL
+    If lastCol > DSO_LAST_PERIOD_COL Then lastCol = DSO_LAST_PERIOD_COL
     
-    ' 1. пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
-    With ws.Range(ws.Cells(rowNum, 5), ws.Cells(rowNum, 60))
+    ' 1. Очистка старого форматирования только в зоне периодов (E:AZ)
+    With ws.Range(ws.Cells(rowNum, DSO_FIRST_PERIOD_COL), ws.Cells(rowNum, DSO_LAST_PERIOD_COL))
         .Interior.ColorIndex = xlNone
         .ClearComments
     End With
     
-    ' 2. пїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅ-пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ)
+    ' 2. Сбор и сортировка периодов (максимум 24 пары в E:AZ)
     Dim rawPeriods() As Variant
     Dim pCount As Long
     pCount = 0
-    ReDim rawPeriods(1 To 30, 1 To 3) ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: StartText, EndText, StartDate (пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ)
+    ReDim rawPeriods(1 To DSO_MAX_PERIOD_PAIRS, 1 To 3)
     
-    For j = 5 To lastCol Step 2
+    For j = DSO_FIRST_PERIOD_COL To lastCol Step 2
+        If j + 1 > DSO_LAST_PERIOD_COL Then Exit For
         startVal = Trim(CStr(ws.Cells(rowNum, j).value))
         endVal = Trim(CStr(ws.Cells(rowNum, j + 1).value))
         
         If startVal <> "" Or endVal <> "" Then
-            pCount = pCount + 1
-            rawPeriods(pCount, 1) = startVal
-            rawPeriods(pCount, 2) = endVal
-            rawPeriods(pCount, 3) = mdlHelper.ParseDateSafe(startVal)
+            If pCount < DSO_MAX_PERIOD_PAIRS Then
+                pCount = pCount + 1
+                rawPeriods(pCount, 1) = startVal
+                rawPeriods(pCount, 2) = endVal
+                rawPeriods(pCount, 3) = mdlHelper.ParseDateSafe(startVal)
+            End If
         End If
     Next j
     
@@ -146,29 +152,32 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
     
     ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
     Dim colIdx As Long
-    colIdx = 5
+    colIdx = DSO_FIRST_PERIOD_COL
     For i = 1 To pCount
+        If colIdx + 1 > DSO_LAST_PERIOD_COL Then Exit For
         ws.Cells(rowNum, colIdx).value = rawPeriods(i, 1)
         ws.Cells(rowNum, colIdx + 1).value = rawPeriods(i, 2)
         colIdx = colIdx + 2
     Next i
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ)
-    If colIdx <= lastCol Then
-        ws.Range(ws.Cells(rowNum, colIdx), ws.Cells(rowNum, 60)).ClearContents
+    ' Очищаем хвосты только в пределах зоны периодов E:AZ (5..52)
+    If colIdx <= lastCol And colIdx <= DSO_LAST_PERIOD_COL Then
+        ws.Range(ws.Cells(rowNum, colIdx), ws.Cells(rowNum, DSO_LAST_PERIOD_COL)).ClearContents
     End If
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ lastCol пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' Обновляем lastCol по фактически записанным периодам
     lastCol = colIdx - 1
-    If lastCol < 5 Then Exit Sub
+    If lastCol > DSO_LAST_PERIOD_COL Then lastCol = DSO_LAST_PERIOD_COL
+    If lastCol < DSO_FIRST_PERIOD_COL Then Exit Sub
     
-    ' 3. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' 3. Валидация и окраска
     Dim validPeriods() As Variant
     Dim vCount As Long
     vCount = 0
-    ReDim validPeriods(1 To 30, 1 To 4) ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: ColStart, ColEnd, DateStart, DateEnd
+    ReDim validPeriods(1 To DSO_MAX_PERIOD_PAIRS, 1 To 4)
     
-    For j = 5 To lastCol Step 2
+    For j = DSO_FIRST_PERIOD_COL To lastCol Step 2
+        If j + 1 > DSO_LAST_PERIOD_COL Then Exit For
         startVal = ws.Cells(rowNum, j).value
         endVal = ws.Cells(rowNum, j + 1).value
         hasLocalError = False
@@ -441,6 +450,7 @@ Private Function SheetExists(ByVal sheetName As String) As Boolean
     Dim ws As Worksheet
     On Error Resume Next
     Set ws = FindWorksheetByName(sheetName)
+    On Error GoTo 0
     SheetExists = Not (ws Is Nothing)
 End Function
 

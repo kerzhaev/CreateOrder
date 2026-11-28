@@ -27,14 +27,11 @@ Public Sub ExecuteWordImport()
     Dim baseReasonVal As Variant
     Dim baseReason As String
     
-    If Not modActivation.CheckLicenseAndPrompt() Then Exit Sub
+    If Not modActivation.CheckLicenseAndPrompt() Then GoTo CleanUp
     
     ' 1. Выбор файла
     wordFilePath = SelectWordFile()
-    If wordFilePath = "" Then
-        Application.StatusBar = False
-        Exit Sub
-    End If
+    If wordFilePath = "" Then GoTo CleanUp
     
     ' 2. Запрос основания для импортируемых периодов
     baseReasonVal = Application.InputBox("Введите основание (номер приказа/распоряжения) для импортируемых периодов:" & vbCrLf & _
@@ -45,8 +42,7 @@ Public Sub ExecuteWordImport()
     ' Если пользователь нажал "Отмена"
     If VarType(baseReasonVal) = vbBoolean And baseReasonVal = False Then
         MsgBox "Импорт отменен пользователем.", vbInformation, "Отмена"
-        Application.StatusBar = False
-        Exit Sub
+        GoTo CleanUp
     End If
     
     baseReason = Trim(CStr(baseReasonVal))
@@ -69,8 +65,7 @@ Public Sub ExecuteWordImport()
     
     If parsedData.count = 0 Then
         MsgBox "Не удалось найти корректные данные (личные номера) в таблице. Проверьте формат рапорта.", vbExclamation, "Результат импорта"
-        Application.StatusBar = False
-        Exit Sub
+        GoTo CleanUp
     End If
     
     Application.StatusBar = "Запись данных в лист ДСО..."
@@ -91,13 +86,15 @@ Public Sub ExecuteWordImport()
                   "Проверьте правильность их ФИО и нажмите 'Проверить данные' на ленте."
                   
     MsgBox "Импорт завершен успешно!" & vbCrLf & vbCrLf & finalReport, vbInformation, "Итоги импорта рапорта"
-    
-    Exit Sub
+    GoTo CleanUp
     
 ErrorHandler:
-    Application.StatusBar = False
-    Application.EnableEvents = True ' Возвращаем события при ошибке
     MsgBox "Критическая ошибка в процессе импорта: " & Err.description, vbCritical, "Ошибка импорта"
+CleanUp:
+    Application.ScreenUpdating = True
+    Application.DisplayAlerts = True
+    Application.EnableEvents = True
+    Application.StatusBar = False
 End Sub
 
 ' =============================================
@@ -170,8 +167,12 @@ Private Function ParseHTMLToDict(ByVal htmlPath As String) As Object
     Dim dict As Object
     Dim lastRow As Long, i As Long
     Dim colLichniy As Long, colStart As Long, colEnd As Long, colFIO As Long
+    Dim prevScreenUpdating As Boolean
+    Dim prevDisplayAlerts As Boolean
     
     Set dict = CreateObject("Scripting.Dictionary")
+    prevScreenUpdating = Application.ScreenUpdating
+    prevDisplayAlerts = Application.DisplayAlerts
     
     Application.ScreenUpdating = False
     Application.DisplayAlerts = False
@@ -248,10 +249,7 @@ Private Function ParseHTMLToDict(ByVal htmlPath As String) As Object
     
     wbTemp.Close False
     Set wbTemp = Nothing
-    Application.DisplayAlerts = True
-    
-    Set ParseHTMLToDict = dict
-    Exit Function
+    GoTo CleanUp
     
 ErrorHandler:
     If Not wbTemp Is Nothing Then
@@ -260,7 +258,9 @@ ErrorHandler:
         Set wbTemp = Nothing
         On Error GoTo 0
     End If
-    Application.DisplayAlerts = True
+CleanUp:
+    Application.ScreenUpdating = prevScreenUpdating
+    Application.DisplayAlerts = prevDisplayAlerts
     Set ParseHTMLToDict = dict
 End Function
 
@@ -475,7 +475,10 @@ Private Sub SortDSOSheetAlphabetically(ws As Worksheet)
     
     On Error Resume Next ' Защита от непредвиденных сбоев сортировки
     lastRow = ws.Cells(ws.Rows.count, 3).End(xlUp).Row
-    If lastRow < 3 Then Exit Sub ' Меньше двух строк данных - сортировать нечего
+    If lastRow < 3 Then
+        On Error GoTo 0
+        Exit Sub ' Меньше двух строк данных - сортировать нечего
+    End If
     
     lastCol = ws.Cells(1, ws.Columns.count).End(xlToLeft).Column
     If lastCol < 4 Then lastCol = 60 ' Фоллбэк, если шапка обрезана

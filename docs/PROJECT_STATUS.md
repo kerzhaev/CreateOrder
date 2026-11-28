@@ -1,6 +1,92 @@
 # Статус проекта CreateOrder
 
-> Последнее обновление: 06.09.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
+> Последнее обновление: 28.11.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
+
+## Ремедиация 7 дефектов целостности, кириллицы, границ ДСО, COM-очистки, разметки V2 и ID — внедрено и проверено 28.11.2026
+
+**Цель и состояние:** устранены 7 подтверждённых дефектов в VBA-модулях, формах и разметке мастера зачисления V2, без изменения `modActivation.GetPublicExpiryDate` (`DateSerial(2026, 12, 31)`). Все изменения импортированы в закрытую `CreateOrder.xlsm` после disposable preflight-проверок и создания резервных копий. Спецификация: [.spec/tasks/bugfix-remediation-2026-11-28.md](../.spec/tasks/bugfix-remediation-2026-11-28.md).
+
+**Сделано:**
+- `mdlHelper.bas` и `frmAbout.frm`: восстановлены повреждённые кириллические строки и `Caption = "О программе"`, `hasCriticalErrors()` переведён на `GetDsoWorksheet()`, столбец периодов `ДСО` ограничен `52` (`AZ`) в `hasCriticalErrors` и `CollectAllPersonPeriods`, закрыты все незакрытые `On Error Resume Next`.
+- `frmDataIntegrityCenter.frm`: исправлена фильтрация по умолчанию (`ListIndex <= 0` и локализованный токен `"ВСЕ"` больше не скрывают `ERROR`/`WARNING`).
+- `mdlPersonnelHistoryCenter.bas`: `AppendDocuments` и `GetPersonnelHistoryDocumentPath` учитывают связи групповых приказов через лист `DocumentEventLinks` с дедупликацией по `DocumentID`.
+- `mdlDataValidation.bas` и `workbook-modules/Лист1 (ДСО).bas`: зона периодов строго ограничена столбцами `5..52` (`E:AZ`), чтобы расчётные/служебные столбцы `BA:BH` не очищались и не перезаписывались.
+- `mdlRiskExport.bas`, `mdlMainExport.bas`, `mdlWordImport.bas`, `mdlRaportExport.bas`, `mdlSpravkaExport.bas`, `modActivation.bas`: исправлена очистка Word/Excel COM-состояния при ошибках и закрыты незакрытые `On Error Resume Next`.
+- `mdlPersonnelEvents.bas`: `BuildIdentifier` переведён на монотонный счётчик `Static seqCounter` (`0..9999`) для исключения коллизий ID в пределах одной секунды.
+- `frmEnrollmentWizardV2` (`tools/Fix-EnrollmentWizardV2LayoutSafe.ps1`, экспорт через `tools/Export-EnrollmentWizardV2Designer.ps1` без ручного редактирования `.frx`): устранены все наложения элементов разметки (`root`: `lblSearch`/`lblStatus`/`Label_NewPeriod`, `pgDocs/fraDocsDates`: `lbl________________________11`/`txt________________________12`, `pgOneTime`: сдвиг полей сумм/дней/дат на `+42` и нижних блоков на `+12`); в `frmEnrollmentWizardV2.layout.csv` зафиксировано `300` строк (`58` изменений геометрии) и `0` пересечений видимых соседних элементов.
+
+**Внедрение и резервные копии:**
+- Основная резервная копия до внедрения: [CreateOrder.before-bugfix.xlsm](../CreateOrderBackups/bugfix-remediation-20261128-124904/CreateOrder.before-bugfix.xlsm).
+- Резервная копия перед экспортом обновлённой разметки V2: [CreateOrder.owner-layout.xlsm](../CreateOrderBackups/enrollment-designer-v2-bugfix-layout-20261128-125025/CreateOrder.owner-layout.xlsm).
+- Стандартные модули (`mdlHelper`, `mdlDataValidation`, `mdlRiskExport`, `mdlMainExport`, `mdlWordImport`, `mdlRaportExport`, `mdlSpravkaExport`, `modActivation`, `mdlPersonnelHistoryCenter`, `mdlPersonnelEvents`), формы `frmAbout`/`frmDataIntegrityCenter` (только `CodeModule` с сохранением `.frx`) и document-модуль `Лист1` (`workbook-modules/Лист1 (ДСО).bas`) безопасно импортированы в закрытую `CreateOrder.xlsm`; текущий SHA-256 книги — `B2C5F161FB55459646A5DF84C748A7F22D9E0B1B7B159A01F08B5A18136D389E`.
+
+**Проверка (после финального импорта и синхронизации):**
+- `tools/Test-EnrollmentWizardV2Designer.ps1` — PASS (`300 manifest rows, 7 pages, V1 retained, V2 active`).
+- `tools/Test-EnrollmentWizardV2Logic.ps1` — PASS (`OK|7|Проверить и показать|Сохранить|Экспортировать Word|Закрыть`).
+- `tools/Test-BugfixRemediationSafe.ps1` — PASS (`BUGFIX_REMEDIATION_OK|OK|zvanie=Рядовому|periods=1|unique_ids=30`).
+- `tools/Test-PersonnelHistoryCenterSafe.ps1` — PASS (`PERSONNEL_HISTORY_CENTER_OK|OK|missing_error=-2147220739|ambiguous_error=-2147220752|grouped_e4_path_len=123`).
+- `tools/Test-DataIntegrityCenterDesigner.ps1` — PASS (`DATA_INTEGRITY_DESIGNER_TEST_OK`, preflight/gate).
+- `tools/Test-ComCompileAndLegacyExportsSafe.ps1` — PASS (`VBE_FULL_COMPILE_OK|enabled_after=False|dialogs=0` и `EXPORT_SMOKE_OK` для `MainExport`, `RaportExport`, `RiskExport`, `SpravkaExport` с авто-перехватом модальных `MsgBox` через `ComDialogWatchdog`, проверкой склонений в `.docx` без `???`, сохранением `ScreenUpdating`/`EnableEvents=True` и чистым закрытием `EXCEL.EXE`/`WINWORD.EXE`).
+- Статический парсинг всех `.ps1`-скриптов (`Parser::ParseFile`) — `0` ошибок; статический VBA-аудит `59` файлов (кодировка `cp1251`, `Option Explicit`, баланс кавычек/процедур) — синтаксических ошибок нет (в 3 ранее нетронутых файлах `ModuleLocalization.bas`, `mdlPersonnelDataIntegrity.bas`, `mdlWordTemplateSafe.bas` отмечены исторические `LF`-переносы, не мешающие компиляции).
+- `tools/Invoke-CreateOrderReleaseGate.ps1 -Mode Verify -SkipManual` — `exit=0`; `source-book-sync = PASS`, `full-acceptance = PASS`, все 24 автоматические проверки `PASS`, `manual-owner-gate = WARN` (из-за `-SkipManual`). Отчёт: [report.md](../Trash/release-gate-20261128-125453/report.md) ([report.json](../Trash/release-gate-20261128-125453/report.json)).
+
+**Открытые решения и следующий шаг:**
+- Срок публичного периода в `modActivation.GetPublicExpiryDate` (`DateSerial(2026, 12, 31)`, `31.12.2026`) намеренно оставлен без изменений как открытое решение владельца.
+- Следующий шаг при необходимости: ручная визуальная проверка обновлённых форм в Excel (`frmEnrollmentWizardV2`, `frmAbout`, `frmDataIntegrityCenter`) и запуск `tools/Invoke-CreateOrderReleaseGate.ps1 -Mode Release` для сборки нового релизного дистрибутива.
+
+## Релиз текущей проверенной версии — выпущен 05.11.2026
+
+**Состояние:** выпуск собран из текущей локальной `CreateOrder.xlsm` после полного `Release`-gate и размещён в корне проекта по просьбе владельца. Основной артефакт — [CreateOrder_Release_20261105_000409.xlsm](../CreateOrder_Release_20261105_000409.xlsm), SHA-256 `17EF2C449CC73199847F9E410C5C7AD4CAD31BBAB50D9F314474C6125BED1A3D`. Рядом размещён утверждённый шаблон [Список 2.docx](../Список%202.docx), SHA-256 `AB978CAEE840A13961CDD7BCC06A87A3FFCCFF7C6B1DACEDE4589F4515D53364`.
+
+**Проверка:** `Release` завершён с `exit=0`; `source-book-sync`, все адресные тесты, `full-acceptance`, `release-artifact` и Excel read-only/Open XML-проверки — `PASS`. Отчёт: [report.md](../Trash/release-gate-20261104-235724/report.md). Backup исходной книги перед выпуском: [CreateOrder.xlsm.before-release-gate.xlsm](../CreateOrderBackups/release-gate-20261104-235724/CreateOrder.xlsm.before-release-gate.xlsm). `manual-owner-gate` отмечен `WARN`, потому что автоматический запуск выполнялся с `-SkipManual`; ручная визуальная проверка владельца не подменяется автоматикой.
+
+**Границы доказательств:** `SOURCE_VERIFIED=true`, `TEST_VERIFIED=true`, `BUILD_VERIFIED=true`, `MIGRATION_VERIFIED=true`, `UI_VISUAL_VERIFIED=partial`, `LIVE_DEPLOY_VERIFIED=false`. Нативное ручное открытие новой Ribbon владельцем и live/deployment/store-проверка в этот выпуск не входят.
+
+## Прямой экспорт «Списка привлечения» — повторно проверен и исправлен 04.11.2026
+
+**Цель и состояние:** по обратной связи владельца убран ручной `InputBox` периода и отдельная форма с вводом личных номеров. Кнопка «Список привлечения» теперь сразу строит Word-документ по `Список 2.docx` на основании фактически заполненных периодов листа `ДСО`.
+
+**Причина:** прежний `OpenAttractionListWizard` сначала спрашивал `YYYY-MM`/диапазон, затем открывал `frmAttractionPeriodsWordWizard`. Это и давало два показанных на скриншотах окна вместо прямого DOCX.
+
+**Фактическое поведение:** сканируются все строки с заполненными парами дат `ДСО!E:AZ`; минимальный месяц начала и максимальный месяц окончания становятся периодом документа. Строки без периодов, включая расчётный формульный/текстовый блок за `AZ`, игнорируются. Неполная пара, неверная дата, отсутствие/дублирование личного номера, неоднозначная строка в `Штат`, недоступный шаблон и ручная дата правее `AZ` в строке периода блокируют выпуск. После успешного сохранения создаётся одна запись `DSO_ATTRACTION_LIST` в `DocumentRegistry`.
+
+**Фактическая причина последней ошибки владельца:** первая проверка после удаления формы использовала только двух синтетических сотрудников. Утверждённый шаблон имел 21 демонстрационную строку таблицы, а реальная `ДСО` — 22 строки; код доходил до предела строк и выдавал `-2147220185` / «В согласованном шаблоне изменилась структура таблицы». Это было недостаточное доказательство реального объёма данных, и прежний отчёт был слишком уверенным.
+
+**Сделано и проверено:** генератор теперь удаляет демонстрационные строки только в рабочей копии DOCX, сохраняет обычную семиколонную строку-якорь и добавляет новые строки перед ней через `Rows.Add(beforeRow)`. Поэтому количество людей и месячных блоков не ограничено количеством строк-примеров в шаблоне; строки людей дополнительно не разрываются между страницами. Месячные блоки явно сортируются по календарному полю `start`, поэтому январь всегда перед февралем, май перед июнем, а декабрь перед январём следующего года. Focused COM-тест `Trash\attraction-periods-word-20261104-230526\` завершился `ATTRACTION_PERIODS_WORD_OK` и включает `dynamic-template-capacity` и проверки порядка в preview/первой таблице DOCX. Реальный встроенный маршрут после импорта отдельно выдал DOCX без повторного импорта исходника: `Trash\repro-embedded-order-20261104-231549\`.
+
+**Структурное и визуальное post-import доказательство:** реальный DOCX на текущем встроенном коде содержит месяцы `февраль 2025 года → ноябрь 2025 года → январь 2026 года` в первой таблице; Word COM экспортировал результат в PDF, Poppler — в PNG; все 9 страниц из `Trash\repro-embedded-order-20261104-231549\render-word\` просмотрены, наложений, обрывов строк людей, демонстрационных данных и сломанных границ не обнаружено. Исходный `Список 2.docx` не изменён, SHA-256 шаблона `AB978CAEE840A13961CDD7BCC06A87A3FFCCFF7C6B1DACEDE4589F4515D53364`.
+
+**Внедрение:** импорт выполнен в закрытую книгу с backup `CreateOrderBackups\attraction-periods-installed-20261104-230623\CreateOrder.before-attraction-periods-install.xlsm`; текущий SHA-256 `CreateOrder.xlsm` — `20B9E1DDB827DA1076212E3E4965E6F7A4D6E91758CDB9EAB784716E2CE2D86D`. Полный Verify после импорта завершился `exit=0`: [report.md](../Trash/release-gate-20261104-230702/report.md); `source-book-sync`, `attraction-periods-word`, `ribbon-clarity`, `personnel-ribbon` и `full-acceptance` — PASS. `manual-owner-gate` — WARN только потому, что запускался с `-SkipManual`.
+
+**Следующий шаг / границы:** владелец должен один раз нажать новую кнопку в обычной сессии Excel, визуально проверить иерархию Ribbon и открыть созданный DOCX для сверки с бумажным журналом. Автоматическая Word-визуальная проверка выполнена, но нативное нажатие кнопки и визуальный Excel Ribbon-gate в этой сессии не выполнялись. Формальный Release-пакет после этой правки выпущен в корне проекта: [CreateOrder_Release_20261105_000409.xlsm](../CreateOrder_Release_20261105_000409.xlsm); `SOURCE_VERIFIED=true`, `TEST_VERIFIED=true`, `MIGRATION_VERIFIED=true`, `UI_VISUAL_VERIFIED=partial` (Word проверен, native Excel UI — нет), `BUILD_VERIFIED=true`, `LIVE_DEPLOY_VERIFIED=false`.
+
+## Ribbon «СВО Макросы» — реорганизован и импортирован 04.11.2026
+
+**Цель и состояние:** убрать равноправный длинный ряд кнопок и сделать видимую связь между командой и областью работы. Изменение реализовано в `resources\customUI14.xml` и реально импортировано в закрытую `CreateOrder.xlsm`.
+
+**Что изменено:** группа документов теперь называется «Документы», а **«Список привлечения»** стоит первой крупной кнопкой и не смешивается с «Рапортом». Контекстные действия перенесены в подписанные меню: «Операции выплат», «Операции зачисления», «Кадровые документы», «Отчёты» и «Сервис». Перестановка не меняет существующие `id`, `onAction` и VBA-обработчики; добавлены только локализационные подписи меню.
+
+**Сделано и проверено:** `tools\Test-RibbonClarity.ps1` — `RIBBON_CLARITY_OK|groups=5|ids=69|actions=44|primaryAttraction=first`; `tools\Test-PersonnelRibbonSafe.ps1` — PASS. Последний полный Verify gate завершён `exit=0`: [report.md](../Trash/release-gate-20261104-224137/report.md). В том же gate `attraction-periods-word`, `source-book-sync`, `full-acceptance` и остальные автоматические проверки — PASS; `manual-owner-gate` — WARN только потому, что запускался с `-SkipManual`.
+
+**Внедрение и откат:** последняя staging-проверка и реальный импорт выполнены существующим безопасным установщиком, backup до импорта: `CreateOrderBackups\attraction-periods-installed-20261104-223759\CreateOrder.before-attraction-periods-install.xlsm`. Текущий `CreateOrder.xlsm` SHA-256 `9CAD2087AD2CF94F646A5B6F859C71218E9D569AA2A61D8974DC31CD31862B8C`.
+
+**Следующий шаг / открытые вопросы:** открыть уже обновлённую книгу в Excel и вручную подтвердить визуальное расположение подписей и меню на реальном разрешении окна. До такой проверки `UI_VISUAL_VERIFIED=partial`; `SOURCE_VERIFIED=true`, `TEST_VERIFIED=true`, `BUILD_VERIFIED=true` (актуальный release-пакет — [CreateOrder_Release_20261105_000409.xlsm](../CreateOrder_Release_20261105_000409.xlsm)), `MIGRATION_VERIFIED=true`, `LIVE_DEPLOY_VERIFIED=false`. Статический XML-контракт и встроенная локализация уже проверены.
+
+## Список привлечения по периодам ДСО — реализовано 04.11.2026
+
+**Цель и состояние:** реализован отдельный групповой Word «Список» по `ОбразцыДокументов\Список 2.docx`. Текущий пользовательский маршрут — прямой экспорт из заполненных строк `ДСО`; прежние форма и ручной ввод периода больше не вызываются кнопкой. Локализация, отдельная кнопка в `docsGroup`, DOCX-экспорт и запись результата в `DocumentRegistry` сохранены. Действующая команда «Рапорт» сохранена без переименования и изменения назначения.
+
+**Источник и расчёт:** электронным источником остаётся `ДСО!E:AZ` — 24 пары дат всех строк с фактически заполненным периодом; строки без периодов игнорируются, а минимальный/максимальный месяц выводятся автоматически. ФИО и звание разрешаются через `Штат`. Любая фактическая дата считается ровно одними сутками, включая пять минут; границы интервала включительны; разрывы сохраняются; пересекающиеся даты считаются один раз и дают предупреждение. `+`/`1` относятся к бумажному журналу как контрольные отметки, `О`/`К`/`Б`/`Н` в расчёт не включаются. Служебные формулы/текст правее `AZ` игнорируются; ручная дата в строке периода правее `AZ` блокирует выпуск.
+
+**Что меняется в DOCX:** в таблице заполняются месячные блоки, строки людей, разрывные интервалы и месячный итог; задача всегда выводится как «Выполнение задач СВО в пункте постоянной дислокации». Вне таблицы меняется только абзац периода. Гриф, утверждающий блок, подпись и текст подразделения берутся из утверждённого шаблона и сохраняются. `DocumentRegistry.EventID` не подменяется фиктивным значением; записываются `DocumentType=DSO_ATTRACTION_LIST`, `SourceType=DSO`, `SourceReference` и `Status=PROJECT_EXPORTED` только после успешного сохранения DOCX.
+
+**Сделано и проверено:** focused тест `tools\Test-AttractionPeriodsWordSafe.ps1` завершился `ATTRACTION_PERIODS_WORD_OK`; кроме прямого маршрута, автоматического диапазона, одиночного дня, разрывов, границ месяца/года, пересечений, неверных входных данных и rollback реестра он содержит регрессию `dynamic-template-capacity` на 9 сотрудниках и 3 месяцах и проверяет календарный порядок блоков май → июнь, июнь → июль и декабрь → январь. Реальный встроенный маршрут после импорта сформировал DOCX по утверждённому шаблону без ручного периода и формы: `Trash\repro-embedded-order-20261104-231549\`; Word COM/PDF/PNG-проверка — 9 страниц в `Trash\repro-embedded-order-20261104-231549\render-word\`. Шаблон подтверждён SHA-256 `AB978CAEE840A13961CDD7BCC06A87A3FFCCFF7C6B1DACEDE4589F4515D53364`.
+
+**Внедрение и артефакты:** последняя версия прямого маршрута, динамического расширения таблицы, календарной сортировки и листа локализации импортирована в закрытую `CreateOrder.xlsm` после backup `CreateOrderBackups\attraction-periods-installed-20261104-230623\CreateOrder.before-attraction-periods-install.xlsm`; текущая книга — SHA-256 `20B9E1DDB827DA1076212E3E4965E6F7A4D6E91758CDB9EAB784716E2CE2D86D`. Post-import реальный экспорт, полный Verify `Trash\release-gate-20261104-230702\report.md` (`exit=0`) и structural/render проверки подтверждены. Формальный Release после этой правки выпущен в корне проекта: [CreateOrder_Release_20261105_000409.xlsm](../CreateOrder_Release_20261105_000409.xlsm), SHA-256 `17EF2C449CC73199847F9E410C5C7AD4CAD31BBAB50D9F314474C6125BED1A3D`; рядом поставлен утверждённый `Список 2.docx` с SHA `AB978CAEE840A13961CDD7BCC06A87A3FFCCFF7C6B1DACEDE4589F4515D53364`.
+
+**Следующий шаг / открытые вопросы:** оператор после автоматического выпуска вручную открывает DOCX и сравнивает его с бумажным журналом; автоматического импорта или автоматической сверки бумажного журнала нет. Реальный экспорт из встроенного VBA на копии книги проверен, но нативное нажатие кнопки владельцем после новой правки ещё не выполнено. Следующий конкретный шаг — owner/manual UI gate по кнопке, Ribbon и готовому DOCX; live/deployment/store-проверка не выполнялась.
+
+**Проверка:** `SOURCE_VERIFIED=true`, `TEST_VERIFIED=true`, `MIGRATION_VERIFIED=true`, `BUILD_VERIFIED=true`; `UI_VISUAL_VERIFIED=partial` (Word PDF/PNG просмотрен, новая кнопка и Ribbon в Excel вручную не нажаты), `LIVE_DEPLOY_VERIFIED=false`. Формальный отчёт выпуска: [report.md](../Trash/release-gate-20261104-235724/report.md).
 
 ## Операционная очистка тестового контура — 06.09.2026
 

@@ -43,6 +43,7 @@ Sub ExportToWordFromStaffByLichniyNomer()
     Dim textLine As String
     Dim fileName As String, savePath As String
     Dim wdVisibleState As Boolean
+    Dim shownToUser As Boolean
 
     On Error GoTo ErrorHandler
     
@@ -61,7 +62,7 @@ Sub ExportToWordFromStaffByLichniyNomer()
 
     Set wdApp = CreateObject("Word.Application")
     wdVisibleState = wdApp.Visible
-    wdApp.Visible = True
+    wdApp.Visible = False
     Set wdDoc = wdApp.Documents.Add
 
     For i = 2 To lastRowMain
@@ -98,7 +99,9 @@ Sub ExportToWordFromStaffByLichniyNomer()
                 MsgBox "Обнаружена ошибка: дата окончания меньше даты начала. Исправьте периоды для " & fio & " (" & lichniyNomer & ")." & vbCrLf & _
                 "Экспорт не будет выполнен!", vbCritical, "Ошибка данных"
                 wdDoc.Close False
-                wdApp.Quit
+                Set wdDoc = Nothing
+                wdApp.Quit False
+                Set wdApp = Nothing
                 Exit Sub
             End If
         Next j
@@ -170,13 +173,25 @@ Sub ExportToWordFromStaffByLichniyNomer()
     Call mdlHelper.SaveWordDocumentSafe(wdDoc, savePath)
     wdDoc.Activate
     wdApp.Visible = True
+    shownToUser = True
 
     MsgBox "Основной приказ успешно создан и открыт для просмотра: " & savePath, vbInformation
     Exit Sub
 
 ErrorHandler:
     MsgBox "Ошибка экспорта: " & Err.description, vbCritical, "Ошибка"
-    If Not wdDoc Is Nothing Then wdDoc.Close False
+    If Not shownToUser Then
+        On Error Resume Next
+        If Not wdDoc Is Nothing Then
+            wdDoc.Close False
+            Set wdDoc = Nothing
+        End If
+        If Not wdApp Is Nothing Then
+            wdApp.Quit False
+            Set wdApp = Nothing
+        End If
+        On Error GoTo 0
+    End If
 
 End Sub
 

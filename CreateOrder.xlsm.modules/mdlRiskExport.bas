@@ -447,8 +447,13 @@ End Function
 '*/
 Private Sub GenerateRiskWordDocument(ByRef employees() As EmployeeRiskData, ByVal empCount As Long)
     Dim wordApp As Object, doc As Object, rng As Object
+    Dim savedAndShown As Boolean
+    Dim errNum As Long, errDesc As String, errSrc As String
+    
+    On Error GoTo ErrorHandler
+    
     Set wordApp = CreateObject("Word.Application")
-    wordApp.Visible = True
+    wordApp.Visible = False
     Set doc = wordApp.Documents.Add
     
     ' Set default font Times New Roman for the whole document
@@ -528,6 +533,41 @@ Private Sub GenerateRiskWordDocument(ByRef employees() As EmployeeRiskData, ByVa
     Dim savePath As String
     savePath = ThisWorkbook.Path & "\ПриказЗаРиск_" & Format(Date, "dd.mm.yyyy") & ".docx"
     Call mdlHelper.SaveWordDocumentSafe(doc, savePath)
+    
+    wordApp.Visible = True
+    doc.Activate
+    savedAndShown = True
+    GoTo CleanUp
+    
+ErrorHandler:
+    errNum = Err.Number
+    errDesc = Err.Description
+    errSrc = Err.Source
+    If Not savedAndShown Then
+        On Error Resume Next
+        If Not doc Is Nothing Then
+            doc.Close False
+            Set doc = Nothing
+        End If
+        If Not wordApp Is Nothing Then
+            wordApp.Quit False
+            Set wordApp = Nothing
+        End If
+        On Error GoTo 0
+    End If
+    Set rng = Nothing
+    Set doc = Nothing
+    Set wordApp = Nothing
+    If errNum <> 0 Then
+        Err.Raise errNum, errSrc, errDesc
+    Else
+        Err.Raise vbObjectError + 1, "GenerateRiskWordDocument", "Не удалось сформировать документ Word."
+    End If
+    
+CleanUp:
+    Set rng = Nothing
+    Set doc = Nothing
+    Set wordApp = Nothing
 End Sub
 
 

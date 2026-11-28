@@ -380,6 +380,14 @@ ErrorHandler:
     MsgBox tf("personnel.grouped.failed", "Grouped personnel order could not be opened: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Error")
 End Sub
 
+Public Sub OnOpenAttractionListClick(control As IRibbonControl)
+    On Error GoTo ErrorHandler
+    mdlAttractionPeriodsWordExport.OpenAttractionListWizard
+    Exit Sub
+ErrorHandler:
+    MsgBox tf("attraction.list.failed", "Attraction list could not be opened: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Error")
+End Sub
+
 Public Sub OnOpenPersonnelEnrollmentActionClick(control As IRibbonControl)
     mdlPersonnelEvents.OpenPersonnelEnrollmentAction
 End Sub

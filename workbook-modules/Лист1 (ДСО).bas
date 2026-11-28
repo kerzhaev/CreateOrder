@@ -51,8 +51,8 @@ Private Sub Worksheet_Change(ByVal Target As Range)
     ' Фильтрация: если меняется слишком много ячеек (например, удаление строки), выходим
     If Target.CountLarge > 50 Then Exit Sub
     
-    ' Реагируем только на изменения в зоне периодов (столбец E и правее, строка 2+)
-    If Target.Column < 5 Or Target.Row < 2 Then Exit Sub
+    ' Реагируем только на изменения в зоне периодов (столбцы E:AZ, строка 2+)
+    If Target.Column < 5 Or Target.Column > 52 Or Target.Row < 2 Then Exit Sub
     
     ' Включаем защиту
     isValidating = True
@@ -99,9 +99,9 @@ Private Sub ValidateRowCompletely(rowNum As Long)
     Set ws = Me
     
     ' 1. ОЧИСТКА СТАРОГО ФОРМАТИРОВАНИЯ (Fix: убирает "вечный зеленый")
-    ' Очищаем диапазон с 5 по 55 столбец (запас для ~25 периодов)
+    ' Очищаем диапазон с 5 по 52 столбец (24 пары периодов E:AZ)
     ' Это гарантирует, что удаленные или пустые ячейки станут белыми
-    With ws.Range(ws.Cells(rowNum, 5), ws.Cells(rowNum, 55))
+    With ws.Range(ws.Cells(rowNum, 5), ws.Cells(rowNum, 52))
         .Interior.ColorIndex = xlNone
         .ClearComments
     End With
@@ -109,14 +109,14 @@ Private Sub ValidateRowCompletely(rowNum As Long)
     ' Определяем реальный последний столбец с данными
     lastCol = ws.Cells(rowNum, ws.Columns.count).End(xlToLeft).Column
     If lastCol < 5 Then Exit Sub ' Нет периодов
-    If lastCol > 54 Then lastCol = 54 ' Ограничиваем пределом (50+4)
+    If lastCol > 52 Then lastCol = 52 ' Ограничиваем пределом (24 пары в E:AZ)
     
     ' Собираем данные периодов в массив
-    ReDim periodDates(1 To 25, 1 To 6)
+    ReDim periodDates(1 To 24, 1 To 6)
     periodCount = 0
     
     j = 5
-    Do While j + 1 <= lastCol And periodCount < 25
+    Do While j <= lastCol And j + 1 <= 52 And periodCount < 24
         Dim startValue As String, endValue As String
         Dim StartDate As Date, EndDate As Date
         
@@ -268,6 +268,7 @@ End Sub
 Private Function GetCellValueSafeLocal(ws As Worksheet, rowNum As Long, colNum As Long) As String
     On Error Resume Next
     GetCellValueSafeLocal = Trim(CStr(ws.Cells(rowNum, colNum).value))
+    On Error GoTo 0
 End Function
 
 ' Проверка даты через mdlHelper (Fix 01.02.25)
@@ -289,6 +290,7 @@ Private Sub ApplyErrorFormat(cell As Range, message As String)
     cell.Interior.Color = RGB(255, 200, 200)
     If Not cell.Comment Is Nothing Then cell.Comment.Delete
     cell.AddComment message
+    On Error GoTo 0
 End Sub
 
 ' Форматирование: Предупреждение (Желтый)
@@ -297,6 +299,7 @@ Private Sub ApplyWarningFormat(cell As Range, message As String)
     cell.Interior.Color = RGB(255, 255, 200)
     If Not cell.Comment Is Nothing Then cell.Comment.Delete
     cell.AddComment message
+    On Error GoTo 0
 End Sub
 
 ' Форматирование: Успех (Зеленый)
@@ -304,4 +307,5 @@ Private Sub ApplyValidFormat(cell As Range)
     On Error Resume Next
     cell.Interior.Color = RGB(220, 255, 220)
     If Not cell.Comment Is Nothing Then cell.Comment.Delete
+    On Error GoTo 0
 End Sub

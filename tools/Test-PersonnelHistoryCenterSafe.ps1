@@ -35,7 +35,9 @@ Option Explicit
 
 Public Function RunHistoryProbe() As String
     Dim report As String
+    Dim reportE4 As String
     Dim pathText As String
+    Dim pathE4 As String
     Dim missingError As Long
     Dim ambiguousError As Long
     On Error GoTo Failed
@@ -52,10 +54,16 @@ Public Function RunHistoryProbe() As String
     If InStr(1, report, "EVENT | id=EV1", vbTextCompare) = 0 Then Err.Raise vbObjectError + 781, "history_center_probe", "EV1 is missing."
     If InStr(1, report, "SUMMARY | events=2", vbTextCompare) = 0 Then Err.Raise vbObjectError + 782, "history_center_probe", "Summary count is wrong."
     If InStr(1, report, "DOCUMENT | id=D1", vbTextCompare) = 0 Then Err.Raise vbObjectError + 783, "history_center_probe", "Document is missing."
+    If InStr(1, report, "DOCUMENT | id=DOC-GRP", vbTextCompare) = 0 Then Err.Raise vbObjectError + 787, "history_center_probe", "Grouped document is missing for primary employee."
+    If InStr(InStr(1, report, "DOCUMENT | id=DOC-GRP", vbTextCompare) + 1, report, "DOCUMENT | id=DOC-GRP", vbTextCompare) > 0 Then Err.Raise vbObjectError + 788, "history_center_probe", "Grouped document was duplicated for primary employee."
     If InStr(1, report, "SNAPSHOT | id=S1", vbTextCompare) = 0 Then Err.Raise vbObjectError + 784, "history_center_probe", "Snapshot is missing."
     If InStr(1, report, "ASSIGNMENT | id=A1", vbTextCompare) = 0 Then Err.Raise vbObjectError + 785, "history_center_probe", "Assignment is missing."
     If InStr(InStr(1, report, "-- EVENTS --", vbTextCompare), report, "EVENT | id=EV2", vbTextCompare) > InStr(InStr(1, report, "-- EVENTS --", vbTextCompare), report, "EVENT | id=EV1", vbTextCompare) Then Err.Raise vbObjectError + 786, "history_center_probe", "Events are not chronologically ordered."
-    RunHistoryProbe = "OK|missing_error=" & CStr(missingError) & "|ambiguous_error=" & CStr(ambiguousError)
+    reportE4 = mdlPersonnelHistoryCenter.BuildPersonnelHistoryCenterReport("E4")
+    If InStr(1, reportE4, "DOCUMENT | id=DOC-GRP", vbTextCompare) = 0 Then Err.Raise vbObjectError + 789, "history_center_probe", "Grouped document is missing for 2nd linked employee E4."
+    pathE4 = mdlPersonnelHistoryCenter.GetPersonnelHistoryDocumentPath("E4", "EV4")
+    If Len(pathE4) = 0 Then Err.Raise vbObjectError + 790, "history_center_probe", "Grouped document path for E4/EV4 is empty."
+    RunHistoryProbe = "OK|missing_error=" & CStr(missingError) & "|ambiguous_error=" & CStr(ambiguousError) & "|grouped_e4_path_len=" & CStr(Len(pathE4))
     Exit Function
 Failed:
     RunHistoryProbe = "FAILED|" & CStr(Err.Number) & "|" & Err.Description
@@ -107,25 +115,48 @@ function Get-SheetHash([object]$Worksheet) {
 
 function Get-RegistryHashes([object]$Workbook) {
     $hashes = @{}
-    foreach ($name in @('Employees', 'EmployeeCurrentState', 'PersonnelEvents', 'PersonnelStateSnapshots', 'PaymentAssignments', 'DocumentRegistry', 'StaffStateSyncLog', 'Штат')) {
+    foreach ($name in @('Employees', 'EmployeeCurrentState', 'PersonnelEvents', 'PersonnelStateSnapshots', 'PaymentAssignments', 'DocumentRegistry', 'DocumentEventLinks', 'StaffStateSyncLog', 'Штат')) {
         try { $hashes[$name] = Get-SheetHash $Workbook.Worksheets.Item($name) } catch {}
     }
     return $hashes
 }
 
+function Ensure-DocumentEventLinksSheet([object]$Workbook) {
+    $sheet = $null
+    try { $sheet = $Workbook.Worksheets.Item('DocumentEventLinks') } catch {}
+    if ($null -eq $sheet) {
+        $sheet = $Workbook.Worksheets.Add([Type]::Missing, $Workbook.Worksheets.Item($Workbook.Worksheets.Count))
+        $sheet.Name = 'DocumentEventLinks'
+        $sheet.Cells.Item(1, 1).Value2 = 'DocumentID'
+        $sheet.Cells.Item(1, 2).Value2 = 'EventID'
+        $sheet.Cells.Item(1, 3).Value2 = 'ParagraphNo'
+        $sheet.Cells.Item(1, 4).Value2 = 'Role'
+        $sheet.Cells.Item(1, 5).Value2 = 'CreatedAt'
+    }
+    return $sheet
+}
+
 function Seed-Fixture([object]$Workbook, [string]$WorkbookFilePath) {
-    foreach ($name in @('Employees', 'EmployeeCurrentState', 'PersonnelEvents', 'PersonnelStateSnapshots', 'PaymentAssignments', 'DocumentRegistry')) { Clear-DataRows $Workbook.Worksheets.Item($name) }
+    $null = Ensure-DocumentEventLinksSheet $Workbook
+    foreach ($name in @('Employees', 'EmployeeCurrentState', 'PersonnelEvents', 'PersonnelStateSnapshots', 'PaymentAssignments', 'DocumentRegistry', 'DocumentEventLinks')) { Clear-DataRows $Workbook.Worksheets.Item($name) }
     Set-Row $Workbook.Worksheets.Item('Employees') 2 @{ EmployeeID='E1'; FIO='Fixture Employee'; PersonalNumber='PN-1'; TableNumber='T-1'; SourceMode='FIXTURE'; StaffLinkStatus='MANUAL_ONLY'; IsActive='YES'; CreatedAt='2026-08-01'; UpdatedAt='2026-08-01' }
     Set-Row $Workbook.Worksheets.Item('Employees') 3 @{ EmployeeID='E2'; FIO='Duplicate Fixture'; PersonalNumber='PN-2'; TableNumber='T-2'; SourceMode='FIXTURE'; StaffLinkStatus='MANUAL_ONLY'; IsActive='YES'; CreatedAt='2026-08-01'; UpdatedAt='2026-08-01' }
     Set-Row $Workbook.Worksheets.Item('Employees') 4 @{ EmployeeID='E3'; FIO='Duplicate Fixture'; PersonalNumber='PN-3'; TableNumber='T-3'; SourceMode='FIXTURE'; StaffLinkStatus='MANUAL_ONLY'; IsActive='YES'; CreatedAt='2026-08-01'; UpdatedAt='2026-08-01' }
+    Set-Row $Workbook.Worksheets.Item('Employees') 5 @{ EmployeeID='E4'; FIO='Grouped Fixture'; PersonalNumber='PN-4'; TableNumber='T-4'; SourceMode='FIXTURE'; StaffLinkStatus='MANUAL_ONLY'; IsActive='YES'; CreatedAt='2026-08-01'; UpdatedAt='2026-08-01' }
     Set-Row $Workbook.Worksheets.Item('PersonnelEvents') 2 @{ EventID='EV1'; EmployeeID='E1'; EventType='TRANSFER'; EventDate='2026-08-03'; EffectiveDate='2026-08-03'; Status='SAVED'; BeforeSnapshotID='S1'; AfterSnapshotID='S2'; OrderReference='ORD-1'; BasisText='Fixture'; CreatedAt='2026-08-03'; UpdatedAt='2026-08-03' }
     Set-Row $Workbook.Worksheets.Item('PersonnelEvents') 3 @{ EventID='EV2'; EmployeeID='E1'; EventType='ENROLLMENT'; EventDate='2026-08-01'; EffectiveDate='2026-08-01'; Status='EXPORTED'; BeforeSnapshotID=''; AfterSnapshotID='S3'; OrderReference='ORD-2'; BasisText='Fixture'; CreatedAt='2026-08-01'; UpdatedAt='2026-08-01' }
+    Set-Row $Workbook.Worksheets.Item('PersonnelEvents') 4 @{ EventID='EV4'; EmployeeID='E4'; EventType='ENROLLMENT'; EventDate='2026-08-04'; EffectiveDate='2026-08-04'; Status='EXPORTED'; BeforeSnapshotID=''; AfterSnapshotID='S4'; OrderReference='ORD-4'; BasisText='Fixture'; CreatedAt='2026-08-04'; UpdatedAt='2026-08-04' }
     Set-Row $Workbook.Worksheets.Item('PersonnelStateSnapshots') 2 @{ SnapshotID='S1'; EventID='EV1'; SnapshotKind='BEFORE'; EmployeeID='E1'; Position='Old position'; StateDate='2026-08-03'; CreatedAt='2026-08-03' }
     Set-Row $Workbook.Worksheets.Item('PersonnelStateSnapshots') 3 @{ SnapshotID='S2'; EventID='EV1'; SnapshotKind='AFTER'; EmployeeID='E1'; Position='New position'; StateDate='2026-08-03'; CreatedAt='2026-08-03' }
     Set-Row $Workbook.Worksheets.Item('PersonnelStateSnapshots') 4 @{ SnapshotID='S3'; EventID='EV2'; SnapshotKind='AFTER'; EmployeeID='E1'; Position='Initial position'; StateDate='2026-08-01'; CreatedAt='2026-08-01' }
+    Set-Row $Workbook.Worksheets.Item('PersonnelStateSnapshots') 5 @{ SnapshotID='S4'; EventID='EV4'; SnapshotKind='AFTER'; EmployeeID='E4'; Position='Grouped position'; StateDate='2026-08-04'; CreatedAt='2026-08-04' }
     Set-Row $Workbook.Worksheets.Item('EmployeeCurrentState') 2 @{ EmployeeID='E1'; Rank='Private'; Position='New position'; Section='Section'; MilitaryUnit='Unit'; StateDate='2026-08-03'; LastEventID='EV1' }
+    Set-Row $Workbook.Worksheets.Item('EmployeeCurrentState') 3 @{ EmployeeID='E4'; Rank='Private'; Position='Grouped position'; Section='Section'; MilitaryUnit='Unit'; StateDate='2026-08-04'; LastEventID='EV4' }
     Set-Row $Workbook.Worksheets.Item('PaymentAssignments') 2 @{ AssignmentID='A1'; EmployeeID='E1'; EventID='EV1'; PaymentType='Fixture'; PaymentCode='FIX'; AmountKind='PERCENT'; AmountValue='10'; StartDate='2026-08-03'; EndDate=''; Status='ACTIVE' }
     Set-Row $Workbook.Worksheets.Item('DocumentRegistry') 2 @{ DocumentID='D1'; EventID='EV1'; DocumentType='TRANSFER_ORDER'; DocumentNumber='1'; DocumentDate='2026-08-03'; FilePath=$WorkbookFilePath; Status='EXPORTED' }
+    Set-Row $Workbook.Worksheets.Item('DocumentRegistry') 3 @{ DocumentID='DOC-GRP'; EventID='EV1'; DocumentType='PERSONNEL_GROUPED_ORDER'; DocumentNumber='2'; DocumentDate='2026-08-04'; FilePath=$WorkbookFilePath; Status='EXPORTED' }
+    Set-Row $Workbook.Worksheets.Item('DocumentEventLinks') 2 @{ DocumentID='DOC-GRP'; EventID='EV1'; ParagraphNo='1'; Role='PARAGRAPH_ITEM'; CreatedAt='2026-08-04' }
+    Set-Row $Workbook.Worksheets.Item('DocumentEventLinks') 3 @{ DocumentID='DOC-GRP'; EventID='EV4'; ParagraphNo='2'; Role='PARAGRAPH_ITEM'; CreatedAt='2026-08-04' }
 }
 
 function Release-ComObject([object]$Value) {

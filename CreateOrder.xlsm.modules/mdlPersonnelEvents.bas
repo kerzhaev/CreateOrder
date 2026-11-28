@@ -1096,8 +1096,16 @@ Private Function SerializeDictionary(ByVal source As Object) As String
 End Function
 
 Private Function BuildIdentifier(ByVal prefix As String) As String
-    Randomize
-    BuildIdentifier = prefix & "-" & Format$(Now, "yyyymmdd-hhnnss") & "-" & Format$(CLng(Rnd() * 9999), "0000")
+    Static seeded As Boolean
+    Static seqCounter As Long
+
+    If Not seeded Then
+        Randomize Timer
+        seqCounter = CLng(Int(Rnd() * 10000))
+        seeded = True
+    End If
+    seqCounter = (seqCounter + 1) Mod 10000
+    BuildIdentifier = prefix & "-" & Format$(Now, "yyyymmdd-hhnnss") & "-" & Format$(seqCounter, "0000")
 End Function
 
 Private Function NextDataRow(ByVal ws As Worksheet) As Long
