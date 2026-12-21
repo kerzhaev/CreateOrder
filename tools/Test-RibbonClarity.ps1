@@ -109,6 +109,10 @@ Assert-Condition ($duplicateIds.Count -eq 0) ('Duplicate Ribbon IDs: ' + (($dupl
 $forbiddenIds = @('docsGroup', 'paymentsGroup', 'staffGroup', 'importWordRaport', 'attractionJournalMenu', 'documentOtherMenu', 'allowancesMenu', 'reportsMenu', 'systemToolsMenu', 'paymentsOperationsMenu', 'paymentsToolsMenu', 'personnelActionsMenu')
 foreach ($forbiddenId in $forbiddenIds) { Assert-Condition ($allIds -notcontains $forbiddenId) "Obsolete Ribbon node is still present: $forbiddenId" }
 
+$invalidImageMsos = @('WorksheetMove', 'ContactInsert', 'ContactInsertFromOutlook', 'CreateListFromSelection', 'GroupSmartArtAdd', 'History', 'PasteAsText', 'ReviewShowMarkupBalloonMenu')
+$usedImageMsos = @($xml.SelectNodes('//*[@imageMso]') | ForEach-Object { [string]$_.imageMso } | Sort-Object -Unique)
+foreach ($badIcon in $invalidImageMsos) { Assert-Condition ($usedImageMsos -notcontains $badIcon) "Invalid Excel imageMso icon used in Ribbon XML: $badIcon" }
+
 $staticLabels = @($xml.SelectNodes('//*[@label]'))
 Assert-Condition ($staticLabels.Count -eq 0) 'Ribbon contains static label attributes; use localization callbacks.'
 $labelCallbacks = @($xml.SelectNodes('//*[@getLabel]') | ForEach-Object { [string]$_.getLabel } | Sort-Object -Unique)

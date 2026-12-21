@@ -24,6 +24,7 @@ Private Sub UserForm_Initialize()
     btnImportResponse.Caption = t("form.license_actions.import", "Загрузить лицензию")
     btnLicenseStatus.Caption = t("form.license_actions.status", "Состояние лицензии")
     btnClose.Caption = t("form.license_actions.close", "Закрыть")
+    btnClose.Cancel = True
     mdlHelper.CenterUserFormOnMonitor Me
 End Sub
 

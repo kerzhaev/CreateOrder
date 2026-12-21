@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmAttractionTransferPreview 
    Caption         =   "Journal transfer preview"
-   ClientHeight    =   9420.001
+   ClientHeight    =   9900.001
    ClientLeft      =   120
    ClientTop       =   465
-   ClientWidth     =   14955
+   ClientWidth     =   15360
    OleObjectBlob   =   "frmAttractionTransferPreview.frx":0000
    StartUpPosition =   1  'CenterOwner
 End
@@ -112,9 +112,9 @@ Private Function ShouldShowPreviewRow(ByVal personalNumber As String, ByVal fio 
         Case "ERRORS"
             If Not mdlAttractionJournal.IsAttractionJournalPreviewError(resultText) Then Exit Function
         Case "CHANGES"
-            If StrComp(resultText, t("operator.preview.result_change_code", "Будет изменен"), vbTextCompare) <> 0 Then Exit Function
+            If StrComp(resultText, t("operator.preview.result_change_code", "????? ???????"), vbTextCompare) <> 0 Then Exit Function
         Case "UNCHANGED"
-            If StrComp(resultText, t("operator.preview.result_no_change_code", "Без изменений"), vbTextCompare) <> 0 Then Exit Function
+            If StrComp(resultText, t("operator.preview.result_no_change_code", "??? ?????????"), vbTextCompare) <> 0 Then Exit Function
     End Select
 
     searchableText = personalNumber & " " & fio & " " & resultText

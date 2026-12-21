@@ -134,7 +134,15 @@ Failed:
 End Sub
 
 Public Sub OnOperatorJournalTransferClick(control As IRibbonControl)
+    If Left$(mPreviewStatus, 3) = "OK|" And mPreviewStatus <> "OK|EMPTY" Then
+        On Error GoTo Failed
+        mdlAttractionJournal.ConfirmAttractionJournalTransfer
+        Exit Sub
+    End If
     OnOperatorJournalCheckClick control
+    Exit Sub
+Failed:
+    ShowOperatorError "operator.error.journal_fill", Err.Description
 End Sub
 
 Public Sub OnOperatorJournalCancelClick(control As IRibbonControl)

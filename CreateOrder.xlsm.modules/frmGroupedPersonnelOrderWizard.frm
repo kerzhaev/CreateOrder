@@ -33,6 +33,7 @@ Private Sub UserForm_Initialize()
     lblSummary.caption = t("personnel.grouped.not_loaded", "Проверка ещё не запускалась.")
     txtReport.Text = vbNullString
     PopulateSelectableEvents ""
+    btnClose.Cancel = True
     mdlHelper.CenterUserFormOnMonitor Me
 End Sub
 

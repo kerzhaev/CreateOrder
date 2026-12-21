@@ -42,6 +42,7 @@ Private Sub UserForm_Initialize()
     lblSummary.caption = t("integrity.form.not_scanned", "Not scanned.")
     txtFindings.Text = t("integrity.form.detail_hint", "Выберите строку выше для просмотра подробностей и рекомендации.")
     mReport = vbNullString
+    btnClose.Cancel = True
     mdlHelper.CenterUserFormOnMonitor Me
 End Sub
 

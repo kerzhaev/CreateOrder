@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmDsoDocumentPackage 
    Caption         =   "DSO document package"
-   ClientHeight    =   10620
+   ClientHeight    =   10695
    ClientLeft      =   120
    ClientTop       =   465
-   ClientWidth     =   14955
+   ClientWidth     =   15360
    OleObjectBlob   =   "frmDsoDocumentPackage.frx":0000
    StartUpPosition =   1  'CenterOwner
 End
@@ -67,10 +67,14 @@ End Sub
 
 Private Sub btnBrowse_Click()
     Dim dialog As Object
+    On Error GoTo Failed
     Set dialog = Application.FileDialog(4)
     dialog.AllowMultiSelect = False
     dialog.title = t("operator.package.folder_picker", "Choose the output folder")
     If dialog.Show = -1 Then txtFolder.text = CStr(dialog.SelectedItems(1))
+    Exit Sub
+Failed:
+    lblProgress.caption = Err.description
 End Sub
 
 Private Sub btnOpenFolder_Click()

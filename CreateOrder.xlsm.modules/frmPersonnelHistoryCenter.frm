@@ -40,6 +40,8 @@ Private Sub UserForm_Initialize()
     txtTimeline.Text = t("history.center.select_hint", "Выберите строку из таблицы — EventID и DocumentID подставятся автоматически.")
     mEmployeeID = vbNullString
     mReport = vbNullString
+    btnClose.Cancel = True
+    btnSearch.Default = True
     mdlHelper.CenterUserFormOnMonitor Me
 End Sub
 

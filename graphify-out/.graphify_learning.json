@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-06T12:35:07.509088+00:00",
+  "generated_at": "2026-12-21T21:07:49.985423+00:00",
   "nodes": {
     "docs_featurespec_paymentsandenrollment_rules_engine_requirements": {
       "code_fingerprint": "f71832bf9af687e530d685f4d28007e6d8ba4b5352636771ae3a0052155cea89",
@@ -12,7 +12,7 @@
           "q": "Как еще можно у улучшить нашу программу? Какие твои предложения?"
         }
       ],
-      "score": 0.100405865,
+      "score": 0.070416006,
       "source_file": "docs/FeatureSpec_PaymentsAndEnrollment.md",
       "status": "tentative",
       "uses": 1
@@ -28,7 +28,7 @@
           "q": "Как еще можно у улучшить нашу программу? Какие твои предложения?"
         }
       ],
-      "score": 0.100405865,
+      "score": 0.070416006,
       "source_file": ".spec/tasks/enrollment-allowance-rules/order-forms-move-exclusion.md",
       "status": "tentative",
       "uses": 1
@@ -44,7 +44,7 @@
           "q": "Как еще можно у улучшить нашу программу? Какие твои предложения?"
         }
       ],
-      "score": 0.100405865,
+      "score": 0.070416006,
       "source_file": ".spec/tasks/personnel-action-wizard-usability-2026-07-15.md",
       "status": "tentative",
       "uses": 1
@@ -60,7 +60,7 @@
           "q": "Как еще можно у улучшить нашу программу? Какие твои предложения?"
         }
       ],
-      "score": 0.100405865,
+      "score": 0.070416006,
       "source_file": "tools/Test-PersonnelActionWizardSafe.ps1",
       "status": "tentative",
       "uses": 1

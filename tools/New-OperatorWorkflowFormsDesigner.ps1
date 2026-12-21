@@ -1,7 +1,8 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [string]$WorkbookPath,
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [switch]$Overwrite
 )
 
 Set-StrictMode -Version Latest
@@ -10,11 +11,21 @@ $ErrorActionPreference = 'Stop'
 if ([string]::IsNullOrWhiteSpace($WorkbookPath)) { $WorkbookPath = Join-Path $PSScriptRoot '..\CreateOrder.xlsm' }
 if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $PSScriptRoot '..\CreateOrder.xlsm.modules' }
 
+function Set-DefaultFont {
+    param([object]$Control, [double]$Size = 9, [bool]$Bold = $false)
+    try { $Control.Font.Name = 'Segoe UI' } catch {}
+    try { $Control.Font.Size = $Size } catch {}
+    try { $Control.Font.Bold = $Bold } catch {}
+}
+
 function Add-Label {
     param([object]$Designer, [string]$Name, [double]$Left, [double]$Top, [double]$Width, [double]$Height, [string]$Caption)
     $control = $Designer.Controls.Add('Forms.Label.1', $Name, $true)
     $control.Left = $Left; $control.Top = $Top; $control.Width = $Width; $control.Height = $Height
     $control.Caption = $Caption; $control.WordWrap = $true
+    if ($Name -eq 'lblTitle') { Set-DefaultFont $control 10 $true }
+    elseif ($Name -eq 'lblDateFormat' -or $Name -eq 'lblSummaryTitle') { Set-DefaultFont $control 9 $true }
+    else { Set-DefaultFont $control 9 $false }
     $control
 }
 
@@ -23,6 +34,7 @@ function Add-Button {
     $control = $Designer.Controls.Add('Forms.CommandButton.1', $Name, $true)
     $control.Left = $Left; $control.Top = $Top; $control.Width = $Width; $control.Height = $Height
     $control.Caption = $Caption
+    Set-DefaultFont $control 9 $false
     $control
 }
 
@@ -31,6 +43,7 @@ function Add-CheckBox {
     $control = $Designer.Controls.Add('Forms.CheckBox.1', $Name, $true)
     $control.Left = $Left; $control.Top = $Top; $control.Width = $Width; $control.Height = $Height
     $control.Caption = $Caption
+    Set-DefaultFont $control 9 $false
     $control
 }
 
@@ -39,6 +52,7 @@ function Add-OptionButton {
     $control = $Designer.Controls.Add('Forms.OptionButton.1', $Name, $true)
     $control.Left = $Left; $control.Top = $Top; $control.Width = $Width; $control.Height = $Height
     $control.Caption = $Caption
+    Set-DefaultFont $control 9 $false
     $control
 }
 
@@ -48,6 +62,7 @@ function Add-TextBox {
     $control.Left = $Left; $control.Top = $Top; $control.Width = $Width; $control.Height = $Height
     $control.MultiLine = $true; $control.ScrollBars = 2; $control.WordWrap = $true
     $control.Locked = $Locked; $control.EnterKeyBehavior = $true
+    Set-DefaultFont $control 9 $false
     $control
 }
 
@@ -57,6 +72,7 @@ function Add-SingleLineTextBox {
     $control.Left = $Left; $control.Top = $Top; $control.Width = $Width; $control.Height = $Height
     $control.MultiLine = $false; $control.ScrollBars = 0; $control.WordWrap = $false
     $control.Locked = $false; $control.EnterKeyBehavior = $false
+    Set-DefaultFont $control 9 $false
     $control
 }
 
@@ -65,6 +81,7 @@ function Add-ListBox {
     $control = $Designer.Controls.Add('Forms.ListBox.1', $Name, $true)
     $control.Left = $Left; $control.Top = $Top; $control.Width = $Width; $control.Height = $Height
     $control.ColumnCount = $ColumnCount; $control.MultiSelect = $MultiSelect; $control.IntegralHeight = $false
+    Set-DefaultFont $control 9 $false
     $control
 }
 
@@ -110,6 +127,7 @@ Private Sub UserForm_Initialize()
     btnDocuments.Enabled = False
     mStatus = mdlOperatorWorkflowV2.GetOperatorJournalPreviewStatus()
     RenderRows
+    mdlHelper.CenterUserFormOnMonitor Me
 End Sub
 
 Private Sub RenderRows()
@@ -409,6 +427,15 @@ Private Sub UserForm_Initialize()
     btnClose.Cancel = True
     btnRun.Default = False
     mFailedRoutes = vbNullString
+    mdlHelper.CenterUserFormOnMonitor Me
+End Sub
+
+Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
+    If mdlOperatorWorkflowV2.IsPackageRunning() Then
+        Cancel = True
+        mdlOperatorWorkflowV2.RequestPackageStop
+        lblProgress.Caption = t("operator.package.stop_requested", "Stop requested after the current document.")
+    End If
 End Sub
 
 Public Sub SetProgressText(ByVal progressText As String)
@@ -418,10 +445,14 @@ End Sub
 
 Private Sub btnBrowse_Click()
     Dim dialog As Object
+    On Error GoTo Failed
     Set dialog = Application.FileDialog(4)
     dialog.AllowMultiSelect = False
     dialog.Title = t("operator.package.folder_picker", "Choose the output folder")
     If dialog.Show = -1 Then txtFolder.Text = CStr(dialog.SelectedItems(1))
+    Exit Sub
+Failed:
+    lblProgress.Caption = Err.Description
 End Sub
 
 Private Sub btnOpenFolder_Click()
@@ -515,6 +546,10 @@ End Function
 $pickerCode = @'
 Option Explicit
 
+Private mStaffCache() As String
+Private mStaffCount As Long
+Private mStaffLoaded As Boolean
+
 Private Sub UserForm_Initialize()
     Me.Caption = t("operator.picker.title", "Select staff")
     lblTitle.Caption = t("operator.picker.instruction", "Select employees and add them to the current journal month.")
@@ -522,19 +557,32 @@ Private Sub UserForm_Initialize()
     lblColumns.Caption = t("operator.picker.columns", "Personal number | Name | Rank | Position | Unit")
     btnAdd.Caption = t("operator.picker.add", "Add to journal")
     btnCancel.Caption = t("operator.picker.cancel", "Cancel")
-    lstStaff.ColumnWidths = "72 pt;180 pt;120 pt;180 pt;100 pt"
+    lstStaff.ColumnWidths = "76 pt;190 pt;124 pt;210 pt;140 pt"
     btnCancel.Cancel = True
     btnAdd.Default = False
     btnAdd.Enabled = False
-    LoadStaffRows
+    mStaffLoaded = False
+    mStaffCount = 0
+    CacheStaffRows
+    RenderStaffRows
+    mdlHelper.CenterUserFormOnMonitor Me
 End Sub
 
 Private Sub txtSearch_Change()
-    LoadStaffRows
+    RenderStaffRows
 End Sub
 
 Private Sub lstStaff_Click()
     UpdateSelectionStatus
+End Sub
+
+Private Sub lstStaff_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
+    If lstStaff.ListIndex < 0 Then Exit Sub
+    Dim personalNumber As String
+    personalNumber = CStr(lstStaff.List(lstStaff.ListIndex, 0))
+    If Len(Trim$(personalNumber)) = 0 Then Exit Sub
+    mdlAttractionJournal.AddAttractionJournalEmployeesFromList personalNumber
+    Unload Me
 End Sub
 
 Private Sub btnAdd_Click()
@@ -558,14 +606,13 @@ Private Sub btnCancel_Click()
     Unload Me
 End Sub
 
-Private Sub LoadStaffRows()
+Private Sub CacheStaffRows()
     Dim ws As Worksheet
-    Dim lastRow As Long, rowNumber As Long
+    Dim lastRow As Long, rowNumber As Long, lastCol As Long
     Dim colTable As Long
+    Dim dataArr As Variant
     Dim personalNumber As String, fio As String, rankText As String
     Dim positionText As String, unitText As String, tableText As String
-    Dim filterText As String
-    Dim listIndex As Long
 
     On Error GoTo Failed
     mdlHelper.EnsureStaffColumnsInitialized
@@ -574,34 +621,70 @@ Private Sub LoadStaffRows()
     If mdlHelper.colLichniyNomer_Global = 0 Or mdlHelper.colFIO_Global = 0 Then Err.Raise 2104, , "Required staff columns are not available."
     colTable = mdlHelper.FindTableNumberColumn(ws)
     lastRow = ws.Cells(ws.Rows.Count, mdlHelper.colLichniyNomer_Global).End(xlUp).Row
-    filterText = LCase$(Trim$(txtSearch.Text))
-    lstStaff.Clear
-    For rowNumber = 2 To lastRow
-        personalNumber = CellText(ws.Cells(rowNumber, mdlHelper.colLichniyNomer_Global))
+    mStaffCount = 0
+    If lastRow < 2 Then
+        mStaffLoaded = True
+        Exit Sub
+    End If
+    lastCol = mdlHelper.colLichniyNomer_Global
+    If mdlHelper.colFIO_Global > lastCol Then lastCol = mdlHelper.colFIO_Global
+    If mdlHelper.colZvanie_Global > lastCol Then lastCol = mdlHelper.colZvanie_Global
+    If mdlHelper.colDolzhnost_Global > lastCol Then lastCol = mdlHelper.colDolzhnost_Global
+    If mdlHelper.colVoinskayaChast_Global > lastCol Then lastCol = mdlHelper.colVoinskayaChast_Global
+    If colTable > lastCol Then lastCol = colTable
+
+    dataArr = ws.Range(ws.Cells(2, 1), ws.Cells(lastRow, lastCol)).Value2
+    ReDim mStaffCache(1 To UBound(dataArr, 1), 0 To 5)
+    For rowNumber = 1 To UBound(dataArr, 1)
+        personalNumber = ArrayCellText(dataArr(rowNumber, mdlHelper.colLichniyNomer_Global))
         If Len(personalNumber) > 0 Then
-            fio = CellText(ws.Cells(rowNumber, mdlHelper.colFIO_Global))
-            rankText = CellText(ws.Cells(rowNumber, mdlHelper.colZvanie_Global))
-            positionText = CellText(ws.Cells(rowNumber, mdlHelper.colDolzhnost_Global))
-            unitText = CellText(ws.Cells(rowNumber, mdlHelper.colVoinskayaChast_Global))
+            fio = ArrayCellText(dataArr(rowNumber, mdlHelper.colFIO_Global))
+            rankText = vbNullString
+            positionText = vbNullString
+            unitText = vbNullString
             tableText = vbNullString
-            If colTable > 0 Then tableText = CellText(ws.Cells(rowNumber, colTable))
-            If Len(filterText) = 0 Or InStr(1, LCase$(personalNumber & " " & fio & " " & rankText & " " & positionText & " " & unitText & " " & tableText), filterText, vbTextCompare) > 0 Then
-                lstStaff.AddItem personalNumber
-                listIndex = lstStaff.ListCount - 1
-                lstStaff.List(listIndex, 1) = fio
-                lstStaff.List(listIndex, 2) = rankText
-                lstStaff.List(listIndex, 3) = positionText
-                lstStaff.List(listIndex, 4) = unitText
-            End If
+            If mdlHelper.colZvanie_Global > 0 Then rankText = ArrayCellText(dataArr(rowNumber, mdlHelper.colZvanie_Global))
+            If mdlHelper.colDolzhnost_Global > 0 Then positionText = ArrayCellText(dataArr(rowNumber, mdlHelper.colDolzhnost_Global))
+            If mdlHelper.colVoinskayaChast_Global > 0 Then unitText = ArrayCellText(dataArr(rowNumber, mdlHelper.colVoinskayaChast_Global))
+            If colTable > 0 Then tableText = ArrayCellText(dataArr(rowNumber, colTable))
+            mStaffCount = mStaffCount + 1
+            mStaffCache(mStaffCount, 0) = personalNumber
+            mStaffCache(mStaffCount, 1) = fio
+            mStaffCache(mStaffCount, 2) = rankText
+            mStaffCache(mStaffCount, 3) = positionText
+            mStaffCache(mStaffCount, 4) = unitText
+            mStaffCache(mStaffCount, 5) = LCase$(personalNumber & " " & fio & " " & rankText & " " & positionText & " " & unitText & " " & tableText)
         End If
     Next rowNumber
-    UpdateSelectionStatus
-    If lstStaff.ListCount = 0 Then lblStatus.Caption = t("operator.picker.no_match", "No matching employees were found.")
+    mStaffLoaded = True
     Exit Sub
 Failed:
-    lstStaff.Clear
+    mStaffLoaded = False
+    mStaffCount = 0
     lblStatus.Caption = Err.Description
     btnAdd.Enabled = False
+End Sub
+
+Private Sub RenderStaffRows()
+    Dim filterText As String
+    Dim i As Long
+    Dim listIndex As Long
+
+    If Not mStaffLoaded Then Exit Sub
+    filterText = LCase$(Trim$(txtSearch.Text))
+    lstStaff.Clear
+    For i = 1 To mStaffCount
+        If Len(filterText) = 0 Or InStr(1, mStaffCache(i, 5), filterText, vbTextCompare) > 0 Then
+            lstStaff.AddItem mStaffCache(i, 0)
+            listIndex = lstStaff.ListCount - 1
+            lstStaff.List(listIndex, 1) = mStaffCache(i, 1)
+            lstStaff.List(listIndex, 2) = mStaffCache(i, 2)
+            lstStaff.List(listIndex, 3) = mStaffCache(i, 3)
+            lstStaff.List(listIndex, 4) = mStaffCache(i, 4)
+        End If
+    Next i
+    UpdateSelectionStatus
+    If lstStaff.ListCount = 0 Then lblStatus.Caption = t("operator.picker.no_match", "No matching employees were found.")
 End Sub
 
 Private Sub UpdateSelectionStatus()
@@ -618,13 +701,13 @@ Private Function CountSelectedRows() As Long
     Next rowIndex
 End Function
 
-Private Function CellText(ByVal cell As Range) As String
+Private Function ArrayCellText(ByVal rawValue As Variant) As String
     On Error GoTo Failed
-    If IsError(cell.Value2) Or IsEmpty(cell.Value2) Then Exit Function
-    CellText = Trim$(CStr(cell.Value2))
+    If IsError(rawValue) Or IsEmpty(rawValue) Then Exit Function
+    ArrayCellText = Trim$(CStr(rawValue))
     Exit Function
 Failed:
-    CellText = vbNullString
+    ArrayCellText = vbNullString
 End Function
 '@
 
@@ -648,6 +731,7 @@ Private Sub UserForm_Initialize()
     btnAdd.Enabled = False
     mPreviewRaw = vbNullString
     mPreviewState = vbNullString
+    mdlHelper.CenterUserFormOnMonitor Me
 End Sub
 
 Private Sub txtNumbers_Change()
@@ -659,14 +743,21 @@ End Sub
 
 Private Sub btnPreview_Click()
     Dim resultText As String
+    On Error GoTo Failed
     resultText = mdlAttractionJournal.BuildAttractionJournalEmployeeListPreview(txtNumbers.Text)
     mPreviewRaw = txtNumbers.Text
     mPreviewState = ParseState(resultText)
     txtSummary.Text = FormatPreview(resultText)
     btnAdd.Enabled = (mPreviewState = "READY")
+    Exit Sub
+Failed:
+    mPreviewState = "FAIL"
+    txtSummary.Text = Err.Description
+    btnAdd.Enabled = False
 End Sub
 
 Private Sub btnAdd_Click()
+    On Error GoTo Failed
     If mPreviewState <> "READY" Or StrComp(txtNumbers.Text, mPreviewRaw, vbBinaryCompare) <> 0 Then
         txtSummary.Text = t("operator.add_list.summary.stale", "The list changed. Check it again before adding.")
         btnAdd.Enabled = False
@@ -674,6 +765,10 @@ Private Sub btnAdd_Click()
     End If
     mdlAttractionJournal.AddAttractionJournalEmployeesFromList txtNumbers.Text
     Unload Me
+    Exit Sub
+Failed:
+    txtSummary.Text = Err.Description
+    btnAdd.Enabled = False
 End Sub
 
 Private Sub btnCancel_Click()
@@ -731,10 +826,10 @@ End Function
 $excel = $null
 $book = $null
 $forms = @(
-    [pscustomobject]@{ Name = 'frmAttractionTransferPreview'; ComponentName = 'frmOWV2PreviewBuild'; Caption = 'Journal transfer preview'; Width = 760; Height = 500; Code = $previewCode },
-    [pscustomobject]@{ Name = 'frmDsoDocumentPackage'; ComponentName = 'frmOWV2PackageBuild'; Caption = 'DSO document package'; Width = 760; Height = 560; Code = $packageCode },
-    [pscustomobject]@{ Name = 'frmAttractionJournalStaffPicker'; ComponentName = 'frmOWV2StaffPickerBuild'; Caption = 'Select staff'; Width = 820; Height = 520; Code = $pickerCode },
-    [pscustomobject]@{ Name = 'frmAttractionJournalNumberList'; ComponentName = 'frmOWV2NumberListBuild'; Caption = 'Add employees by number'; Width = 640; Height = 520; Code = $numberListCode }
+    [pscustomobject]@{ Name = 'frmAttractionTransferPreview'; ComponentName = 'frmOWV2PreviewBuild'; Caption = 'Journal transfer preview'; Width = 780; Height = 524; Code = $previewCode },
+    [pscustomobject]@{ Name = 'frmDsoDocumentPackage'; ComponentName = 'frmOWV2PackageBuild'; Caption = 'DSO document package'; Width = 780; Height = 564; Code = $packageCode },
+    [pscustomobject]@{ Name = 'frmAttractionJournalStaffPicker'; ComponentName = 'frmOWV2StaffPickerBuild'; Caption = 'Select staff'; Width = 820; Height = 550; Code = $pickerCode },
+    [pscustomobject]@{ Name = 'frmAttractionJournalNumberList'; ComponentName = 'frmOWV2NumberListBuild'; Caption = 'Add employees by number'; Width = 652; Height = 524; Code = $numberListCode }
 )
 $manifests = @{}
 try {
@@ -745,7 +840,12 @@ try {
         $frmPath = Join-Path $resolvedOutput ($form.Name + '.frm')
         $frxPath = Join-Path $resolvedOutput ($form.Name + '.frx')
         $layoutPath = Join-Path $resolvedOutput ($form.Name + '.layout.csv')
-        foreach ($path in @($frmPath, $frxPath, $layoutPath)) { if (Test-Path -LiteralPath $path) { throw "Target artifact already exists: $path" } }
+        foreach ($path in @($frmPath, $frxPath, $layoutPath)) {
+            if (Test-Path -LiteralPath $path) {
+                if ($Overwrite) { Remove-Item -LiteralPath $path -Force }
+                else { throw "Target artifact already exists: $path" }
+            }
+        }
 
         $component = $book.VBProject.VBComponents.Add(3)
         $component.Name = $form.ComponentName
@@ -758,69 +858,69 @@ try {
         $layout = [Collections.Generic.List[object]]::new()
         if ($form.Name -eq 'frmAttractionTransferPreview') {
             $controls = @(
-                (Add-Label $designer 'lblTitle' 12 10 724 24 'Review the proposed transfer before writing to DSO.'),
-                (Add-Label $designer 'lblSummary' 12 38 724 22 'Preview is ready.'),
+                (Add-Label $designer 'lblTitle' 12 10 744 24 'Review the proposed transfer before writing to DSO.'),
+                (Add-Label $designer 'lblSummary' 12 38 744 22 'Preview is ready.'),
                 (Add-Button $designer 'btnFilterAll' 12 66 62 24 'All'),
-                (Add-Button $designer 'btnFilterErrors' 78 66 98 24 'Errors only'),
-                (Add-Button $designer 'btnFilterChanges' 182 66 92 24 'Changes'),
-                (Add-Button $designer 'btnFilterUnchanged' 280 66 114 24 'No changes'),
-                (Add-Label $designer 'lblSearch' 406 68 48 20 'Search'),
-                (Add-SingleLineTextBox $designer 'txtSearch' 458 66 278 24),
-                (Add-Label $designer 'lblColumns' 12 94 724 20 'Source row | Personal number | Name | Before | After | Days | Action | Result | Reason'),
-                (Add-ListBox $designer 'lstRows' 12 118 724 258),
-                (Add-TextBox $designer 'txtDetail' 12 384 724 52 $true),
-                (Add-Button $designer 'btnGoToError' 12 452 108 26 'Go to error'),
-                (Add-Button $designer 'btnSkip' 126 452 92 26 'Skip row'),
-                (Add-Button $designer 'btnOpenDso' 224 452 82 26 'Open DSO'),
-                (Add-Button $designer 'btnDocuments' 312 452 92 26 'Documents'),
-                (Add-Button $designer 'btnClose' 560 452 82 26 'Close'),
-                (Add-Button $designer 'btnTransfer' 648 452 88 26 'Transfer')
+                (Add-Button $designer 'btnFilterErrors' 80 66 102 24 'Errors only'),
+                (Add-Button $designer 'btnFilterChanges' 188 66 94 24 'Changes'),
+                (Add-Button $designer 'btnFilterUnchanged' 288 66 114 24 'No changes'),
+                (Add-Label $designer 'lblSearch' 412 68 48 20 'Search'),
+                (Add-SingleLineTextBox $designer 'txtSearch' 464 66 292 24),
+                (Add-Label $designer 'lblColumns' 12 94 744 20 'Source row | Personal number | Name | Before | After | Days | Action | Result | Reason'),
+                (Add-ListBox $designer 'lstRows' 12 118 744 260),
+                (Add-TextBox $designer 'txtDetail' 12 386 744 56 $true),
+                (Add-Button $designer 'btnGoToError' 12 452 92 28 'Go to error'),
+                (Add-Button $designer 'btnSkip' 110 452 118 28 'Skip row'),
+                (Add-Button $designer 'btnOpenDso' 234 452 98 28 'Open DSO'),
+                (Add-Button $designer 'btnDocuments' 338 452 94 28 'Documents'),
+                (Add-Button $designer 'btnClose' 534 452 86 28 'Close'),
+                (Add-Button $designer 'btnTransfer' 626 452 130 28 'Transfer')
             )
         } elseif ($form.Name -eq 'frmDsoDocumentPackage') {
             $controls = @(
-                (Add-Label $designer 'lblTitle' 12 10 724 24 'Choose documents to create from the DSO sheet.'),
-                (Add-Label $designer 'lblScope' 12 38 724 24 'Source: DSO sheet'),
-                (Add-CheckBox $designer 'chkMainOrder' 22 78 300 22 'Main DSO order'),
-                (Add-CheckBox $designer 'chkRiskOrder' 22 106 300 22 'Risk order'),
-                (Add-CheckBox $designer 'chkDsoReports' 22 134 300 22 'DSO reports'),
-                (Add-CheckBox $designer 'chkRiskReports' 22 162 300 22 'Risk reports'),
-                (Add-CheckBox $designer 'chkCertificate' 22 190 300 22 'DSO certificates'),
-                (Add-CheckBox $designer 'chkAttractionList' 22 218 300 22 'Attraction list'),
-                (Add-Label $designer 'lblDateFormat' 370 78 350 20 'Date format for the main order'),
-                (Add-OptionButton $designer 'optNumeric' 370 106 180 22 'Numeric dates'),
-                (Add-OptionButton $designer 'optWords' 370 134 180 22 'Months in words'),
-                (Add-Label $designer 'lblFolder' 12 258 100 20 'Output folder'),
-                (Add-TextBox $designer 'txtFolder' 116 256 520 24 $false),
-                (Add-Button $designer 'btnBrowse' 644 254 92 26 'Browse'),
-                (Add-Label $designer 'lblProgress' 12 292 724 22 'Ready'),
-                (Add-TextBox $designer 'txtResults' 12 320 724 160 $true),
-                (Add-Button $designer 'btnRun' 402 500 110 26 'Create selected'),
-                (Add-Button $designer 'btnStop' 518 500 108 26 'Stop after current'),
-                (Add-Button $designer 'btnRetry' 12 500 100 26 'Retry failures'),
-                (Add-Button $designer 'btnOpenFolder' 120 500 150 26 'Open last package folder'),
-                (Add-Button $designer 'btnClose' 644 500 92 26 'Close')
+                (Add-Label $designer 'lblTitle' 12 10 744 24 'Choose documents to create from the DSO sheet.'),
+                (Add-Label $designer 'lblScope' 12 38 744 24 'Source: DSO sheet'),
+                (Add-CheckBox $designer 'chkMainOrder' 20 76 320 22 'Main DSO order'),
+                (Add-CheckBox $designer 'chkRiskOrder' 20 102 320 22 'Risk order'),
+                (Add-CheckBox $designer 'chkDsoReports' 20 128 320 22 'DSO reports'),
+                (Add-CheckBox $designer 'chkRiskReports' 20 154 320 22 'Risk reports'),
+                (Add-CheckBox $designer 'chkCertificate' 20 180 320 22 'DSO certificates'),
+                (Add-CheckBox $designer 'chkAttractionList' 20 206 320 22 'Attraction list'),
+                (Add-Label $designer 'lblDateFormat' 368 76 388 22 'Date format for the main order'),
+                (Add-OptionButton $designer 'optNumeric' 376 104 370 22 'Numeric dates'),
+                (Add-OptionButton $designer 'optWords' 376 132 370 22 'Months in words'),
+                (Add-Label $designer 'lblFolder' 12 246 100 20 'Output folder'),
+                (Add-TextBox $designer 'txtFolder' 116 244 536 24 $false),
+                (Add-Button $designer 'btnBrowse' 660 242 96 28 'Browse'),
+                (Add-Label $designer 'lblProgress' 12 280 744 22 'Ready'),
+                (Add-TextBox $designer 'txtResults' 12 308 744 170 $true),
+                (Add-Button $designer 'btnRetry' 12 490 116 28 'Retry failures'),
+                (Add-Button $designer 'btnOpenFolder' 134 490 178 28 'Open last package folder'),
+                (Add-Button $designer 'btnRun' 324 490 156 28 'Create selected'),
+                (Add-Button $designer 'btnStop' 486 490 174 28 'Stop after current'),
+                (Add-Button $designer 'btnClose' 666 490 90 28 'Close')
             )
         } elseif ($form.Name -eq 'frmAttractionJournalNumberList') {
             $controls = @(
-                (Add-Label $designer 'lblTitle' 12 10 596 28 'Paste personal numbers to add to the current journal month.'),
-                (Add-Label $designer 'lblHint' 12 42 596 34 'Use spaces, commas, semicolons, line breaks, or an Excel column. Review the counts before adding.'),
-                (Add-TextBox $designer 'txtNumbers' 12 84 596 118 $false),
-                (Add-Button $designer 'btnPreview' 12 214 112 26 'Check list'),
-                (Add-Label $designer 'lblSummaryTitle' 12 250 596 20 'Preflight summary'),
-                (Add-TextBox $designer 'txtSummary' 12 276 596 158 $true),
-                (Add-Button $designer 'btnAdd' 420 452 92 26 'Add to journal'),
-                (Add-Button $designer 'btnCancel' 522 452 86 26 'Cancel')
+                (Add-Label $designer 'lblTitle' 12 10 616 28 'Paste personal numbers to add to the current journal month.'),
+                (Add-Label $designer 'lblHint' 12 42 616 34 'Use spaces, commas, semicolons, line breaks, or an Excel column. Review the counts before adding.'),
+                (Add-TextBox $designer 'txtNumbers' 12 84 616 118 $false),
+                (Add-Button $designer 'btnPreview' 12 212 134 28 'Check list'),
+                (Add-Label $designer 'lblSummaryTitle' 12 248 616 20 'Preflight summary'),
+                (Add-TextBox $designer 'txtSummary' 12 274 616 162 $true),
+                (Add-Button $designer 'btnAdd' 394 448 134 28 'Add to journal'),
+                (Add-Button $designer 'btnCancel' 536 448 92 28 'Cancel')
             )
         } else {
             $controls = @(
-                (Add-Label $designer 'lblTitle' 12 10 796 28 'Select employees and add them to the current journal month.'),
+                (Add-Label $designer 'lblTitle' 12 10 784 28 'Select employees and add them to the current journal month.'),
                 (Add-Label $designer 'lblSearch' 12 48 54 20 'Search'),
-                (Add-SingleLineTextBox $designer 'txtSearch' 72 46 736 22),
-                (Add-Label $designer 'lblColumns' 12 76 796 20 'Personal number | Name | Rank | Position | Unit'),
-                (Add-ListBox $designer 'lstStaff' 12 100 796 340 5 1),
-                (Add-Label $designer 'lblStatus' 12 448 540 22 'Selected: 0'),
-                (Add-Button $designer 'btnAdd' 574 482 110 26 'Add to journal'),
-                (Add-Button $designer 'btnCancel' 694 482 114 26 'Cancel')
+                (Add-SingleLineTextBox $designer 'txtSearch' 72 46 724 22),
+                (Add-Label $designer 'lblColumns' 12 76 784 20 'Personal number | Name | Rank | Position | Unit'),
+                (Add-ListBox $designer 'lstStaff' 12 100 784 342 5 1),
+                (Add-Label $designer 'lblStatus' 12 452 510 22 'Selected: 0'),
+                (Add-Button $designer 'btnAdd' 544 478 132 28 'Add to journal'),
+                (Add-Button $designer 'btnCancel' 684 478 112 28 'Cancel')
             )
         }
         $codeModule = $component.CodeModule

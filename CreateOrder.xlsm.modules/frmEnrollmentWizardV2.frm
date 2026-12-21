@@ -240,6 +240,9 @@ Private Sub UserForm_Initialize()
     ReloadFromBackend
     UpdatePaymentBasisHighlights
     lblStatus.caption = t("enrollment.form.status.ready_to_pick", "Выберите сотрудника из листа 'Штат' или заполните карточку вручную. После выбора проверьте страницы мастера.")
+    On Error Resume Next
+    btnClose.Cancel = True
+    On Error GoTo ErrorHandler
     mdlHelper.CenterUserFormOnMonitor Me
     Exit Sub
 

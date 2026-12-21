@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   ".spec/PROJECT_CONTEXT.md": {
-    "mtime": 1795870028.3720245,
-    "seen": 1796560507.3092275,
-    "ast_hash": "53580c8730ece44e99c0d62e5cec41b4",
+    "mtime": 1797887259.504458,
+    "seen": 1797887269.6711447,
+    "ast_hash": "3b289781bf1f5c5dcb25f96e8640290b",
     "semantic_hash": ""
   },
   ".spec/archive/implementation-instructions.md": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "docs/UserGuide.md": {
-    "mtime": 1795870028.423024,
-    "seen": 1796560507.3092988,
-    "ast_hash": "9d22b2edbcb009ab015c6230bfc36045",
+    "mtime": 1797887259.5444388,
+    "seen": 1797887269.6713321,
+    "ast_hash": "53fa5c4fc863a87a0bf43b8301d71fa5",
     "semantic_hash": ""
   },
   ".spec/tasks/enrollment-allowance-rules/plan.md": {
@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "docs/PROJECT_STATUS.md": {
-    "mtime": 1795870028.4220235,
-    "seen": 1796560507.3092954,
-    "ast_hash": "ef291b9cffbfa6cd7e92a56d4cef1821",
+    "mtime": 1797887259.543439,
+    "seen": 1797887269.6713254,
+    "ast_hash": "4852d6bb74879adf47ec10c6eca203db",
     "semantic_hash": ""
   },
   "docs/SESSION_HANDOFF_2026-07-14.md": {
@@ -1284,9 +1284,9 @@
     "semantic_hash": ""
   },
   "tools/Test-PersonnelActionWizardV2Safe.ps1": {
-    "mtime": 1788024441.6567798,
-    "seen": 1788050426.1121356,
-    "ast_hash": "6627bc5122f73f9dabfdc55dbb93848e",
+    "mtime": 1797887259.5444388,
+    "seen": 1797887269.6708224,
+    "ast_hash": "4ccf47b46f1020351924cbade168c4b9",
     "semantic_hash": ""
   },
   ".ai-factory/patches/2026-08-28-23.29.md": {
@@ -1398,9 +1398,9 @@
     "semantic_hash": ""
   },
   "tools/Invoke-CreateOrderReleaseGate.ps1": {
-    "mtime": 1793805615.5427856,
-    "seen": 1796560507.3090508,
-    "ast_hash": "4af5c21263995a4ce17c7a5cec7f98bd",
+    "mtime": 1797887259.543439,
+    "seen": 1797887269.6707401,
+    "ast_hash": "29e5dff02a437a9bf6428bc30ed5800a",
     "semantic_hash": ""
   },
   "tools/New-DataIntegrityCenterDesigner.ps1": {
@@ -1554,15 +1554,15 @@
     "semantic_hash": ""
   },
   "tools/Test-ComCompileAndLegacyExportsSafe.ps1": {
-    "mtime": 1795860689.5526614,
-    "seen": 1796560507.309066,
-    "ast_hash": "14b18cea183c40ec42b21f36cc7c44f1",
+    "mtime": 1797887259.55044,
+    "seen": 1797887269.6707764,
+    "ast_hash": "0ae54e8b497219d882209c19bf8a8e8d",
     "semantic_hash": ""
   },
   "tools/Test-RibbonClarity.ps1": {
-    "mtime": 1793814447.641371,
-    "seen": 1796560507.3090878,
-    "ast_hash": "4c21599a3d427f4cbd9cf49cc411f2cf",
+    "mtime": 1797887259.5444388,
+    "seen": 1797887269.670834,
+    "ast_hash": "db45d8cb04198c3cb2557776d7394f5f",
     "semantic_hash": ""
   },
   "tools/Test-StageBUiSafe.ps1": {
@@ -1635,6 +1635,330 @@
     "mtime": 1795870028.3730233,
     "seen": 1796560507.3092818,
     "ast_hash": "48cb9ea4ea99bc889b739bf54e9a156b",
+    "semantic_hash": ""
+  },
+  "tools/Apply-EnrollmentOpenGuardPatch.ps1": {
+    "mtime": 1797887259.584022,
+    "seen": 1797887269.670667,
+    "ast_hash": "7a3274a4a7ef3d269759571430685268",
+    "semantic_hash": ""
+  },
+  "tools/Apply-JournalIdentityFallbackPatch.ps1": {
+    "mtime": 1797887259.58503,
+    "seen": 1797887269.6706693,
+    "ast_hash": "e2a2140da7a1e819980747128d6175e1",
+    "semantic_hash": ""
+  },
+  "tools/Apply-JournalPreviewGuardPatch.ps1": {
+    "mtime": 1797887259.5260062,
+    "seen": 1797887269.6706717,
+    "ast_hash": "0e8f0db2d317179e45a6c8e14f59a94c",
+    "semantic_hash": ""
+  },
+  "tools/Apply-MainDsoDateFormatPatch.ps1": {
+    "mtime": 1797887259.5270047,
+    "seen": 1797887269.6706738,
+    "ast_hash": "3943d9b86b8c82f4acb902f7f2b28682",
+    "semantic_hash": ""
+  },
+  "tools/Apply-MainOrderSilentDsoValidationLoggingPatch.ps1": {
+    "mtime": 1797887259.5278609,
+    "seen": 1797887269.6706762,
+    "ast_hash": "d59abb1c2c1c505938251f8322e80722",
+    "semantic_hash": ""
+  },
+  "tools/Apply-MainOrderSilentDsoValidationPatch.ps1": {
+    "mtime": 1797887259.5313797,
+    "seen": 1797887269.6706784,
+    "ast_hash": "8156921110786f5e92b6685db26300fd",
+    "semantic_hash": ""
+  },
+  "tools/Apply-OperatorJournalLastMonthPatch.ps1": {
+    "mtime": 1797887259.5323792,
+    "seen": 1797887269.67068,
+    "ast_hash": "a48979070005bceb9432270bce7e2efd",
+    "semantic_hash": ""
+  },
+  "tools/Apply-OperatorWorkflowV2VbaPatch.ps1": {
+    "mtime": 1797887259.5333796,
+    "seen": 1797887269.670682,
+    "ast_hash": "1d37773c94eee31a08ec0f2719af490c",
+    "semantic_hash": ""
+  },
+  "tools/Apply-PackageRiskWordVisibilityPatch.ps1": {
+    "mtime": 1797887259.5333796,
+    "seen": 1797887269.6706836,
+    "ast_hash": "a058657336ac71e2c916076c44d12676",
+    "semantic_hash": ""
+  },
+  "tools/Fix-MainDsoDateFormatVbaStructure.ps1": {
+    "mtime": 1797887259.5343797,
+    "seen": 1797887269.670702,
+    "ast_hash": "1853af89efd3073d1a85c19fa313778b",
+    "semantic_hash": ""
+  },
+  "tools/Install-AttractionJournalSafe.ps1": {
+    "mtime": 1797887259.5363922,
+    "seen": 1797887269.6707041,
+    "ast_hash": "e5c65315c0d84d2fd27c287f662ec9ab",
+    "semantic_hash": ""
+  },
+  "tools/Install-EnrollmentOpenGuardSafe.ps1": {
+    "mtime": 1797887259.5374,
+    "seen": 1797887269.6707137,
+    "ast_hash": "16941d45b49137be3b592905677b4fe0",
+    "semantic_hash": ""
+  },
+  "tools/Install-JournalPreviewGuardSafe.ps1": {
+    "mtime": 1797887259.5384002,
+    "seen": 1797887269.6707218,
+    "ast_hash": "202a87eba740ac536772c4feadf54d85",
+    "semantic_hash": ""
+  },
+  "tools/Install-MainDsoDateFormatSafe.ps1": {
+    "mtime": 1797887259.5399115,
+    "seen": 1797887269.6707237,
+    "ast_hash": "dc511872b13cd6855ce98262fb56d040",
+    "semantic_hash": ""
+  },
+  "tools/Install-MainOrderPipelineHardeningSafe.ps1": {
+    "mtime": 1797887259.5424395,
+    "seen": 1797887269.670725,
+    "ast_hash": "81e091f4623dd344a196afc23844282d",
+    "semantic_hash": ""
+  },
+  "tools/Install-OperatorWorkflowV2Safe.ps1": {
+    "mtime": 1797887259.543439,
+    "seen": 1797887269.6707265,
+    "ast_hash": "3869f5a07a0ceebed7fb3b6a81ee30de",
+    "semantic_hash": ""
+  },
+  "tools/New-OperatorWorkflowFormsDesigner.ps1": {
+    "mtime": 1797887259.546441,
+    "seen": 1797887269.670752,
+    "ast_hash": "27e28e2aece4f1e4662b3995f8a853b7",
+    "semantic_hash": ""
+  },
+  "tools/Repair-MainDsoDateFormatPlacement.ps1": {
+    "mtime": 1797887259.5474403,
+    "seen": 1797887269.670761,
+    "ast_hash": "bcdcabc07adab2d5c00b061dd2f28090",
+    "semantic_hash": ""
+  },
+  "tools/Repair-MainOrderPipelineHardening.ps1": {
+    "mtime": 1797887259.5474403,
+    "seen": 1797887269.6707628,
+    "ast_hash": "c62fda68b9fb65dbca1c245fce7632a6",
+    "semantic_hash": ""
+  },
+  "tools/Test-AttractionJournalNumberListSafe.ps1": {
+    "mtime": 1797887259.5484393,
+    "seen": 1797887269.6707668,
+    "ast_hash": "ecb86907d38a40035a390cef6c17d86b",
+    "semantic_hash": ""
+  },
+  "tools/Test-AttractionJournalSafe.ps1": {
+    "mtime": 1797887259.5494401,
+    "seen": 1797887269.6707685,
+    "ast_hash": "714d9b06e47bb881e242344ad8ba4022",
+    "semantic_hash": ""
+  },
+  "tools/Test-DsoDocumentPackageSafe.ps1": {
+    "mtime": 1797887259.55144,
+    "seen": 1797887269.6707802,
+    "ast_hash": "32837fc51ce96db47589cf786e77970c",
+    "semantic_hash": ""
+  },
+  "tools/Test-EnrollmentOpenGuardSafe.ps1": {
+    "mtime": 1797887259.5534391,
+    "seen": 1797887269.6707897,
+    "ast_hash": "559d82bd498f667ee2e0638e64ab5e79",
+    "semantic_hash": ""
+  },
+  "tools/Test-JournalOperatorPipeline.ps1": {
+    "mtime": 1797887259.5544398,
+    "seen": 1797887269.6708019,
+    "ast_hash": "ecd2664fde9a497de463c6f95051609f",
+    "semantic_hash": ""
+  },
+  "tools/Test-JournalTransferSafety.ps1": {
+    "mtime": 1797887259.5399115,
+    "seen": 1797887269.6708038,
+    "ast_hash": "7e0b8a4c5934aff7fb1d4bbf0e19225d",
+    "semantic_hash": ""
+  },
+  "tools/Test-MainDsoDateFormatSafe.ps1": {
+    "mtime": 1797887259.5399115,
+    "seen": 1797887269.6708052,
+    "ast_hash": "f23dcfe09145b56f57d67d1ce8ed5d8b",
+    "semantic_hash": ""
+  },
+  "tools/Test-MainOrderPipelineHardeningSafe.ps1": {
+    "mtime": 1797887259.5414312,
+    "seen": 1797887269.6708074,
+    "ast_hash": "a6e8fbb858eb43ad33b858c1f2a68d32",
+    "semantic_hash": ""
+  },
+  "tools/Test-OfficeExportFailureSafety.ps1": {
+    "mtime": 1797887259.5414312,
+    "seen": 1797887269.670809,
+    "ast_hash": "4584ad76dd821070bf2058dfb8376f61",
+    "semantic_hash": ""
+  },
+  "tools/Test-OldReleaseDiagnosis.ps1": {
+    "mtime": 1797887259.5424395,
+    "seen": 1797887269.6708107,
+    "ast_hash": "acc876915cf67a46b620f6e44b4d3265",
+    "semantic_hash": ""
+  },
+  "tools/Test-OperatorWorkflowV2Safe.ps1": {
+    "mtime": 1797887259.543439,
+    "seen": 1797887269.6708124,
+    "ast_hash": "205f6077e11ae9f501074864724b8fc2",
+    "semantic_hash": ""
+  },
+  "tools/Test-WordImportBoundsSafe.ps1": {
+    "mtime": 1797887259.5454395,
+    "seen": 1797887269.670841,
+    "ast_hash": "5561ebc2f13d83600ea6526e5ad948d4",
+    "semantic_hash": ""
+  },
+  ".ai-factory/patches/2026-12-11-21.31.md": {
+    "mtime": 1797006744.777249,
+    "seen": 1797887269.6711285,
+    "ast_hash": "9d26f26d93221da0ea02a4517401b99e",
+    "semantic_hash": ""
+  },
+  ".ai-factory/patches/2026-12-11-21.52.md": {
+    "mtime": 1797007967.7857246,
+    "seen": 1797887269.6711307,
+    "ast_hash": "91d663d757e059a5fc3b2740a163ef2a",
+    "semantic_hash": ""
+  },
+  ".ai-factory/patches/2026-12-13-03.02.md": {
+    "mtime": 1797113609.0771842,
+    "seen": 1797887269.6711318,
+    "ast_hash": "48343520ee55afc5726a8f18afb32726",
+    "semantic_hash": ""
+  },
+  ".ai-factory/patches/2026-12-13-04.34.md": {
+    "mtime": 1797118641.5917718,
+    "seen": 1797887269.6711335,
+    "ast_hash": "662b4ea3090002d2dc773ea96d5fb709",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/attraction-journal-2026-12-06.md": {
+    "mtime": 1797887259.5054598,
+    "seen": 1797887269.671172,
+    "ast_hash": "0cea3789ba15c58500f70631efbdcfc8",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/dso-period-registry-backlog-2026-12-20.md": {
+    "mtime": 1797887259.5054598,
+    "seen": 1797887269.6711895,
+    "ast_hash": "a6dd222e0549f1bd2deb83cb18bd987f",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/journal-activate-clipboard-regression-2026-12-08.md": {
+    "mtime": 1797887259.5064585,
+    "seen": 1797887269.6712294,
+    "ast_hash": "d51aa30343896c535f064e3b45d3e09f",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/journal-blocked-preview-confirmation-2026-12-13.md": {
+    "mtime": 1797887259.5074594,
+    "seen": 1797887269.671231,
+    "ast_hash": "92a8a63d46a2f9813a3dfca61d777089",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/journal-deferred-calculation-and-ribbon-label-2026-12-09.md": {
+    "mtime": 1797887259.5074594,
+    "seen": 1797887269.6712325,
+    "ast_hash": "4811c431050afa63f154743a733ef829",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/journal-macro-totals-2026-12-09.md": {
+    "mtime": 1797887259.508458,
+    "seen": 1797887269.6712344,
+    "ast_hash": "7a90b06792605bcf5da59ca621f0f392",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/journal-preview-interruption-2026-12-10.md": {
+    "mtime": 1797887259.5094595,
+    "seen": 1797887269.6712363,
+    "ast_hash": "91f572ca222cf77399a607c457f00a1c",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/journal-preview-no-recalc-and-status-2026-12-13.md": {
+    "mtime": 1797887259.5119748,
+    "seen": 1797887269.671238,
+    "ast_hash": "b97a92d2c808995ec4483a7c4b31f0ee",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/main-dso-order-date-format-2026-12-10.md": {
+    "mtime": 1797887259.512974,
+    "seen": 1797887269.6712396,
+    "ast_hash": "bbb7fd3828e55ef812c4cf04a7240fcc",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/main-order-pipeline-hardening-2026-12-10.md": {
+    "mtime": 1797887259.5139735,
+    "seen": 1797887269.6712413,
+    "ast_hash": "e046726a1337c69d0fed8b9dcc4c3d4a",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/main-order-silent-dso-validation-2026-12-11.md": {
+    "mtime": 1797887259.5149727,
+    "seen": 1797887269.6712425,
+    "ast_hash": "fe79f090255187138cbe0b0e077ad679",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/old-release-export-gate-diagnosis-2026-12-10.md": {
+    "mtime": 1797887259.5149727,
+    "seen": 1797887269.6712441,
+    "ast_hash": "eedb63ae55ee1ceedbd28e7585cfda03",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/operator-surface-2026-12-08.md": {
+    "mtime": 1797887259.5159733,
+    "seen": 1797887269.6712458,
+    "ast_hash": "940faba6a413ba5df1979554fd116d3d",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/operator-surface-variant1-plan-2026-12-08.md": {
+    "mtime": 1797887259.5159733,
+    "seen": 1797887269.6712472,
+    "ast_hash": "d87a3268b3c566791ec4acf02c9aaea2",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/operator-workflow-v2/acceptance.md": {
+    "mtime": 1797887259.5169737,
+    "seen": 1797887269.671249,
+    "ast_hash": "c06b13daed11727fdc8db1d5a4bed23b",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/operator-workflow-v2/independent-audit-2026-12-19.md": {
+    "mtime": 1797887259.5169737,
+    "seen": 1797887269.6712506,
+    "ast_hash": "9e8f6e52bd9bd97481d23bf0ba2b6fb9",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/operator-workflow-v2/plan.md": {
+    "mtime": 1797887259.5494401,
+    "seen": 1797887269.6712525,
+    "ast_hash": "de4191c748bce5e6114393790d197572",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/operator-workflow-v2/spec.md": {
+    "mtime": 1797887259.55044,
+    "seen": 1797887269.671254,
+    "ast_hash": "cab4867418dedf18a1660ddbc1de3923",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/workbook-open-infrastructure-guard-2026-12-10.md": {
+    "mtime": 1797887259.55144,
+    "seen": 1797887269.6712978,
+    "ast_hash": "e7847cd08e0eb4b04c1a042b9f93c5f0",
     "semantic_hash": ""
   }
 }

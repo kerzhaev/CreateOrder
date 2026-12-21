@@ -17,6 +17,27 @@
 
 ## 2. Текущее состояние (Active State)
 
+- **2026-12-22 (UI/UX ремедиация ленты и форм):** устранены 8 сломанных
+  `imageMso` в `resources/customUI14.xml` (добавлен регрессионный запрет в
+  `Test-RibbonClarity.ps1`; `ICON_VERIFY|total=39|broken=0`) и назначены разные
+  иконки 6 документам в `dsoDocumentQuickMenu`. Кнопка «4. Перенести в ДСО»
+  теперь подтверждает готовый валидный preview. В
+  `mdlHelper.CenterUserFormOnMonitor` добавлено автоограничение по рабочей
+  области монитора с включением `ScrollBars` для 768p / высокого DPI. Во всех
+  активных формах добавлен `Cancel = True` (`Esc`), в `frmSelectEmployee`
+  убран `Times New Roman`. Через Excel Designer перегенерированы 4 боевые формы
+  ДСО (`Segoe UI 9pt`, `oob=0|overlaps=0|tight=0`, кэшированный поиск и
+  `DblClick` в `frmAttractionJournalStaffPicker`, `On Error` в
+  `frmDsoDocumentPackage`/`frmAttractionJournalNumberList`). Импорт выполнен в
+  закрытую `CreateOrder.xlsm` с backup
+  `CreateOrderBackups/operator-workflow-v2-20261222-031029/CreateOrder.before-operator-workflow-v2.xlsm`
+  (`7EA1C278...` → `A0F661A7736EF503DA5544C49FAD860A3200C67DFABB2CA5FBAB7D9EBC2D4AB3`).
+  На `ДСО!ZX:AAA` (строки 1 и 200–208) выявлены непустые ячейки — защитная
+  проверка `CountA == 0` не стала их удалять. Полный Verify
+  `Trash/release-gate-20261222-031127/report.md`: `exit=0`, все автоматические
+  gates — `PASS`, `manual-owner-gate=WARN` (`-SkipManual`), Office-процессов
+  нет (`0`). `OWNER_ACCEPTANCE` и visible target-DPI остаются `NOT_RUN`.
+
 - **2026-12-22 — закрыты дефекты независимого read-only аудита (`DEF-01..DEF-04`
   и укрепление пакета/локализации/UI):** в закрытую `CreateOrder.xlsm` безопасно
   импортированы правки с backup
@@ -1311,5 +1332,7 @@
 - **2026-07-15:** В `CreateOrder.xlsm` безопасно импортированы `ModuleLocalization`, мастер зачисления, модули зачисления/экспорта и правила надбавок после резервной копии `CreateOrderBackups\enrollment-clarity-20260715-212009`. Справочник нормализован до общевойсковых званий от рядового до полковника; выпадающий список исключает дубли. В книге подтверждены БИК, ФИЗО 80/90/100 и скрытие технических листов. После импорта повторно пройден `Test-PersonnelEvents.ps1`. Основной тест зачисления ранее дошёл до завершающих Word-сценариев, но внешняя команда была завершена по лимиту 120 секунд; повтор с лимитом 300 секунд завис в Office и был остановлен. Граф кода обновлён.
 
 - **2026-07-15:** Реализована ревизия пользовательских форм перемещения и исключения: добавлены автоподсказки поиска по ФИО/личному/табельному/внутреннему номеру, компактные блоки полей, явные действия поиска/сохранения/Word и защита от закрытия несохранённой карточки. Для устранения задержек `EnsurePersonnelEventInfrastructure` кэшируется в рамках сеанса. В ходе проверки устранена критическая ошибка импорта: LF-окончания `.frm` заставляли Excel импортировать форму как компонент Type 1, отчего VBE показывал `VERSION`/`Begin` в обычном модуле и выдавал `Invalid outside procedure`; после нормализации CRLF импорт даёт Type 3. Резервная копия перед обновлением: `CreateOrderBackups\personnel-action-autosearch-installed-20260715-221426\CreateOrder.before-personnel-action-autosearch.xlsm`; изолированные тесты мастера и ленты пройдены. Визуальная проверка намеренно не запускалась — пользователь попросил не использовать Computer Use во время работы в Excel.
+
+- **2026-12-22 (UI/UX):** Выполнена ремедиация ленты и форм: заменены 8 несуществующих в Excel `imageMso` и разделены иконки 6 документов (`ICON_VERIFY|total=39|broken=0`), добавлена регрессионная проверка в `Test-RibbonClarity.ps1`, кнопка «4. Перенести в ДСО» отделена от «3. Проверить журнал», в `CenterUserFormOnMonitor` добавлена DPI-автопрокрутка, в 8 активных формах настроен `Cancel = True` (`Esc`) и единый `Segoe UI` в `frmSelectEmployee`. Четыре боевые формы ДСО перегенерированы через Excel Designer (`tools/New-OperatorWorkflowFormsDesigner.ps1 -Overwrite`): `oob=0|overlaps=0|tight=0`, кэшированный поиск и `DblClick` в `frmAttractionJournalStaffPicker`. Импорт в `CreateOrder.xlsm` выполнен с backup `CreateOrderBackups/operator-workflow-v2-20261222-031029/CreateOrder.before-operator-workflow-v2.xlsm` (новый SHA: `A0F661A7736EF503DA5544C49FAD860A3200C67DFABB2CA5FBAB7D9EBC2D4AB3`). Защитная проверка не стала удалять непустые ячейки `ДСО!ZX:AAA` (строки 1 и 200–208). Полный Verify `Trash/release-gate-20261222-031127/report.md`: `exit=0`, `manual-owner-gate=WARN` (`-SkipManual`).
 
 - **2026-12-22:** Проведён независимый read-only аудит и затем устранены подтверждённые дефекты `DEF-01..DEF-04` и архитектурные пробелы (`mdlRiskExport` `E:AZ` и буфер `lastRow * 24`, восстановление `Application.Calculation` при отмене/сохранении и `OpenAttractionJournal` при `mLoadedYear=0`, запрет усечённого сохранения при остановке пакета и честный проброс ошибок в package-режиме для `MAIN`/`RISK`/`DSO_REPORTS`/`RISK_REPORTS`/`CERTIFICATE`, `UserForm_QueryClose` и `CenterUserFormOnMonitor` для 4 новых форм, `hasCriticalErrors` для чётных столбцов, overflow-защита `ParseDateSafe`, `LoadOperatorWorkflowV2LocalizationSafe` на 170 ключей в `ModuleLocalization.bas`, CP1251 для `mdlPaymentTypes.bas`/`mdlReferenceData.bas`, допуск `Default xml` в `Test-RibbonClarity.ps1`/`Install-OperatorWorkflowV2Safe.ps1`, проверка `workbook-modules/` в `source-book-sync`). Импорт выполнен в закрытую `CreateOrder.xlsm` с backup `CreateOrderBackups/operator-workflow-v2-20261222-014032/CreateOrder.before-operator-workflow-v2.xlsm` (`DF559DC4...` → `7EA1C2787491C2AD01FE93AE55EFAE2FBE67BA37BE8C96B761893B242C1E2D56`). Подтверждены адресные пробы (`RIBBON_CLARITY_OK`, `LOC_CHECK|total=143|missing=0`, `CHECK_INIT_CALC=-4105`, `CHECK_CANCEL_CALC`, `CHECK_PARSE_DATE`, `CHECK_EVEN_RED`, `CHECK_RISK_BA`, `CHECK_RISK_22`, `PARTIAL_FAILURE_CHECKS_OK`) и полный Verify `Trash/release-gate-20261222-015540/report.md` (`exit=0`, `manual-owner-gate=WARN` из-за `-SkipManual`). `OWNER_ACCEPTANCE` и visible target-DPI остаются `NOT_RUN`.

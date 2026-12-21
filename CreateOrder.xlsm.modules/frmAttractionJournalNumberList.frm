@@ -1,10 +1,10 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmAttractionJournalNumberList 
    Caption         =   "Add employees by number"
-   ClientHeight    =   9810.001
+   ClientHeight    =   9900.001
    ClientLeft      =   120
    ClientTop       =   465
-   ClientWidth     =   12555
+   ClientWidth     =   12795
    OleObjectBlob   =   "frmAttractionJournalNumberList.frx":0000
    StartUpPosition =   1  'CenterOwner
 End
@@ -44,14 +44,21 @@ End Sub
 
 Private Sub btnPreview_Click()
     Dim resultText As String
+    On Error GoTo Failed
     resultText = mdlAttractionJournal.BuildAttractionJournalEmployeeListPreview(txtNumbers.text)
     mPreviewRaw = txtNumbers.text
     mPreviewState = ParseState(resultText)
     txtSummary.text = FormatPreview(resultText)
     btnAdd.Enabled = (mPreviewState = "READY")
+    Exit Sub
+Failed:
+    mPreviewState = "FAIL"
+    txtSummary.text = Err.description
+    btnAdd.Enabled = False
 End Sub
 
 Private Sub btnAdd_Click()
+    On Error GoTo Failed
     If mPreviewState <> "READY" Or StrComp(txtNumbers.text, mPreviewRaw, vbBinaryCompare) <> 0 Then
         txtSummary.text = t("operator.add_list.summary.stale", "The list changed. Check it again before adding.")
         btnAdd.Enabled = False
@@ -59,6 +66,10 @@ Private Sub btnAdd_Click()
     End If
     mdlAttractionJournal.AddAttractionJournalEmployeesFromList txtNumbers.text
     Unload Me
+    Exit Sub
+Failed:
+    txtSummary.text = Err.description
+    btnAdd.Enabled = False
 End Sub
 
 Private Sub btnCancel_Click()

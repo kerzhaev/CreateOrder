@@ -1871,10 +1871,37 @@ Public Sub CenterUserFormOnMonitor(ByVal targetForm As Object)
     GetActiveMonitorWorkAreaPoints workLeftPt, workTopPt, workWidthPt, workHeightPt
     If workWidthPt <= 0# Or workHeightPt <= 0# Then Exit Sub
 
+    Dim origInsideW As Double
+    Dim origInsideH As Double
+    Dim maxFormW As Double
+    Dim maxFormH As Double
+    Dim scrollFlags As Long
+
     formW = CDbl(targetForm.Width)
     formH = CDbl(targetForm.Height)
     workRightPt = workLeftPt + workWidthPt
     workBottomPt = workTopPt + workHeightPt
+    maxFormW = workWidthPt - 16#
+    maxFormH = workHeightPt - 16#
+
+    scrollFlags = 0
+    scrollFlags = CLng(targetForm.ScrollBars)
+    If maxFormH > 120# And formH > maxFormH Then
+        origInsideH = CDbl(targetForm.InsideHeight)
+        targetForm.Height = CSng(maxFormH)
+        targetForm.ScrollHeight = CSng(origInsideH)
+        scrollFlags = scrollFlags Or 2
+        targetForm.ScrollBars = scrollFlags
+        formH = CDbl(targetForm.Height)
+    End If
+    If maxFormW > 180# And formW > maxFormW Then
+        origInsideW = CDbl(targetForm.InsideWidth)
+        targetForm.Width = CSng(maxFormW)
+        targetForm.ScrollWidth = CSng(origInsideW)
+        scrollFlags = scrollFlags Or 1
+        targetForm.ScrollBars = scrollFlags
+        formW = CDbl(targetForm.Width)
+    End If
 
     targetLeft = workLeftPt + (workWidthPt - formW) / 2#
     targetTop = workTopPt + (workHeightPt - formH) / 2#

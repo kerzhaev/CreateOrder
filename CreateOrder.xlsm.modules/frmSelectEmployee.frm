@@ -80,6 +80,7 @@ Private Sub UserForm_Initialize()
     btnCancel.Caption = t("form.select_employee.button.cancel", "Отмена")
     txtSearch.ControlTipText = t("form.select_employee.search_hint", "Введите ФИО, личный или табельный номер")
     lblStatus.Caption = t("form.select_employee.status.start", "Введите не менее 2 символов для поиска.")
+    btnCancel.Cancel = True
     ClearSelectedDetails
     mdlHelper.CenterUserFormOnMonitor Me
     Exit Sub
@@ -308,7 +309,7 @@ Private Function EnsureRuntimeLabel(ByVal controlName As String) As MSForms.Labe
     If EnsureRuntimeLabel Is Nothing Then
         Set EnsureRuntimeLabel = Me.Controls.Add("Forms.Label.1", controlName, True)
         EnsureRuntimeLabel.BackStyle = fmBackStyleTransparent
-        EnsureRuntimeLabel.Font.Name = "Times New Roman"
+        EnsureRuntimeLabel.Font.Name = "Segoe UI"
         EnsureRuntimeLabel.Font.Size = 10
     End If
 End Function

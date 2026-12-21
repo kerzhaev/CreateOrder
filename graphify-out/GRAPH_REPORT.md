@@ -1,16 +1,16 @@
-# Graph Report - CreateOrder  (2026-12-06)
+# Graph Report - CreateOrder  (2026-12-22)
 
 ## Corpus Check
-- 248 files · ~321,135 words
+- 302 files · ~373,250 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 2963 nodes · 3193 edges · 257 communities (223 shown, 34 thin omitted)
+- 3265 nodes · 3499 edges · 311 communities (275 shown, 36 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `75bb9afc`
+- Built from commit: `fe5dacc2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -216,13 +216,12 @@
 - Prompt Injection (LLM Security)
 - Race Conditions
 - Learn Mode Workflow
-- Workflow
+- PROJECT_STATUS.md
 - Fix learning: preserve sourced data and verify generated documents structurally
 - Fix learning: classify post-range Excel cells before rejecting a period row
 - Change Summary
 - Спецификация: понятная структура вкладки «СВО Макросы»
 - Test-BugfixRemediationSafe.ps1
-- Test-RibbonClarity.ps1
 - Test-StageBUiSafe.ps1
 - Large Materials
 - Logging Requirements
@@ -230,7 +229,7 @@
 - aif-plan Task and Plan Format
 - QA Check: [Test Area]
 - Test Data (based on test design techniques)
-- CRITICAL: Security Scanning
+- Перечень исправлений
 - Common Dynamic Context Commands
 - QA Check: Personnel workflow E2E after Enrollment Wizard V2
 - Summary Display Formats
@@ -238,7 +237,7 @@
 - Review item severity levels
 - Authentication Implementation Patterns
 - validate.sh
-- Skill Types & Templates
+- CreateOrder operator workflow v2 — specification
 - Machine-Readable Quality Gate Result Contract
 - Q: Как еще можно у улучшить нашу программу? Какие твои предложения?
 - Безопасная уборка артефактов разработки
@@ -252,18 +251,51 @@
 - basic.md
 - research.md
 - task.md
+- Install-AttractionJournalSafe.ps1
+- Упрощение операторского интерфейса CreateOrder — 08.12.2026
+- 2. Compact Layout Without Dead Space or Clipping
+- Install-OperatorWorkflowV2Safe.ps1
+- Журнал привлечения: предпросмотр без полного пересчёта и понятные статусы
+- Формат дат в основном приказе ДСО — 10.12.2026
+- Укрепление pipeline журнала привлечения → ДСО → приказ
+- Тихая перепроверка ДСО перед основным приказом
+- CreateOrder operator workflow v2 — implementation plan
+- Нормализованный архив периодов ДСО — отложенное архитектурное направление
+- Защита открытия книги от повторной инфраструктурной перерисовки
+- Test-AttractionJournalSafe.ps1
+- Регрессия активации «Журнал привлечения»: буфер обмена и зависание — 08.12.2026
+- Исправление подтверждения заблокированного предпросмотра журнала
+- Исправление остановки команды «Проверить перенос»
+- Независимый read-only аудит operator workflow v2 — 19.12.2026
+- Test-JournalTransferSafety.ps1
+- Common Mistakes
+- Журнал привлечения: отложенная проверка и корректная команда Ribbon
+- Журнал привлечения: подсчёт дней макросом
+- Диагностика блокировки экспорта в релизе 05.11.2026
+- Install-MainDsoDateFormatSafe.ps1
+- Install-MainOrderPipelineHardeningSafe.ps1
+- Design Principles
+- Исторический контрольный срез — 19.12.2026, 03:49
+- План реализации компактной ленты CreateOrder: вариант 1 — 08.12.2026
+- Test-OfficeExportFailureSafety.ps1
+- File Organization
+- Исторический срез operator workflow v2 — 18–19.12.2026
+- Install-EnrollmentOpenGuardSafe.ps1
+- Test-EnrollmentOpenGuardSafe.ps1
+- Apply-JournalPreviewGuardPatch.ps1
+- Актуальный контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)
 
 ## God Nodes (most connected - your core abstractions)
-1. `Статус проекта CreateOrder` - 52 edges
+1. `Статус проекта CreateOrder` - 67 edges
 2. `План реализации: кадровые события и движок надбавок` - 23 edges
-3. `Loop - Reflex Iteration Workflow` - 19 edges
-4. `Security Checklist` - 19 edges
+3. `Security Checklist` - 19 edges
+4. `Loop - Reflex Iteration Workflow` - 19 edges
 5. `Спецификация: правила назначения надбавок при зачислении` - 17 edges
 6. `Invoke-StageBUpgradeIntoWorkbook()` - 16 edges
-7. `Release-ComObject()` - 15 edges
-8. `Workflow` - 15 edges
+7. `Workflow` - 15 edges
+8. `Release-ComObject()` - 15 edges
 9. `P1: подтверждение кадрового изменения «до → после»` - 14 edges
-10. `Request Examples` - 13 edges
+10. `Runbook внедрения CreateOrder P1–P6 для Luna` - 13 edges
 
 ## Surprising Connections (you probably didn't know these)
 - None detected - all connections are within the same source files.
@@ -271,7 +303,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (257 total, 34 thin omitted)
+## Communities (311 total, 36 thin omitted)
 
 ### Community 0 - "Test-PaymentsEnrollmentAcceptance.ps1"
 Cohesion: 0.09
@@ -282,15 +314,15 @@ Cohesion: 0.24
 Nodes (10): Add-CorruptFixture(), Clear-DataRows(), Find-LastRow(), Get-HeaderMap(), Get-RegistryHashes(), Get-SheetHash(), Import-CodeModuleText(), Read-VbaText() (+2 more)
 
 ### Community 2 - "UserGuide.md"
-Cohesion: 0.05
-Nodes (40): 1. Введение и подготовка к работе <a name="введение"></a>, 2.1.1. Групповой «Список привлечения» <a name="список-привлечения"></a>, 2.1. Группа «Документы» <a name="группа-приказы"></a>, 2.2. Группа «Выплаты» <a name="группа-выплаты"></a>, 2.3.1. Кадровые действия, 2.3. Группа «Кадры» <a name="группа-кадры"></a>, 2.4. Группа «Импорт и отчёты» <a name="группа-импорт"></a>, 2.5. Группа «Проверка и сервис» <a name="группа-проверка"></a> (+32 more)
+Cohesion: 0.04
+Nodes (48): 1. Введение и подготовка к работе <a name="введение"></a>, 2.1. Группа «Приказы по ДСО» <a name="группа-приказы"></a>, 2.2.1. Групповой «Список привлечения» <a name="список-привлечения"></a>, 2.2.2. Электронный журнал привлечения <a name="электронный-журнал-привлечения"></a>, 2.2. Группа «Рапорты и справки» <a name="группа-рапорты"></a>, 2.3. Группа «Отдельные надбавки» <a name="группа-надбавки"></a>, 2.4.1. Команды группы «Данные и сервис», 2.4. Группа «Данные и сервис» <a name="группа-данные-сервис"></a> (+40 more)
 
 ### Community 3 - "Block 1. Payments Without Periods: list-based assignment mode"
 Cohesion: 0.04
 Nodes (47): 1. Employee, 2. Enrollment event, 3. Allowance assignment, Acceptance criteria, Acceptance criteria, Block 1. Payments Without Periods: list-based assignment mode, Block 2. Enrollment workflow: new tab and rules engine, Business event model (+39 more)
 
 ### Community 4 - "Project Context & Knowledge Base"
-Cohesion: 0.14
+Cohesion: 0.15
 Nodes (13): 0. System Instructions (Agent Rules), 1. Глобальная цель, 2. Текущее состояние (Active State), 3.1. AI Factory / Pipeline Notes, 3. Архитектурные решения (ADR), 4.1. Основные модули экспорта документов, 4.2. Модули работы с данными, 4.3. Вспомогательные и Системные модули (+5 more)
 
 ### Community 5 - "ensure_localization_sheet.py"
@@ -446,8 +478,8 @@ Cohesion: 0.12
 Nodes (16): Автоматические проверки, Где искать код и документацию, Единый вход в кадровые действия, Надбавки и нормативная логика, Ошибки VBA, встреченные при предыдущем импорте, Ошибки и ограничения Excel/интерфейса, Ошибки и принятые решения, Передача проекта — 14.07.2026 (+8 more)
 
 ### Community 55 - "Статус проекта CreateOrder"
-Cohesion: 0.04
-Nodes (49): Legacy-БИК и индивидуальные кадровые приказы — исправлено и внедрено 28.08.2026, P0 — кадровая форма V2 активирована и проверена 29.08.2026, P1.2 — read-only preview builder реализован и внедрён 29.08.2026, P1.3 — общий DTO/text model preview и Word реализован и внедрён 29.08.2026, P1.4 — design-time экран предпросмотра подготовлен 29.08.2026, P1.5 — двухфазное сохранение подключено и внедрено 29.08.2026, P1.6 — автоматическая приёмка завершена 29.08.2026, P2 — центр целостности бизнес-данных завершён 29.08.2026 (+41 more)
+Cohesion: 0.03
+Nodes (61): Legacy-БИК и индивидуальные кадровые приказы — исправлено и внедрено 28.08.2026, P0 — кадровая форма V2 активирована и проверена 29.08.2026, P1.2 — read-only preview builder реализован и внедрён 29.08.2026, P1.3 — общий DTO/text model preview и Word реализован и внедрён 29.08.2026, P1.4 — design-time экран предпросмотра подготовлен 29.08.2026, P1.5 — двухфазное сохранение подключено и внедрено 29.08.2026, P1.6 — автоматическая приёмка завершена 29.08.2026, P2 — центр целостности бизнес-данных завершён 29.08.2026 (+53 more)
 
 ### Community 56 - "Разбор источника: приказ МО РФ №430дсп — особые достижения"
 Cohesion: 0.25
@@ -606,8 +638,8 @@ Cohesion: 0.04
 Nodes (47): API Security, Artifact Ownership and Config Policy, Authentication, Authentication & Sessions, Checklist, Checklist, Client-Facing Logging & Errors, Command Injection (+39 more)
 
 ### Community 126 - "Спецификация и план: Stage B — улучшение интерфейса, читаемости и подсказок (CreateOrder)"
-Cohesion: 0.05
-Nodes (39): Как восстановить временную песочницу, Карта папок проекта, 1. `mdlHelper.bas` и `frmAbout.frm` — восстановление кириллицы, лимит столбца 52 (`AZ`) в `ДСО` и закрытие `On Error Resume Next`, 2. `frmDataIntegrityCenter.frm` — исправление фильтра по умолчанию `"ВСЕ"`, 3. `mdlPersonnelHistoryCenter.bas` — поддержка групповых приказов через `DocumentEventLinks`, 4. `mdlDataValidation.bas` и `workbook-modules/Лист1 (ДСО).bas` — ограничение зоны периодов `ДСО` столбцом 52 (`AZ`), 5. Очистка COM/Excel-состояния и закрытие `On Error Resume Next`, 6. `frmEnrollmentWizardV2` — устранение наложений элементов разметки (+31 more)
+Cohesion: 0.12
+Nodes (16): 1. Визуальная система Stage B (MSForms Design System), 2.1. `frmDataIntegrityCenter` (Master-Detail список находок), 2.2. `frmPersonnelHistoryCenter` (Master-Detail лента событий), 2.3. `frmGroupedPersonnelOrderWizard` (интерактивный выбор событий), 2.4. `frmPersonnelActionWizardV2` (интерактивный выбор совпадений поиска), 2.5. `frmEnrollmentWizardV2` (типографика, выравнивание кнопок, подсказки форматов), 2. Модернизация форм (Master-Detail и полировка), 3. Подсказки Ribbon и локализация (+8 more)
 
 ### Community 127 - "update-config.mjs"
 Cohesion: 0.12
@@ -634,8 +666,8 @@ Cohesion: 0.06
 Nodes (33): 1.1 Scan for Existing Build Files, 1.2 Determine Mode, 2.1 Primary Language, 2.2 Package manager & build entrypoints, 2.3 Framework Detection, 2.4 Docker (Deep Scan), 2.5 CI/CD, 2.6 Database & Migrations (+25 more)
 
 ### Community 133 - "Skill Development Best Practices"
-Cohesion: 0.06
-Nodes (33): 1. Overly Broad Description, 1. Single Responsibility, 2. Clear Invocation Model, 2. Missing Trigger Conditions, 3. Monolithic SKILL.md, 3. Progressive Disclosure, 4. Fail Gracefully, 4. Hardcoded Paths (+25 more)
+Cohesion: 0.11
+Nodes (18): Agent Selection, Argument Handling, Be Specific, Common Patterns, Description Writing, Examples, Formula, Manual Testing (+10 more)
 
 ### Community 134 - "Workflow"
 Cohesion: 0.06
@@ -778,8 +810,8 @@ Cohesion: 0.17
 Nodes (12): Agent Extensions, Agent Skills Specification Reference, All Frontmatter Fields, Description Best Practices, Directory Structure, Name Field Rules, Progressive Disclosure, Required Frontmatter (+4 more)
 
 ### Community 169 - "Skill Generator"
-Cohesion: 0.17
-Nodes (12): Additional Resources, Argument Detection, Artifact Ownership and Config Policy, Best Practices, Learn Mode, Project Context, Publishing, Quick Commands (+4 more)
+Cohesion: 0.07
+Nodes (30): 1. Basic Skill (Reference), 2. Task Skill (Action), 3. Visual Skill (Output), 4. Research Skill (Explore), Additional Resources, Anti-Manipulation Rules (Level 2 hardening), Argument Detection, Artifact Ownership and Config Policy (+22 more)
 
 ### Community 170 - "Workflow"
 Cohesion: 0.18
@@ -802,7 +834,7 @@ Cohesion: 0.18
 Nodes (10): `+check` validation procedure, Examples, Failure modes, Output additions, Phase (a) — validate the four findings groups, Phase (b) — recompute dependencies on the filtered list, Procedure, Success (+2 more)
 
 ### Community 175 - "Skill Examples"
-Cohesion: 0.18
+Cohesion: 0.17
 Nodes (7): Example 1: Code Review Skill, Example 2: Deployment Skill, Example 3: Visual Report Skill, Example 4: Research Skill, Example 5: Dynamic Context Skill, Example 6: Template-Based Skill, Skill Examples
 
 ### Community 176 - "Test Cases: Personnel workflow E2E after Enrollment Wizard V2"
@@ -977,9 +1009,9 @@ Nodes (6): Distributed Locks (Redis), Double-Spending / Balance Race, Idempotenc
 Cohesion: 0.29
 Nodes (7): Learn Mode Workflow, Phase 1: Collect & Study, Phase 2: Enrich with Web Search, Phase 3: Synthesize Knowledge Base, Phase 4: Clarify with User, Phase 5: Generate the Skill, Phase 6: Validate & Present
 
-### Community 219 - "Workflow"
-Cohesion: 0.29
-Nodes (7): Step 1: Understand the Request, Step 2: Research (if needed), Step 3: Design the Skill, Step 4: Write SKILL.md, Step 5: Generate Quality Content, Step 6: Validate & Security Scan, Workflow
+### Community 219 - "PROJECT_STATUS.md"
+Cohesion: 0.14
+Nodes (8): Как восстановить временную песочницу, Карта папок проекта, UI и установка, Контракт данных, Перенос в ДСО, План и приёмка, Цель, Электронный журнал привлечения — спецификация и план
 
 ### Community 220 - "Fix learning: preserve sourced data and verify generated documents structurally"
 Cohesion: 0.29
@@ -1029,9 +1061,9 @@ Nodes (5): Execution Results, QA Check: [Test Area], Stale / Removed Cases, Summ
 Cohesion: 0.33
 Nodes (5): Negative (optional field), Positive, TC-001: [Test Case Name], Test Cases: [Test Area], Test Data (based on test design techniques)
 
-### Community 233 - "CRITICAL: Security Scanning"
-Cohesion: 0.33
-Nodes (6): Anti-Manipulation Rules (Level 2 hardening), CRITICAL: Security Scanning, Mandatory Two-Level Scan, Python Detection, Scan Workflow, What Gets Scanned
+### Community 233 - "Перечень исправлений"
+Cohesion: 0.15
+Nodes (12): 1. `mdlHelper.bas` и `frmAbout.frm` — восстановление кириллицы, лимит столбца 52 (`AZ`) в `ДСО` и закрытие `On Error Resume Next`, 2. `frmDataIntegrityCenter.frm` — исправление фильтра по умолчанию `"ВСЕ"`, 3. `mdlPersonnelHistoryCenter.bas` — поддержка групповых приказов через `DocumentEventLinks`, 4. `mdlDataValidation.bas` и `workbook-modules/Лист1 (ДСО).bas` — ограничение зоны периодов `ДСО` столбцом 52 (`AZ`), 5. Очистка COM/Excel-состояния и закрытие `On Error Resume Next`, 6. `frmEnrollmentWizardV2` — устранение наложений элементов разметки, 7. `mdlPersonnelEvents.bas` (`BuildIdentifier`) — защита от коллизий ID в пределах одной секунды, Исправление 7 дефектов целостности, кириллицы, границ ДСО, COM-очистки и ID (28.11.2026) (+4 more)
 
 ### Community 234 - "Common Dynamic Context Commands"
 Cohesion: 0.33
@@ -1061,9 +1093,9 @@ Nodes (4): Authentication Implementation Patterns, JWT Security, Password Hashin
 Cohesion: 0.70
 Nodes (4): error(), pass(), validate.sh script, warn()
 
-### Community 241 - "Skill Types & Templates"
-Cohesion: 0.40
-Nodes (5): 1. Basic Skill (Reference), 2. Task Skill (Action), 3. Visual Skill (Output), 4. Research Skill (Explore), Skill Types & Templates
+### Community 241 - "CreateOrder operator workflow v2 — specification"
+Cohesion: 0.18
+Nodes (11): Baseline discovered before implementation, CreateOrder operator workflow v2 — specification, Current final verification — 19.12.2026 03:49, Deferred scope, DSO document package, Gap remediation — mass employee-list input, Goal, Implementation evidence — 18.12.2026 (+3 more)
 
 ### Community 242 - "Machine-Readable Quality Gate Result Contract"
 Cohesion: 0.40
@@ -1085,25 +1117,145 @@ Nodes (3): GitHub Actions, GitLab CI, Service Containers
 Cohesion: 0.50
 Nodes (3): Follow-Up Suggestions, Summary Display Format, Summary Template
 
+### Community 257 - "Install-AttractionJournalSafe.ps1"
+Cohesion: 0.33
+Nodes (8): Apply-OperatorSurface(), Get-JournalDocumentComponentName(), Get-WorkbookDocumentComponentName(), Import-CodeModuleText(), Import-DocumentModuleText(), Install-IntoWorkbook(), Read-VbaText(), Set-WorkbookRibbonLocalization()
+
+### Community 258 - "Упрощение операторского интерфейса CreateOrder — 08.12.2026"
+Cohesion: 0.20
+Nodes (10): Не входит, Объём, Порядок пяти групп и содержимое, Приёмка, Приёмка варианта 1, Рапорты и журнал, Текущий согласованный контракт: вариант 1, Упрощение операторского интерфейса CreateOrder — 08.12.2026 (+2 more)
+
+### Community 259 - "2. Compact Layout Without Dead Space or Clipping"
+Cohesion: 0.20
+Nodes (9): 1. DPI-Aware Monitor Work-Area Centering (`mdlHelper`), 2. Compact Layout Without Dead Space or Clipping, `frmEnrollmentWizardV2` (target client size: ~`814 x 596 pt`, down from `867.75 x 772.5 pt`), `frmPersonnelActionWizardV2`, Goal, Requirements & Design, Test Threshold Alignment, UI Centering on Active Monitor & Compact Layout Remediation (+1 more)
+
+### Community 260 - "Install-OperatorWorkflowV2Safe.ps1"
+Cohesion: 0.36
+Nodes (7): Apply-OperatorSurface(), Import-CodeModuleText(), Import-DocumentModuleText(), Import-UserForm(), Install-IntoWorkbook(), Read-Vba(), Set-WorkbookLocalization()
+
+### Community 261 - "Журнал привлечения: предпросмотр без полного пересчёта и понятные статусы"
+Cohesion: 0.22
+Nodes (8): Журнал привлечения: предпросмотр без полного пересчёта и понятные статусы, Исправление, Причина, Приёмка, Регрессионная проверка, Симптом, Состояние, Требуемое поведение
+
+### Community 262 - "Формат дат в основном приказе ДСО — 10.12.2026"
+Cohesion: 0.22
+Nodes (8): Границы изменения, Открытые проверки, План реализации, Приёмочные условия, Согласованный сценарий, Фактический результат проверки — 10.12.2026, Формат дат в основном приказе ДСО — 10.12.2026, Цель
+
+### Community 263 - "Укрепление pipeline журнала привлечения → ДСО → приказ"
+Cohesion: 0.22
+Nodes (8): Входит, Доказательства, Критерии приёмки, Не входит, Объём, Открытые вопросы, Укрепление pipeline журнала привлечения → ДСО → приказ, Цель
+
+### Community 264 - "Тихая перепроверка ДСО перед основным приказом"
+Cohesion: 0.22
+Nodes (8): Актуальное доказательство, Критерии приёмки, Повторная проверка 13.12.2026, Реализация, Регрессионный сценарий, Согласованные шесть checkpoint’ов, Тихая перепроверка ДСО перед основным приказом, Цель
+
+### Community 265 - "CreateOrder operator workflow v2 — implementation plan"
+Cohesion: 0.22
+Nodes (8): Audit remediation checkpoint — 18.12.2026, Completed implementation checkpoints, CreateOrder operator workflow v2 — implementation plan, Deferred Unified Center, Final current-book checkpoint — 19.12.2026 03:49, Implementation order, Safety and rollback, Work stages
+
+### Community 266 - "Нормализованный архив периодов ДСО — отложенное архитектурное направление"
+Cohesion: 0.25
+Nodes (8): Нормализованный архив периодов ДСО — отложенное архитектурное направление, Обязательные границы и риски, План реализации после отдельного решения владельца, Почему это оставлено в дальнем ящике, Предлагаемая архитектура, Приёмочные условия будущей реализации, Текущее решение, Цель
+
+### Community 267 - "Защита открытия книги от повторной инфраструктурной перерисовки"
+Cohesion: 0.25
+Nodes (7): Защита открытия книги от повторной инфраструктурной перерисовки, Критерии приёмки, Ограничения, План, Подтверждённая причина, Состояние, Цель
+
+### Community 269 - "Test-AttractionJournalSafe.ps1"
+Cohesion: 0.43
+Nodes (6): Assert-True(), Cell-Text(), Exact-CellText(), Find-RowByPersonalNumber(), Get-JournalRow(), Read-DsoDateSet()
+
+### Community 270 - "Регрессия активации «Журнал привлечения»: буфер обмена и зависание — 08.12.2026"
+Cohesion: 0.29
+Nodes (6): Контракт исправления, План и evidence, Подтверждённая причина, Регрессия активации «Журнал привлечения»: буфер обмена и зависание — 08.12.2026, Симптом владельца, Фактический результат — 08.12.2026
+
+### Community 271 - "Исправление подтверждения заблокированного предпросмотра журнала"
+Cohesion: 0.29
+Nodes (6): Исправление подтверждения заблокированного предпросмотра журнала, Приёмка, Проблема, Проверка, Решение, Фактическая проверка 13.12.2026
+
+### Community 272 - "Исправление остановки команды «Проверить перенос»"
+Cohesion: 0.29
+Nodes (6): Исправление, Исправление остановки команды «Проверить перенос», Причина, Приёмка, Симптом, Состояние
+
+### Community 273 - "Независимый read-only аудит operator workflow v2 — 19.12.2026"
+Cohesion: 0.29
+Nodes (5): CreateOrder operator workflow v2 — acceptance matrix, Независимый read-only аудит operator workflow v2 — 19.12.2026, Оставшиеся границы, Подтверждённые замечания, Результат ремедиации после аудита
+
+### Community 275 - "Test-JournalTransferSafety.ps1"
+Cohesion: 0.48
+Nodes (5): Blocked(), Cells(), Check(), Commit(), Preview()
+
+### Community 277 - "Common Mistakes"
+Cohesion: 0.33
+Nodes (6): 1. Overly Broad Description, 2. Missing Trigger Conditions, 3. Monolithic SKILL.md, 4. Hardcoded Paths, 5. No Error Guidance, Common Mistakes
+
+### Community 278 - "Журнал привлечения: отложенная проверка и корректная команда Ribbon"
+Cohesion: 0.33
+Nodes (5): Журнал привлечения: отложенная проверка и корректная команда Ribbon, Проверка приёмки, Состояние, Требуемое поведение, Фактический дефект
+
+### Community 279 - "Журнал привлечения: подсчёт дней макросом"
+Cohesion: 0.33
+Nodes (5): Журнал привлечения: подсчёт дней макросом, Запрос, Проверка приёмки, Решение, Состояние
+
+### Community 280 - "Диагностика блокировки экспорта в релизе 05.11.2026"
+Cohesion: 0.33
+Nodes (5): Артефакт, Диагностика блокировки экспорта в релизе 05.11.2026, Подтверждённые причины, Проверка, Состояние
+
+### Community 281 - "Install-MainDsoDateFormatSafe.ps1"
+Cohesion: 0.60
+Nodes (5): Ensure-LocalizationEntry(), Import-CodeModuleText(), Normalize-Vba(), Read-Vba1251(), Release-ComObject()
+
+### Community 282 - "Install-MainOrderPipelineHardeningSafe.ps1"
+Cohesion: 0.60
+Nodes (5): Import-CodeModuleText(), Normalize-Vba(), Read-Vba1251(), Release-ComObject(), Set-LocalizationEntry()
+
+### Community 283 - "Design Principles"
+Cohesion: 0.40
+Nodes (5): 1. Single Responsibility, 2. Clear Invocation Model, 3. Progressive Disclosure, 4. Fail Gracefully, Design Principles
+
+### Community 284 - "Исторический контрольный срез — 19.12.2026, 03:49"
+Cohesion: 0.40
+Nodes (5): Исторический контрольный срез — 19.12.2026, 03:49, Открытые вопросы и следующий конкретный шаг, Отложенное архитектурное направление: нормализованный архив периодов ДСО, Статусы доказательств, Что подтверждено этим срезом
+
+### Community 285 - "План реализации компактной ленты CreateOrder: вариант 1 — 08.12.2026"
+Cohesion: 0.40
+Nodes (5): Baseline, План реализации компактной ленты CreateOrder: вариант 1 — 08.12.2026, Порядок работ, Проверки и evidence, Финальные статусы и evidence — 08.12.2026
+
+### Community 288 - "File Organization"
+Cohesion: 0.50
+Nodes (4): File Organization, Large Skill, Medium Skill, Small Skill
+
+### Community 289 - "Исторический срез operator workflow v2 — 18–19.12.2026"
+Cohesion: 0.50
+Nodes (4): Исторический срез operator workflow v2 — 18–19.12.2026, Подтверждено и реализовано, Проверки 18–19.12.2026, Следующий конкретный шаг и открытые вопросы
+
+### Community 290 - "Install-EnrollmentOpenGuardSafe.ps1"
+Cohesion: 0.83
+Nodes (3): Import-CodeModuleText(), Read-VbaText(), Release-ComObject()
+
+### Community 293 - "Test-EnrollmentOpenGuardSafe.ps1"
+Cohesion: 0.83
+Nodes (3): Import-CodeModuleText(), Read-VbaText(), Release-ComObject()
+
 ## Knowledge Gaps
-- **1702 isolated node(s):** `logs.sh script`, `VERSION`, `VERSION`, `audit.sh script`, `SECTION_KEYS` (+1697 more)
+- **1833 isolated node(s):** `0. System Instructions (Agent Rules)`, `1. Глобальная цель`, `2. Текущее состояние (Active State)`, `3. Архитектурные решения (ADR)`, `3.1. AI Factory / Pipeline Notes` (+1828 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **34 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Статус проекта CreateOrder` connect `Статус проекта CreateOrder` to `Направления работы`, `P5 — единый многопараграфный приказ завершён 30.08.2026`, `Зафиксированные решения`, `Спецификация и план: Stage B — улучшение интерфейса, читаемости и подсказок (CreateOrder)`?**
-  _High betweenness centrality (0.002) - this node is a cross-community bridge._
-- **Why does `План реализации: кадровые события и движок надбавок` connect `План реализации: кадровые события и движок надбавок` to `3. Целевая модель данных`, `6. Единый движок оценки выплат`, `12. Тестовая стратегия`, `5. Сервис связывания со Штат`, `9. Интерфейс`, `11. Этапы реализации`, `4. Справочники правил`, `7. Пользовательские сценарии`, `8. Word-архитектура`?**
+- **Why does `Статус проекта CreateOrder` connect `Статус проекта CreateOrder` to `Исторический срез operator workflow v2 — 18–19.12.2026`, `Актуальный контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)`, `PROJECT_STATUS.md`, `Направления работы`, `P5 — единый многопараграфный приказ завершён 30.08.2026`, `Зафиксированные решения`, `Исторический контрольный срез — 19.12.2026, 03:49`?**
+  _High betweenness centrality (0.003) - this node is a cross-community bridge._
+- **Why does `Упрощение операторского интерфейса CreateOrder — 08.12.2026` connect `Упрощение операторского интерфейса CreateOrder — 08.12.2026` to `PROJECT_STATUS.md`?**
   _High betweenness centrality (0.001) - this node is a cross-community bridge._
-- **What connects `logs.sh script`, `VERSION`, `VERSION` to the rest of the system?**
-  _1702 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **What connects `0. System Instructions (Agent Rules)`, `1. Глобальная цель`, `2. Текущее состояние (Active State)` to the rest of the system?**
+  _1833 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Test-PaymentsEnrollmentAcceptance.ps1` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `UserGuide.md` be split into smaller, more focused modules?**
-  _Cohesion score 0.04878048780487805 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.04081632653061224 - nodes in this community are weakly interconnected._
 - **Should `Block 1. Payments Without Periods: list-based assignment mode` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
-- **Should `Project Context & Knowledge Base` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
+- **Should `Спецификация: Массовое добавление сотрудников на лист "Выплаты_Без_Периодов"` be split into smaller, more focused modules?**
+  _Cohesion score 0.06060606060606061 - nodes in this community are weakly interconnected._

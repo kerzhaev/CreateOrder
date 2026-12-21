@@ -62,6 +62,9 @@ Private Sub UserForm_Initialize()
         mLoadedSignature = CurrentSignature
     End If
     LogDebug "initialize-complete", "selection_mode=" & CStr(mSelectionMode)
+    On Error Resume Next
+    btnClose.Cancel = True
+    On Error GoTo Failed
     ApplyMonitorPlacement
     Exit Sub
 

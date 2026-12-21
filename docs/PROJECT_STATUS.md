@@ -2,7 +2,69 @@
 
 > Последнее обновление: 22.12.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
 
-## Актуальный контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)
+## Актуальный контрольный срез — 22.12.2026 (UI/UX ремедиация ленты и форм)
+
+Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE`. Это единственный нормативный
+срез текущей основной книги; более ранние SHA ниже сохранены как история и не
+являются основанием для открытия другой книги.
+
+- Фактически импортирована и проверена именно
+  `C:\Users\Nachfin\Desktop\Projets\CreateOrder\CreateOrder.xlsm`.
+- Итоговый SHA-256 основной книги:
+  `A0F661A7736EF503DA5544C49FAD860A3200C67DFABB2CA5FBAB7D9EBC2D4AB3`.
+- Backup непосредственно перед последним импортом:
+  `CreateOrderBackups/operator-workflow-v2-20261222-031029/CreateOrder.before-operator-workflow-v2.xlsm`;
+  SHA backup:
+  `7EA1C2787491C2AD01FE93AE55EFAE2FBE67BA37BE8C96B761893B242C1E2D56`.
+- Свежий Verify gate:
+  [report.md](../Trash/release-gate-20261222-031127/report.md),
+  [report.json](../Trash/release-gate-20261222-031127/report.json),
+  `exit=0`. Все автоматические gates — `PASS`; `manual-owner-gate=WARN`
+  только из-за `-SkipManual`.
+- После gate `EXCEL.EXE` и `WINWORD.EXE` отсутствуют (`0`).
+
+### Что исправлено в UI/UX срезе 22.12.2026
+
+- **Лента `resources/customUI14.xml`:** заменены все 8 несуществующих в Excel
+  `imageMso` (`WorksheetMove`, `ContactInsert`, `ContactInsertFromOutlook`,
+  `CreateListFromSelection`, `GroupSmartArtAdd`, `History`, `PasteAsText`,
+  `ReviewShowMarkupBalloonMenu`) на проверенные рабочие иконки. Шести командам
+  в `dsoDocumentQuickMenu` выданы разные узнаваемые иконки. В
+  `Test-RibbonClarity.ps1` добавлен регрессионный запрет на возврат 8 битых
+  `imageMso`. Проверка через `Application.CommandBars.GetImageMso`:
+  `ICON_VERIFY|total=39|broken=0`.
+- **Разделение кнопок 3 и 4:** `OnOperatorJournalTransferClick` теперь при
+  готовом валидном preview сразу запускает `ConfirmAttractionJournalTransfer`,
+  а не повторяет `OnOperatorJournalCheckClick`.
+- **4 боевые формы ДСО (перегенерированы через Excel Designer):** обновлены
+  `tools/New-OperatorWorkflowFormsDesigner.ps1` (`-Overwrite`, единый шрифт
+  `Segoe UI 9pt`, расширенные кнопки и корректная высота окна под
+  `ClientHeight`). Геометрия всех 4 форм: `oob=0`, `overlaps=0`, `tight=0`.
+  В `frmAttractionJournalStaffPicker` добавлены кэширование `Штат` в памяти
+  (мгновенная фильтрация) и `lstStaff_DblClick`; в `frmDsoDocumentPackage` —
+  `On Error` в `btnBrowse_Click` (с сохранением `UserForm_QueryClose`); в
+  `frmAttractionJournalNumberList` — `On Error` в `btnPreview_Click` и
+  `btnAdd_Click`.
+- **DPI-автопрокрутка (`mdlHelper.CenterUserFormOnMonitor`):** если форма
+  превышает рабочую область активного монитора (например, 1366×768 или
+  125–150% DPI), автоматически ограничивается её размер и включается
+  `ScrollBars`, чтобы нижние кнопки не уходили за край экрана.
+- **Клавиатурная эргономика и шрифт:** в `frmAbout`, `frmLicenseActions`,
+  `frmSelectEmployee`, `frmDataIntegrityCenter`, `frmPersonnelHistoryCenter`,
+  `frmGroupedPersonnelOrderWizard`, `frmEnrollmentWizardV2` и
+  `frmPersonnelActionWizardV2` добавлен `Cancel = True` (закрытие по `Esc`),
+  в `frmPersonnelHistoryCenter` — `btnSearch.Default = True`, в
+  `frmSelectEmployee` `Times New Roman` заменён на `Segoe UI`.
+- **Защита данных `ДСО!ZX:AAA`:** в `Install-OperatorWorkflowV2Safe.ps1`
+  добавлена безопасная подрезка пустого хвоста правее `BH`, но из-за
+  фактически обнаруженных непустых ячеек в `ZX:AAA` (строки 1 и 200–208)
+  защитная проверка `CountA == 0` не стала их удалять; требуется решение
+  владельца.
+- **Осознанно сохранены (используются тестами release-gate):** legacy-формы
+  `frmEnrollmentWizard`, `frmPersonnelActionWizard`, `frmSearchFIO`,
+  `frmAttractionPeriodsWordWizard` и модуль `mdlAttractionJournalRibbon`.
+
+## Исторический контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)
 
 Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE`. Это единственный нормативный
 срез текущей основной книги; более ранние SHA ниже сохранены как история и не

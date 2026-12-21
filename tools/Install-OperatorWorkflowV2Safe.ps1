@@ -275,6 +275,19 @@ function Apply-OperatorSurface([object]$Workbook) {
             try { $journal.Shapes.Item($shapeName).Delete() } catch {}
         }
     } catch {}
+    try {
+        # Trim bloated empty trailing columns past BH (60) on ДСО when completely blank
+        $dso = $Workbook.Worksheets.Item('ДСО')
+        $ur = $dso.UsedRange
+        $lastUsedCol = [int]($ur.Column + $ur.Columns.Count - 1)
+        if ($lastUsedCol -gt 60) {
+            $trailing = $dso.Range($dso.Cells(1, 61), $dso.Cells($ur.Row + $ur.Rows.Count - 1, $lastUsedCol))
+            $nonEmpty = [double]$Workbook.Application.WorksheetFunction.CountA($trailing)
+            if ($nonEmpty -eq 0) {
+                $trailing.Delete() | Out-Null
+            }
+        }
+    } catch {}
 }
 
 function Set-RibbonXmlInWorkbook([string]$WorkbookFilePath, [string]$XmlFilePath) {
@@ -402,6 +415,12 @@ function Install-IntoWorkbook([string]$TargetPath) {
         Import-UserForm $book 'frmDsoDocumentPackage' (Join-Path $resolvedSource 'frmDsoDocumentPackage.frm')
         Import-UserForm $book 'frmAttractionJournalStaffPicker' (Join-Path $resolvedSource 'frmAttractionJournalStaffPicker.frm')
         Import-UserForm $book 'frmAttractionJournalNumberList' (Join-Path $resolvedSource 'frmAttractionJournalNumberList.frm')
+        foreach ($activeFormName in @('frmAbout', 'frmLicenseActions', 'frmSelectEmployee', 'frmDataIntegrityCenter', 'frmPersonnelHistoryCenter', 'frmGroupedPersonnelOrderWizard', 'frmEnrollmentWizardV2', 'frmPersonnelActionWizardV2')) {
+            $activeFormPath = Join-Path $resolvedSource ($activeFormName + '.frm')
+            if (Test-Path -LiteralPath $activeFormPath -PathType Leaf) {
+                Import-UserForm $book $activeFormName $activeFormPath
+            }
+        }
         [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.EnsureAttractionJournalInfrastructure")
         [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.MigrateAttractionJournalTotalsToMacros")
         $journal = $book.Worksheets.Item($journalSheetName)
