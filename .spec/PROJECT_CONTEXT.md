@@ -17,6 +17,20 @@
 
 ## 2. Текущее состояние (Active State)
 
+- **2026-12-22 03:38 — выпущена релизная сборка `CreateOrder_Release_20261222_033832.xlsm`:**
+  собрана через `Build-Release.ps1 -SourceFile CreateOrder.xlsm -SkipGate` из
+  актуальной книги владельца `CreateOrder.xlsm` (SHA:
+  `C20165E0F33BDA9DF3850ED061D4FE7200931D9A504EDBE5E952A19E903EA1B4`, сохранена
+  в `03:36:36` поверх проверенного среза `870B3906...` с парольной защитой VBA
+  `DPB=`). Релиз (SHA:
+  `5EBD2ED7A7AE853883063983779723307495AE545A4BFD96536621CF2B960F26`,
+  `2 610 606` байт, `ghosted modules=10`) лежит в
+  `CreateOrderReleases/CreateOrder_Release_20261222_033832.xlsm` (рядом со
+  `Список 2.docx`) и скопирован в корень проекта рядом с `CreateOrder.xlsm`
+  (`GIT_IGNORED=True`). Проверки релиза: `RELEASE_OPENXML=OK|entries=55`,
+  `RIBBON_CLARITY_OK|...|embeddedSync=ok`, `RELEASE_COM_OPEN=OK|sheets=31|calc=-4105`,
+  `OFFICE_LEFT=0`.
+
 - **2026-12-22 (VBE-компиляция, lint и чистка кракозябр):** исправлена ошибка
   компиляции `frmAbout` (`Compile error: Variable not defined` на несуществующем
   `btnClose.Cancel = True`). В `frmAttractionTransferPreview` и
@@ -1350,6 +1364,8 @@
 - **2026-07-15:** В `CreateOrder.xlsm` безопасно импортированы `ModuleLocalization`, мастер зачисления, модули зачисления/экспорта и правила надбавок после резервной копии `CreateOrderBackups\enrollment-clarity-20260715-212009`. Справочник нормализован до общевойсковых званий от рядового до полковника; выпадающий список исключает дубли. В книге подтверждены БИК, ФИЗО 80/90/100 и скрытие технических листов. После импорта повторно пройден `Test-PersonnelEvents.ps1`. Основной тест зачисления ранее дошёл до завершающих Word-сценариев, но внешняя команда была завершена по лимиту 120 секунд; повтор с лимитом 300 секунд завис в Office и был остановлен. Граф кода обновлён.
 
 - **2026-07-15:** Реализована ревизия пользовательских форм перемещения и исключения: добавлены автоподсказки поиска по ФИО/личному/табельному/внутреннему номеру, компактные блоки полей, явные действия поиска/сохранения/Word и защита от закрытия несохранённой карточки. Для устранения задержек `EnsurePersonnelEventInfrastructure` кэшируется в рамках сеанса. В ходе проверки устранена критическая ошибка импорта: LF-окончания `.frm` заставляли Excel импортировать форму как компонент Type 1, отчего VBE показывал `VERSION`/`Begin` в обычном модуле и выдавал `Invalid outside procedure`; после нормализации CRLF импорт даёт Type 3. Резервная копия перед обновлением: `CreateOrderBackups\personnel-action-autosearch-installed-20260715-221426\CreateOrder.before-personnel-action-autosearch.xlsm`; изолированные тесты мастера и ленты пройдены. Визуальная проверка намеренно не запускалась — пользователь попросил не использовать Computer Use во время работы в Excel.
+
+- **2026-12-22 (релиз):** Собрана защищённая релизная сборка `CreateOrder_Release_20261222_033832.xlsm` (`SHA: 5EBD2ED7A7AE853883063983779723307495AE545A4BFD96536621CF2B960F26`, `2 610 606` байт, `ghosted modules=10`) из текущего `CreateOrder.xlsm` (`SHA: C20165E0...`, сохранён владельцем с паролем VBA `DPB=` поверх проверенного среза `870B3906...`). Размещена в `CreateOrderReleases/CreateOrder_Release_20261222_033832.xlsm` (вместе со `Список 2.docx`) и скопирована в корень проекта рядом с `CreateOrder.xlsm`. Проверки: `RELEASE_OPENXML=OK|entries=55`, `RIBBON_CLARITY_OK|embeddedSync=ok`, `RELEASE_COM_OPEN=OK|sheets=31|calc=-4105`, `OFFICE_LEFT=0`.
 
 - **2026-12-22 (VBE compile & lint):** Исправлена ошибка компиляции `frmAbout` (удалён несуществующий `btnClose.Cancel = True`), устранены runtime-кракозябры в `frmAttractionTransferPreview` и `New-OperatorWorkflowFormsDesigner.ps1`, очищены от mojibake и переведены в Windows-1251 `mdlDataValidation.bas`, `mdlFRPExport.bas`, `ModuleLocalization.bas` и `frmSearchFIO.frm` (`STATIC_LINT_ISSUES=0`, `PS_SYNTAX_ERRORS=0`). В `Invoke-CreateOrderReleaseGate.ps1` добавлен обязательный первый этап `com-compile-and-legacy-exports` (`Debug -> Compile VBAProject`). Импорт в `CreateOrder.xlsm` выполнен с backup `CreateOrderBackups/operator-workflow-v2-20261222-032552/CreateOrder.before-operator-workflow-v2.xlsm` (новый SHA: `870B3906FE1823335CBB80E113A5AC1D7FA427ABB33B51AEB23A0FC30D38934D`). Полный Verify `Trash/release-gate-20261222-032629/report.md`: `exit=0`, все автоматические gates `PASS`, `manual-owner-gate=WARN` (`-SkipManual`).
 

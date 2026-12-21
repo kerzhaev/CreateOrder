@@ -2,6 +2,16 @@
 
 > Последнее обновление: 22.12.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
 
+## Актуальная релизная сборка — 22.12.2026, 03:38
+
+- **Файл релиза:** `CreateOrder_Release_20261222_033832.xlsm` (`2 610 606` байт).
+- **Путь в каталоге релизов:** `CreateOrderReleases/CreateOrder_Release_20261222_033832.xlsm` (вместе со скопированным шаблоном `CreateOrderReleases/Список 2.docx`).
+- **Копия рядом с основным файлом:** `CreateOrder_Release_20261222_033832.xlsm` (в корне проекта, игнорируется `.gitignore`).
+- **SHA-256 релиза:** `5EBD2ED7A7AE853883063983779723307495AE545A4BFD96536621CF2B960F26`.
+- **Исходная книга:** текущий `CreateOrder.xlsm` с SHA-256 `C20165E0F33BDA9DF3850ED061D4FE7200931D9A504EDBE5E952A19E903EA1B4` (сохранена владельцем в `03:36:36` поверх проверенного среза `870B3906...` со штатной парольной защитой VBA `DPB=`).
+- **Сборка и проверки:** `Build-Release.ps1 -SourceFile CreateOrder.xlsm -SkipGate` (`ghosted modules=10`, `frmAbout` ожидаемо не `Module=`), `RELEASE_OPENXML=OK|entries=55`, `RIBBON_CLARITY_OK|groups=6|ids=82|actions=57|primaryCommands=journalOpen,dsoDocumentPackage|embeddedSync=ok`, `RELEASE_COM_OPEN=OK|sheets=31|calc=-4105`, `OFFICE_LEFT=0`.
+- **Примечание:** пользовательская правка `CreateOrder.xlsm` (`C20165E0...`) не коммитилась и не откатывалась. `OWNER_ACCEPTANCE` и visible target-DPI остаются отдельным ручным чекпоинтом владельца.
+
 ## Актуальный контрольный срез — 22.12.2026 (VBE-компиляция, lint и чистка кракозябр)
 
 Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE`. Это единственный нормативный
