@@ -7,6 +7,8 @@ Attribute VB_Name = "mdlRiskExport"
 '==============================================================
 Option Explicit
 
+Private Const DSO_LAST_PERIOD_COLUMN As Long = 52
+
 '/** Type for storing risk period data broken down by month (PUBLIC) */
 Public Type RiskPeriod
     StartDate As Date
@@ -49,18 +51,26 @@ Public Sub ExportRiskAllowanceOrder()
     empCount = CollectRiskEmployeesData(employees)
     
     If empCount = 0 Then
-        MsgBox "Нет данных для формирования приказа за риск.", vbExclamation, "Ошибка"
-        Exit Sub
+        If mdlOperatorWorkflowV2.IsPackageMode() Then
+            Err.Raise vbObjectError + 1201, "ExportRiskAllowanceOrder", "Нет данных для формирования приказа за риск."
+        Else
+            MsgBox "Нет данных для формирования приказа за риск.", vbExclamation, "Ошибка"
+            Exit Sub
+        End If
     End If
     
     ' Generate Word document
     Call GenerateRiskWordDocument(employees, empCount)
     
-    MsgBox "Приказ о надбавке за риск успешно сформирован!", vbInformation, "Готово"
+    If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox "Приказ о надбавке за риск успешно сформирован!", vbInformation, "Готово"
     Exit Sub
     
 ErrorHandler:
-    MsgBox "Ошибка при формировании приказа за риск: " & Err.description, vbCritical, "Ошибка"
+    If mdlOperatorWorkflowV2.IsPackageMode() Then
+        Err.Raise Err.Number, Err.Source, Err.Description
+    Else
+        MsgBox "Ошибка при формировании приказа за риск: " & Err.description, vbCritical, "Ошибка"
+    End If
 End Sub
 
 '/**
@@ -74,6 +84,7 @@ Private Function ValidateRiskData() As Boolean
     Set wsStaff = ThisWorkbook.Sheets("Штат")
     
     If wsDSO Is Nothing Or wsStaff Is Nothing Then
+        If mdlOperatorWorkflowV2.IsPackageMode() Then Err.Raise vbObjectError + 1202, "ValidateRiskData", "Необходимые листы 'ДСО' или 'Штат' не найдены."
         MsgBox "Необходимые листы 'ДСО' или 'Штат' не найдены.", vbCritical, "Критическая ошибка"
         ValidateRiskData = False
         Exit Function
@@ -83,6 +94,7 @@ Private Function ValidateRiskData() As Boolean
     Dim lastRow As Long
     lastRow = wsDSO.Cells(wsDSO.Rows.count, 3).End(xlUp).Row
     If lastRow < 2 Then
+        If mdlOperatorWorkflowV2.IsPackageMode() Then Err.Raise vbObjectError + 1203, "ValidateRiskData", "Нет данных в листе ДСО для формирования приказа."
         MsgBox "Нет данных в листе ДСО для формирования приказа.", vbCritical, "Критическая ошибка"
         ValidateRiskData = False
         Exit Function
@@ -90,6 +102,7 @@ Private Function ValidateRiskData() As Boolean
     
     ' --- ДОБАВЛЕН БЛОК ПРОВЕРКИ ОШИБОК ---
     If mdlHelper.hasCriticalErrors() Then
+        If mdlOperatorWorkflowV2.IsPackageMode() Then Err.Raise vbObjectError + 1204, "ValidateRiskData", "Экспорт приказа за риск заблокирован из-за критических ошибок в данных (красные ячейки в листе ДСО)."
         MsgBox "Экспорт приказа за риск заблокирован из-за критических ошибок в данных!" & vbCrLf & _
                "Исправьте все ошибки (красные ячейки) в листе ДСО.", vbCritical, "Экспорт невозможен"
         ValidateRiskData = False
@@ -222,7 +235,7 @@ Private Function CollectRawRiskPeriods(ByVal lichniyNomer As String, ByRef perio
     End If
     
     Dim tempPeriods() As RiskPeriod
-    ReDim tempPeriods(1 To lastRow * 10)
+    ReDim tempPeriods(1 To lastRow * 24)
     Dim pCount As Long
     pCount = 0
     
@@ -234,10 +247,12 @@ Private Function CollectRawRiskPeriods(ByVal lichniyNomer As String, ByRef perio
         If Trim(CStr(wsDSO.Cells(i, 3).value)) = lichniyNomer Then
             Dim lastCol As Long
             lastCol = wsDSO.Cells(i, wsDSO.Columns.count).End(xlToLeft).Column
+            If lastCol > DSO_LAST_PERIOD_COLUMN Then lastCol = DSO_LAST_PERIOD_COLUMN
             
             Dim j As Long
-            ' Периоды идут парами, начиная с 5 колонки
+            ' Периоды идут парами, начиная с 5 колонки (E:AZ)
             For j = 5 To lastCol Step 2
+                If j + 1 > DSO_LAST_PERIOD_COLUMN Then Exit For
                 Dim startVal As Variant, endVal As Variant
                 ' ВАЖНО: Читаем .Text, чтобы получить именно то, что видит пользователь (с точками)
                 startVal = wsDSO.Cells(i, j).Text
@@ -527,16 +542,22 @@ Private Sub GenerateRiskWordDocument(ByRef employees() As EmployeeRiskData, ByVa
         Set rng = doc.Range
         rng.Collapse Direction:=0
         rng.InsertAfter vbCrLf ' Empty line between employees
+        If mdlOperatorWorkflowV2.IsPackageMode() Then DoEvents
     Next i
     
     ' Save
     Dim savePath As String
-    savePath = ThisWorkbook.Path & "\ПриказЗаРиск_" & Format(Date, "dd.mm.yyyy") & ".docx"
+    savePath = mdlOperatorWorkflowV2.ResolveOutputFolder() & "\ПриказЗаРиск_" & Format(Date, "dd.mm.yyyy") & ".docx"
     Call mdlHelper.SaveWordDocumentSafe(doc, savePath)
     
-    wordApp.Visible = True
-    doc.Activate
-    savedAndShown = True
+    If mdlOperatorWorkflowV2.IsPackageMode() Then
+        doc.Close False
+        wordApp.Quit False
+    Else
+        wordApp.Visible = True
+        doc.Activate
+        savedAndShown = True
+    End If
     GoTo CleanUp
     
 ErrorHandler:

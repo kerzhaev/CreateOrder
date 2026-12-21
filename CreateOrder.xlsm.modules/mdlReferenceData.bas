@@ -55,7 +55,7 @@ Public Sub InitializeReferencesSheet(ByVal ws As Worksheet)
     Exit Sub
     
 ErrorHandler:
-    MsgBox "РћС€РёР±РєР° РїСЂРё РёРЅРёС†РёР°Р»РёР·Р°С†РёРё Р»РёСЃС‚Р° СЃРїСЂР°РІРѕС‡РЅРёРєРѕРІ: " & Err.Description, vbCritical, "РћС€РёР±РєР°"
+    MsgBox "Ошибка при инициализации листа справочников: " & Err.Description, vbCritical, "Ошибка"
 End Sub
 
 ' =============================================
@@ -76,7 +76,7 @@ Public Function LoadVUSPositionPairs() As Object
     
     Set result = CreateObject("Scripting.Dictionary")
     
-    ' Search for sheet "РЎРїСЂР°РІРѕС‡РЅРёРє_Р’РЈРЎ_Р­РєРёРїР°Р¶"
+    ' Search for sheet "Справочник_ВУС_Экипаж"
     Set wsRef = Nothing
     Dim ws As Worksheet
     For Each ws In ThisWorkbook.Worksheets
@@ -130,7 +130,7 @@ Public Function CheckVUSPositionPair(ByVal vus As String, ByVal Position As Stri
     Dim refVUS As String
     Dim refPosition As String
     
-    ' Search for sheet "РЎРїСЂР°РІРѕС‡РЅРёРє_Р’РЈРЎ_Р­РєРёРїР°Р¶"
+    ' Search for sheet "Справочник_ВУС_Экипаж"
     Set wsRef = Nothing
     Dim ws As Worksheet
     For Each ws In ThisWorkbook.Worksheets
@@ -188,7 +188,7 @@ Public Function GetPaymentTypeConfig(ByVal paymentType As String) As Object
     
     Set resultDict = CreateObject("Scripting.Dictionary")
     
-    ' Search for sheet "РЎРїСЂР°РІРѕС‡РЅРёРє_РўРёРїС‹_Р’С‹РїР»Р°С‚"
+    ' Search for sheet "Справочник_Типы_Выплат"
     Set wsRef = Nothing
     Dim ws As Worksheet
     For Each ws In ThisWorkbook.Worksheets
@@ -249,7 +249,7 @@ Public Function GetAllPaymentTypes() As Collection
     
     Set result = New Collection
     
-    ' Search for sheet "РЎРїСЂР°РІРѕС‡РЅРёРє_РўРёРїС‹_Р’С‹РїР»Р°С‚"
+    ' Search for sheet "Справочник_Типы_Выплат"
     Set wsRef = Nothing
     Dim ws As Worksheet
     For Each ws In ThisWorkbook.Worksheets

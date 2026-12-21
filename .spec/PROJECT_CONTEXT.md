@@ -17,6 +17,408 @@
 
 ## 2. Текущее состояние (Active State)
 
+- **2026-12-22 — закрыты дефекты независимого read-only аудита (`DEF-01..DEF-04`
+  и укрепление пакета/локализации/UI):** в закрытую `CreateOrder.xlsm` безопасно
+  импортированы правки с backup
+  `CreateOrderBackups/operator-workflow-v2-20261222-014032/CreateOrder.before-operator-workflow-v2.xlsm`
+  (backup SHA: `DF559DC4971BEFDEAA2DC89A89C94C8E36A1BF1701556819C50538EF9F8281CC`);
+  новый SHA книги:
+  `7EA1C2787491C2AD01FE93AE55EFAE2FBE67BA37BE8C96B761893B242C1E2D56`.
+  Исправлены: content-type проверка `customUI14.xml` (`Override` или
+  `Default xml`), восстановление `xlCalculationAutomatic` в
+  `CancelAttractionJournalTransfer` / `Workbook_BeforeSave` и installer,
+  сохранение несохранённых видимых строк в `OpenAttractionJournal`, граница
+  `E:AZ` и буфер `lastRow * 24` в `mdlRiskExport`, отказ от усечённых DOCX при
+  остановке и честный `PARTIAL|...|failed=1` без модальных `MsgBox` в
+  package-режиме для `mdlMainExport`/`mdlRiskExport`/`mdlRaportExport`/`mdlSpravkaExport`,
+  проверка чётных колонок в `hasCriticalErrors`, защита от переполнения
+  `DateSerial` в `ParseDateSafe`, `UserForm_QueryClose` + центрирование 4 новых
+  форм, перенос 170 ключей `ribbon.ui.*`/`operator.*` в `ModuleLocalization.bas`
+  (`missing=0`), перекодировка `mdlPaymentTypes.bas`/`mdlReferenceData.bas` в
+  CP1251 и расширение `source-book-sync` на `workbook-modules/`.
+  Полный Verify `Trash/release-gate-20261222-015540/report.md`: `exit=0`, все
+  автоматические gates — `PASS`, `manual-owner-gate=WARN` (`-SkipManual`),
+  Office-процессов нет. `OWNER_ACCEPTANCE` и visible target-DPI остаются
+  `NOT_RUN`.
+
+- **2026-12-20 — нормализованный архив периодов ДСО оставлен в дальнем
+  backlog:** по результату проверки сценария «ноябрь → декабрь» подтверждено,
+  что текущий перенос `Обновить` накапливает месяцы и не затирает предыдущие
+  интервалы. Идея будущего улучшения — скрытый нормализованный реестр, где одна
+  запись хранит одного сотрудника и один интервал, а документные маршруты
+  собирают весь архив без раздувания видимой строки `ДСО`. Это не реализовано,
+  не входит в ближайший релиз и не должно удаляться из рассмотрения.
+  Спецификация и план: [dso-period-registry-backlog-2026-12-20.md](tasks/dso-period-registry-backlog-2026-12-20.md).
+  До отдельного решения владельца физическая зона `ДСО!E:AZ` не меняется,
+  `BA:BH` не переиспользуется под периоды; в рамках этой записи основная книга
+  и VBA не изменялись.
+
+- **2026-12-19 03:49 — актуальный финальный срез operator workflow v2:**
+  именно закрытая основная книга `CreateOrder.xlsm` импортирована из текущих
+  источников после backup
+  `CreateOrderBackups/operator-workflow-v2-20261219-034817/`. Backup SHA:
+  `06E7C5395C2C916C9624714A7F90E4F4CEA498E016B6141B1A61C2556E622C21`;
+  текущий SHA:
+  `16BEF97D78931C9B1262A8CBB2CFBCAC049B949B5BBF5CD111E8332DA57FDA24`.
+  `mdlWordImport` восстанавливает исходные настройки Excel в cleanup.
+  `mdlMainExport`, `mdlRaportExport`, `mdlSpravkaExport` и `mdlRiskExport`
+  получили безопасные точки `DoEvents`/stop-request в package-режиме; форма
+  пакета связана с `RequestPackageStop`. Свежий Verify
+  `Trash/release-gate-20261219-034946/report.md` завершён `exit=0`: все
+  автоматические gates и `full-acceptance` — `PASS`,
+  `manual-owner-gate=WARN` из-за явного `-SkipManual`; Office-процессов после
+  проверки нет. `INDEPENDENT_REVIEW_VERIFIED=PASS` с замечаниями зафиксирован в
+  `.spec/tasks/operator-workflow-v2/independent-audit-2026-12-19.md`.
+  Остались только отдельные owner-gates: target-DPI/видимый финальный UI,
+  exact visible J05 4+2, mid-route visible stop и реальная эксплуатация.
+  Computer Use в этой сессии не запускать.
+
+- **2026-12-18 — operator workflow v2 прошёл аудит, Ribbon-ремедиацию и
+  финальный импорт в закрытую книгу:** спецификация
+  [.spec/tasks/operator-workflow-v2/spec.md](tasks/operator-workflow-v2/spec.md)
+  выполнена по вертикальному контуру. Ribbon содержит шесть групп
+  `journalGroup`, `dsoPreparationGroup`, `dsoDocumentsGroup`,
+  `allowancesGroup`, `dataGroup`, `systemGroup`; старый дублирующий
+  `importWordRaport` удалён. Добавлен `frmAttractionJournalStaffPicker`, а
+  `frmAttractionTransferPreview` и `frmDsoDocumentPackage` обновлены через
+  Excel Designer на disposable-копии; `.frx` вручную не изменялся.
+  Preview использует существующий planner и скрывает техническую область
+  305:805. Импорт Word получил предварительный подсчёт и безопасную отмену.
+  Риск записи правее `AZ` сначала воспроизведён на старой резервной книге
+  (`LEGACY_W14_REPRO` записал `BA:BB`), затем исправлен в `mdlWordImport`.
+  Пакет вызывает шесть независимых Word-маршрутов, проверяет ожидаемые DOCX,
+  умеет остановку после текущего и повтор ошибок.
+  Адресная Ribbon-диагностика локализовала прежнее молчаливое игнорирование
+  вкладки на `dsoDocumentPackageSplit`: `getLabel/getScreentip/getSupertip`
+  ошибочно стояли на splitButton вместо его внутренней primary-кнопки. Эти
+  атрибуты удалены из `resources/customUI14.xml`, а
+  `tools/Test-RibbonClarity.ps1` теперь проверяет запрет на их возврат.
+  Исправленный disposable-кандидат и затем основной `CreateOrder.xlsm` были
+  открыты в обычном Excel; AX подтвердил видимую вкладку `СВО Макросы`.
+  Последний импорт выполнен `tools/Install-OperatorWorkflowV2Safe.ps1` после
+  backup `CreateOrderBackups/operator-workflow-v2-20261218-225449/`.
+  Backup SHA:
+  `6F653F79BAF6984580970A4069E66986BF6121041D8B66921A577597ABC5D9A3`;
+  текущий SHA книги:
+  `776631AAD4C207EB000CF64EEFEBC5CA6389FA35B9036B945BC9B120FFA573BD`.
+  Автоматический Ribbon gate: `groups=6 ids=82 actions=57`,
+  `embeddedSync=ok`; полный Verify
+  `Trash/release-gate-20261219-005623/report.md` завершён с `exit=0`, все
+  автоматические gates и `full-acceptance` — `PASS`, `manual-owner-gate=WARN`
+  только из-за `-SkipManual`. После этого точная копия текущего SHA была один раз
+  открыта в обычном Excel при масштабе 100%: визуально проверены меню журнала,
+  лист журнала и `Пакет документов по ДСО` с шестью маршрутами, форматами дат,
+  папкой вывода, статусом и кнопками управления. Генерация не запускалась; копия
+  закрыта через `Не сохранять`, текущий SHA не изменился, процессов Excel/Word не
+  осталось. Визуальная компоновка формы подтверждена, но owner-visible e2e,
+  целевой DPI и `OWNER_ACCEPTANCE` остаются открытыми. Самостоятельный read-only
+  проход по текущему diff, Ribbon callbacks/XML, границам `mdlWordImport`, planner
+  журнала, snapshot/rollback и package routing новых дефектов не выявил; отдельный
+  независимый ревьюер не предоставил завершённого отчёта. Unified Center отложен.
+
+- **2026-12-19 — видимый UI-прогон пакета на релизном артефакте:** disposable-копия
+  `Trash/release-ui-20261218/CreateOrder.release-ui.xlsm` совпала с артефактом
+  `CreateOrderReleases/CreateOrder_Release_20261218_235109.xlsm` (SHA
+  `BBDA0BCDFE9657B9E0AEE980541CF17EE9139CD99593776BB4CBACC7D561FB45`) и была
+  открыта в обычном Excel при масштабе 100%. Через форму `Пакет документов по ДСО`
+  выбраны все шесть маршрутов; UI вернул `Готово` для матрицы
+  `MAIN=1|RISK=1|DSO_REPORTS=6|RISK_REPORTS=6|CERTIFICATE=6|ATTRACTION_LIST=1`,
+  то есть 21 DOCX. На диске осталось 22 файла, потому что один риск-приказ
+  `ПриказЗаРиск_18.12.2026.docx` был создан предыдущей диагностической попыткой;
+  все 22 прошли ZIP/Open XML проверку. Копия закрыта через `Не сохранять`,
+  процессов Excel/Word не осталось, основной SHA сохранён. Это закрывает
+  агентскую проверку пакетной формы, но не owner-visible target-DPI и не полный
+  перенос журнала → ДСО.
+
+- **2026-12-19 — видимый сквозной прогон журнал → ДСО → пакет и performance-сравнение:**
+  на disposable-копии `Trash/owner-e2e-20261219/CreateOrder.owner-e2e.xlsm`
+  через реальный Ribbon выполнены проверка журнала (`2026-12`, 6 строк,
+  `добавить=6`, `ошибки=0`), подтверждение переноса (`добавлено=6`) и пакет
+  `Основной приказ ДСО + Рапорты ДСО + Справки ДСО` с выбором `Месяцы словами`.
+  Видимый результат — `1+6+6=13` DOCX. Пост-проверка дала
+  `OWNER_E2E_DOCX_OPENXML=True|count=13|bad=0|month_word_hits=7|duplicate_names=0`;
+  копия закрыта без сохранения, процессов Excel/Word не осталось, SHA основной
+  книги `776631AAD4C207EB000CF64EEFEBC5CA6389FA35B9036B945BC9B120FFA573BD`
+  не изменился. Все шесть строк были заранее корректными; exact 4+2 visible
+  repair-сценарий не заявляется, его блокирующая логика покрыта автоматическими
+  тестами. Сравнение baseline/current по двум запускам на каждой стороне
+  сохранено в `Trash/performance-20261219/comparison.json`: все 12 этапов без
+  регрессии, package total `12942.5→12690 ms (-2.0%)`; вариативность Word
+  отдельно отмечена. Техническая часть подтверждена, но target DPI и owner
+  acceptance остаются `PARTIAL / OWNER_GATE`.
+
+- **2026-12-19 — точное автоматическое покрытие J05 усилено:** в
+  `tools/Test-JournalTransferSafety.ps1` добавлен отдельный disposable fixture
+  из четырёх строк с отметками и двух строк без отметок. Текущий прогон на SHA
+  основной книги дал `J05_BLOCKED|preview=INVALID|6|errors=2`, подтверждение не
+  изменило ДСО, затем `J05_FOUR_PLUS_TWO_OK` с `добавлено=6`, а повтор —
+  `добавлено=0; без изменений=6`; итог `JOURNAL_SAFETY_OK`. Это закрывает
+  автоматическое требование J05, но не подменяет отдельный visible owner/DPI
+  checkpoint.
+
+- **2026-12-19 — финальная попытка видимого exact J05:** на disposable-копии
+  `Trash/owner-e2e-20261219-j05/CreateOrder.j05-visible.xlsm` навигация по
+  Ribbon до `Журнал привлечения → 2. Заполнить журнал → Добавить по номерам /
+  вставить список` была подтверждена. Далее Excel остался в нативном режиме
+  `Ввод/Укажите`, а `Application.InputBox` не появился в screenshot/AX;
+  шесть номеров не были приняты, строки и документы не созданы. Копия закрыта
+  без сохранения после проверки единственного временного процесса Excel, SHA
+  основной книги не изменился. Этот checkpoint имеет статус
+  `NOT_RUN / BLOCKED_NATIVE_MODAL`, не является product FAIL/PASS; автоматический
+  J05 остаётся `PASS`, owner target-DPI и бизнес-приёмка остаются открытыми.
+
+- **2026-12-19 — native-modal gap закрыт многострочной формой списка:**
+  `frmAttractionJournalNumberList` создана через Designer и импортирована в
+  закрытую `CreateOrder.xlsm` скриптом `Install-OperatorWorkflowV2Safe.ps1`.
+  Маршрут `Добавить по номерам / вставить список` больше не вызывает
+  `Application.InputBox`; форма принимает многострочный ввод/Excel-колонку,
+  выполняет read-only preflight и требует явного добавления после проверки.
+  `Test-AttractionJournalNumberListSafe.ps1` дал
+  `ATTRACTION_JOURNAL_NUMBER_LIST_OK` с `no-write=PASS` и
+  `native-input=REMOVED`; `Test-OperatorWorkflowV2Safe.ps1` дал `forms=4`.
+  Backup импорта —
+  `CreateOrderBackups/operator-workflow-v2-20261219-015523/` (SHA
+  `776631AAD4C207EB000CF64EEFEBC5CA6389FA35B9036B945BC9B120FFA573BD`),
+  текущий SHA —
+  `CC00C0D2DE85EF571CB4371FC7EA25C66091CCDBF30144429C4309985AC70FCC`.
+  В одном visible-сеансе на
+  `Trash/owner-e2e-20261219-number-list-j05/CreateOrder.number-list-j05.xlsm`
+  форма показала `6/6/6`, нули ошибок и `293` свободные строки, после чего
+  добавила шесть сотрудников; положительный перенос завершился
+  `изменено=6; добавлено=0`. Exact negative 4+2 с пустым ДСО остаётся
+  owner-checkpoint, поскольку в visible-кандидате строки ДСО были заранее
+  существующими и две пустые строки корректно стали `Без изменений`.
+
+- **2026-12-19 — адресные legacy/UI-перепроверки после J05:** на disposable-
+  копиях текущего SHA повторно пройдены `MAIN_DSO_DATE_FORMAT_TEST_OK`
+  (cancel, words/numeric, 12 месяцев, leap-year, year boundary и template
+  safety), `MAIN_ORDER_PIPELINE_HARDENING_TEST_OK` (silent recheck,
+  structural invalid/reversed/partial periods и cancel),
+  `COM_DEEP_VERIFY_ALL_OK` с четырьмя Word-маршрутами и
+  `UI_CENTER_COMPACT_OK`. Основная книга не изменялась; эти результаты не
+  переводят manual owner/DPI gate в PASS.
+
+- **2026-12-17 — историческая ручная приёмка visible Excel для pipeline журнала → ДСО → документов:**
+  в открытом `CreateOrder.xlsm` через ленту «СВО Макросы» введены шесть
+  тестовых строк/периодов, построен предпросмотр и подтверждён перенос.
+  Первый commit дал `изменено=0; добавлено=6; пропущено=0; без изменений=0`,
+  а на `ДСО` визуально появились все шесть сотрудников, включая две
+  однодневные строки. Повторный commit дал
+  `изменено=0; добавлено=0; пропущено=0; без изменений=6`, дубли не созданы.
+  `Основной приказ` с выбором «Да — месяцы словами» открыл Word-документ;
+  на обеих страницах проверены словесные даты, расчёты, основания и
+  однодневные строки. Команды `Справка ДСО` и `Рапорт → Рапорт на ДСО`
+  завершились штатными сообщениями и создали по шесть DOCX в папке проекта.
+  Книга закрыта через «Не сохранять»; SHA после сессии
+  `8686CBB599D075015A211BD85C68A8090DC99A4045D4789628F35371C82B1670`.
+  Это подтверждение относится только к предыдущей несохранённой сессии и не
+  распространяется на текущий SHA после последнего импорта. Текущий ручной
+  owner-gate для актуальной книги — `BLOCKED_OWNER_GATE/NOT_RUN`; ветки
+  `Нет`/`Отмена`, приказ за риск и список привлечения в той сессии не запускались.
+
+- **2026-12-13 — предпросмотр журнала переведён на расчёт только после подтверждения; silent gate и заблокированный preview повторно проверены:**
+  перед маршрутом «Основной приказ» выполняется silent validation ДСО с
+  сохранением формул и настроек Excel; stale-заливка снимается при корректных
+  текущих данных, а неполный, нераспознаваемый или обратный период блокирует
+  DOCX без перезаписи прежнего файла. На disposable-копии пройден полный
+  `MAIN_ORDER_PIPELINE_HARDENING_TEST_OK`, включая
+  `SILENT_RECHECK|formulas=preserved|state=preserved` и
+  `STALE_FILL_AUTO_VALIDATION`.
+  В `mdlAttractionJournal` заблокированный предпросмотр теперь сохраняет
+  объяснимый статус до команды подтверждения: подтверждение не пишет в `ДСО`
+  и сообщает «Перенос заблокирован. Есть изменения. Нажмите «Проверить
+  перенос»», а не ошибочное «Сначала предпросмотр». После исправления данных
+  preview нужно запустить повторно. Проверка `tools/Test-JournalTransferSafety.ps1`
+  дала `BLOCKED_PREVIEW_CONFIRM` и `JOURNAL_SAFETY_OK`.
+  Дополнительная регрессия `tools/Test-AttractionJournalSafe.ps1` подтвердила,
+  что при обычном режиме Automatic предпросмотр не вызывает полный расчёт,
+  корректная строка сохраняет статус `Ок (N)`, а расчёт выполняется только
+  после подтверждения. Новая строка без отметок дней теперь явно объясняет,
+  что нужно поставить отметку или выбрать «Пропустить».
+  Исправление импортировано в закрытую книгу с backup
+  `CreateOrderBackups/attraction-journal-installed-20261213-042315`.
+  Текущий SHA книги
+  `8686CBB599D075015A211BD85C68A8090DC99A4045D4789628F35371C82B1670`.
+  Полный Verify `Trash/release-gate-20261213-042350/report.md` завершён
+  `exit=0`: все автоматические gate-проверки `PASS`, включая
+  `source-book-sync`, `journal-transfer-safety`, `journal-operator-pipeline`,
+  `office-export-failure-safety` и `full-acceptance`. `manual-owner-gate=WARN`
+  остаётся намеренно: Computer Use запрещён, ручной ввод владельца не выполнен.
+  Релизный артефакт не собирать до ручного checkpoint 5.
+
+- **2026-12-10 — pipeline журнала → ДСО → документы укреплён и импортирован:**
+  создана спецификация `.spec/tasks/main-order-pipeline-hardening-2026-12-10.md`;
+  `mdlMainExport` теперь до создания Word проверяет каждую пару `ДСО!E:AZ` и
+  блокирует неполную, нераспознаваемую или обратную пару с номером строки даже
+  без предварительной проверки и без красной заливки. Старый общий gate
+  `mdlHelper.hasCriticalErrors` всё ещё вызывается раньше и блокирует корректный
+  экспорт при оставшейся красной заливке до запуска «Проверить лист»; это
+  подтверждено тестом `STALE_FILL` и оставлено отдельным открытым решением.
+  Исправлена подпись
+  `openPersonnelActionsMenu` на «Открыть кадровые действия» в исходнике и
+  `Localization`. Добавлены тесты оператора: журнал → ДСО → основной приказ,
+  два рапорта и справка, `Да/Нет/Отмена`, повторный выбор, отсутствие/сохранение
+  DOCX при отмене, read-only существующего основного DOCX, отсутствие шаблонов
+  рапорта/справки, все 12 месяцев, 29.02.2028 и переход года. Полный Verify
+  рабочей книги `Trash/release-gate-20261210-234351/report.md` завершён
+  `exit=0`; все автоматические проверки `PASS`, ручной owner-gate `WARN` только
+  из-за запрета видимого Computer Use. Импорт выполнен в закрытую книгу с backup
+  `CreateOrderBackups/main-order-pipeline-hardening-installed-20261210-234138`;
+  итоговый SHA `ABD3D47B60CABBAC2066616F5ED29DCF5F400AED905B3BFA56A6F869BC91AD6A`.
+  Спецификация и статус проекта обновлены; `UI_VISUAL_VERIFIED=NOT_RUN` остаётся
+  сознательным owner-gate.
+
+- **2026-12-10 — добавлен выбор формата дат для основного приказа ДСО:**
+  `mdlMainExport` перед экспортом предлагает «Да» (месяцы словами), «Нет»
+  (цифровые даты) или «Отмена» (выход до создания/перезаписи DOCX). Формат
+  применяется только к строкам основного приказа; рапорты, справки, приказ за
+  риск, список привлечения, журнал, `ДСО` и его расчёты не менялись. Новые
+  строки прошли через `ModuleLocalization.bas` и `Localization`. На disposable-
+  копии и на рабочей книге пройдены VBE compile, cancel/words/numeric branches,
+  COM legacy exports и `ATTRACTION_JOURNAL_TEST_OK`. Импорт сделан в закрытую
+  книгу с backup
+  `CreateOrderBackups/main-dso-date-format-installed-20261210-213843`;
+  SHA рабочей книги после импорта
+  `5460B2DFCB0575BD6EA0FE87A5C6929FE202E9370E4C7E8D3D841E5C24AC182A`.
+  Визуальный owner retest не выполнялся по просьбе владельца. Спецификация:
+  `.spec/tasks/main-dso-order-date-format-2026-12-10.md`.
+
+- **2026-12-10 — диагностирован релиз `CreateOrder_Release_20261105_000409.xlsm`:**
+  SHA-256 `17EF2C449CC73199847F9E410C5C7AD4CAD31BBAB50D9F314474C6125BED1A3D`.
+  В embedded `mdlHelper.hasCriticalErrors` повреждено имя листа
+  `ThisWorkbook.Sheets("???")`, поэтому экспорт всегда получает критическую
+  ошибку даже при нулевой красной заливке. В старом релизе также нет журнала
+  привлечения и модулей текущего прямого экспорта, а Ribbon XML ссылается на
+  отсутствующие callbacks. Исходный файл не изменялся, проверка выполнена на
+  disposable-копии. Спецификация:
+  `.spec/tasks/old-release-export-gate-diagnosis-2026-12-10.md`.
+
+- **2026-12-10 — операторский прогон журнала, ДСО и Word:** добавлен
+  `tools/Test-JournalOperatorPipeline.ps1`. На изолированной копии подтверждены
+  ручной ввод, перенос двух периодов и содержимое четырёх документов Word.
+  Скрытая старая красная заливка блокирует приказ при правильных датах,
+  повторная проверка ДСО снимает такую блокировку. Реальная ошибка даты
+  блокирует запись. Основная книга не менялась.
+
+- **2026-12-10 — устранена остановка «Проверить перенос» журнала:** в
+  `CreateOrder.xlsm.modules/mdlAttractionJournal.bas` готовая инфраструктура
+  теперь используется через read-only fast path; `LoadJournalMonth` и
+  `PersistVisibleJournalToKey` больше не вызывают повторный `PageSetup` во
+  время preview/commit. `SetPrintSettings` оставлен только в одноразовом пути
+  конфигурации. Для вручную вставленных строк личный номер остаётся
+  каноническим ключом: пустое звание разрешается из `Штат`, конфликтующее
+  непустое значение блокируется. Exact-flow на disposable-копии с номерами
+  `Ю-111131`…`Ю-111134` дал без основания четыре объяснимые блокировки
+  `Нужно основание для новой строки`; после заполнения основания —
+  `preview=OK|4`, `commit=OK`, добавлены четыре строки в `ДСО` (209–212).
+  VBE-компиляция кандидата завершилась без диалога, а
+  `ATTRACTION_JOURNAL_TEST_OK` сохранил все прежние `PASS`. После проверки при
+  нулевом числе запущенных `EXCEL.EXE` исходник импортирован в основную книгу
+  безопасным `tools/Install-JournalPreviewGuardSafe.ps1` с backup
+  `CreateOrderBackups/journal-preview-guard-installed-20261210-033846`;
+  SHA после импорта
+  `5E0760081A2036A73E195A29FDD139A1E9A86A92A2B3759C37961CF26DD3D8DB`.
+  Статусы: `SOURCE_VERIFIED=PASS`, `TEST_VERIFIED=PASS`,
+  `MIGRATION_VERIFIED=PASS`, `UI_VISUAL_VERIFIED=NOT_RUN`; видимый запуск через
+  Computer Use не выполнялся по просьбе владельца. Спецификация:
+  `.spec/tasks/journal-preview-interruption-2026-12-10.md`.
+
+- **2026-12-10 — устранена остановка VBA при открытии книги:** воспроизведён
+  видимый `Code execution has been interrupted` в старом embedded-коде на
+  `mdlEnrollmentWorkflow.SetEnrollmentHeader`; вторичное `Can't execute code in
+  break mode` возникало уже после остановки. Причина — повторная тяжёлая запись
+  `EnsureEnrollmentInfrastructure` из `Workbook_Open` (151 заголовок/ширина,
+  backend, настройки и справочник). Добавлен read-only
+  `EnrollmentInfrastructureLooksReady`: готовая структура больше не получает
+  записи/форматирования при открытии, а неполная книга сохраняет полный recovery
+  path. Импорт выполнен в закрытую `CreateOrder.xlsm` с backup
+  `CreateOrderBackups/enrollment-open-guard-installed-20261210-030334`;
+  SHA после импорта `FF09125659409CBCFA1973435761CAD1D72016C80929BD44208E5A02BF4A5125`.
+  На disposable-копии пройдены `ENROLLMENT_OPEN_GUARD_OK` (COM-open, VBE compile,
+  fast path и hash unchanged), `ENROLLMENT_RECOVERY_OK`,
+  `EMBEDDED_SOURCE_SYNC_OK`, `RIBBON_CLARITY_OK` и полный
+  `ATTRACTION_JOURNAL_TEST_OK`. Legacy Word-smoke в этом повторе `NOT_RUN`, так
+  как открыт пользовательский Word; видимое повторное открытие Excel не
+  выполнялось по просьбе владельца (`UI_VISUAL_VERIFIED=NOT_RUN`). Спецификация:
+  `.spec/tasks/workbook-open-infrastructure-guard-2026-12-10.md`.
+
+- **2026-12-09 — журнал переведён на явную проверку перед подсчётом и переносом:**
+  в `Журнал привлечения!AK8:AK300` нет формул `COUNTIF`; макрос считает `+` и `1`
+  и хранит итог как значение, а `О`/`К`/`Б`/`Н` не учитывает. Правка строки или
+  отметки журнала больше не нормализует строки, не пишет `ЖурналДанные`, не
+  строит preview и не запускает пересчёт книги. Смена месяца сохраняет текущий
+  месяц для персистентности, но также выполняется в ручном режиме. После первого изменения включается ручной режим
+  расчёта, а команда `СВО Макросы` → `Рапорты и справки` → `Журнал → ДСО` →
+  **`Проверить перенос`** выполняет нормализацию, макросный подсчёт, проверку,
+  один явный расчёт и строит preview. `Подтвердить перенос` повторно проверяет
+  актуальные данные и пишет результат в `ДСО`; изменение после preview его
+  инвалидирует. Дублирующая локализация подписи Ribbon устранена. Кандидат и
+  рабочая книга прошли `activation-copy=PASS`, `deferred-calc=PASS`, preview,
+  commit/persistence/leap/explicit-clear, `VBE_FULL_COMPILE_OK`, четыре legacy
+  export smoke, `COM_DEEP_VERIFY_ALL_OK` и `RIBBON_CLARITY_OK`. Рабочий импорт
+  выполнен с backup
+  `CreateOrderBackups/attraction-journal-installed-20261209-010546/CreateOrder.before-attraction-journal-install.xlsm`;
+  SHA рабочей книги `48EA7142EA4BBF248F0F123AA6A21C62A1EAC54A1BAD52A15C042BB12F227FC8`.
+  Визуальная owner-проверка, rollback injection и независимый архитектурный
+  verdict остаются `NOT_RUN`/`PENDING`.
+
+- **2026-12-08 — исправлена регрессия активации журнала и потери copy-mode:**
+  подтверждённый дефект был в `Worksheet_Activate`: он вызывал повторную
+  тяжёлую настройку `Журнал привлечения` и переформатирование строк 8–300 при
+  каждом переходе. `HandleAttractionJournalActivate` переведён в read-only
+  режим: он только читает месяц/год и обновляет состояние модуля. Флаг
+  `mInfrastructureReady` и проверки `JournalWorksheetNeedsConfiguration` /
+  `JournalStoreNeedsConfiguration` разрешают полную подготовку только для
+  реально неинициализированной структуры перед явной командой. Старый
+  embedded-код воспроизвёл проблему `Activating Журнал привлечения cancelled
+  Excel copy-mode`; после staging и рабочего импорта тест вернул
+  `activation-copy=PASS`. Рабочая книга импортирована поверх актуального
+  состояния с backup
+  `CreateOrderBackups/attraction-journal-installed-20261208-230129/CreateOrder.before-attraction-journal-install.xlsm`
+  (SHA до импорта `1B5483A208D56526B4DFF266FE3185AC3EAD5482D4726FC76B08B0CD8AD3365D`);
+  новый SHA `430A09E48C9ECC421D0014D856B78D9ED3073C108A2F7A7294AE3B55BBD3B0F2`.
+  Визуальный owner-retest и rollback injection остаются `NOT_RUN`.
+
+- **2026-12-08 — компактная пользовательская лента, согласованный вариант 1,
+  реализована и импортирована:** в `resources/customUI14.xml` и рабочей книге
+  оставлены ровно пять групп в порядке `Приказы по ДСО` → `Рапорты и справки`
+  → `Отдельные надбавки` → `Данные и сервис` → `На испытании`. Удалён старый
+  контейнер `Другие документы`; `Основной приказ` и `Приказ за риск` оставлены
+  крупными верхнеуровневыми DSO-командами, рапорт получил явные пункты `Рапорт
+  на ДСО`/`Рапорт на выплату за риск`, а `Журнал → ДСО` сохранён как компактное
+  меню из четырёх операций. Справочники временно показывают скрытый лист типов
+  выплат и возвращают его в скрытое состояние при уходе, Save или Close.
+  Кандидат `Trash/operator-surface-variant1-20261208-024116/CreateOrder.variant1-candidate.xlsm`
+  имеет SHA-256 `3F7506CA39949C157BCD60550876400BBBD67327E4D065CE9C1838957ED25019`.
+  Рабочий импорт выполнен в закрытую `CreateOrder.xlsm` с backup
+  `CreateOrderBackups/attraction-journal-installed-20261208-221613/CreateOrder.before-attraction-journal-install.xlsm`
+  (backup SHA `56A852CE619BBB984B7F2593D7ACD8020A1149C055DB9BDF39F77FA0F82B9082`);
+  итоговый SHA `58603574E0C83BE427EB52192B789762AA807D71BCD26FBD5C492E66EEC54D0D`.
+  `RIBBON_CLARITY_OK`, `ATTRACTION_JOURNAL_TEST_OK`, `VBE_FULL_COMPILE_OK`,
+  `COM_DEEP_VERIFY_ALL_OK` и четыре legacy export-smoke прошли на рабочей книге.
+  `SOURCE_VERIFIED=PASS`, `TEST_VERIFIED=PASS`, `MIGRATION_VERIFIED=PASS`,
+  `UI_VISUAL_VERIFIED=NOT_RUN`; rollback injection и независимый архитектурный
+  verdict остаются `NOT_RUN`/`PENDING`. Полный чистый повторный release-gate
+  report отсутствует: первый gate дошёл до исправленной BOM-проблемы Ribbon,
+  второй запуск был прерван до отчёта.
+
+- **2026-12-08 (промежуточный этап до варианта 1) — операторский интерфейс журнала упрощён:** лист `Журнал привлечения`
+  оставлен обычной рабочей вкладкой книги; управляющие shapes с листа удаляются
+  и больше не создаются. Отдельные Ribbon-команды открытия/создания журнала
+  убраны. В существующей группе `Документы` оставлено компактное меню
+  `Операции журнала` с добавлением сотрудников, preview, подтверждением и
+  отменой preview. В рабочей книге сохранены видимыми только `ДСО`,
+  `Выплаты_Без_Периодов`, `Штат`, `Настройки`, `Зачисление` и `Журнал
+  привлечения`; технические реестры, включая `PaymentCaps`, скрыты без удаления.
+  Итоговый импорт с backup `CreateOrderBackups/attraction-journal-installed-20261208-011020/CreateOrder.before-attraction-journal-install.xlsm`
+  завершён `stagingReport=OK|EMPTY|workingReport=OK|EMPTY`; SHA книги
+  `6169E2E3F918FD876F5689FE3417C020B9B9B598DCC777C88CAFC7734FD68BDB`.
+  Адресные тесты Ribbon/журнала и полный Verify `Trash/release-gate-20261208-011259/report.md`
+  завершены с `exit=0`; `manual-owner-gate=WARN` только из-за `-SkipManual`.
+  Визуальная проверка владельцем и rollback injection остаются `NOT_RUN`.
+
+- **2026-12-06 — финальное состояние электронного журнала и ремонт `Print_Area` (`piscine/attraction-journal-20261206`):** реализованы `mdlAttractionJournal`, `mdlAttractionJournalRibbon`, document-модуль `Журнал привлечения`, лист `ЖурналДанные`, локализационные ключи Ribbon и безопасный установщик `tools/Install-AttractionJournalSafe.ps1`. Журнал хранит записи по `год + месяц + точный личный номер`, поддерживает `+`/`1` и `О`/`К`/`Б`/`Н`, точный поиск по `Штат`, preview и подтверждаемый перенос месяца в `ДСО` с сохранением дат за границей месяца, `B:C:D` и формул правее `AZ`; очистка месяца требует явного действия. Старый прямой Word-маршрут `Список привлечения` не изменён. Финальный импорт в закрытую рабочую книгу: backup `CreateOrderBackups/attraction-journal-installed-20261206-185125/CreateOrder.before-attraction-journal-install.xlsm`, backup SHA-256 `8E63E7AD0E7D39CD4023605CAA6D87F1DA669A8A805EDE18B0F76B7AEBD80AD7`, итоговый SHA-256 `36D136605D0C12A9BAF454F1F76BE38F81D05B1B950D315A232C6575870A045F`, installer output `stagingReport=OK|EMPTY|workingReport=OK|EMPTY`. Исправлен повторяющийся конфликт имён Excel: удалён только дубликат `Print_Area` журнала, добавлена `RemoveJournalPrintAreaNames` в `SetPrintSettings`; `ДСО` и `_xlnm.Print_Area` журнала сохранены. Полный Verify `Trash/release-gate-20261206-185209/report.md` завершён `exit=0`: `source-book-sync`, `openxml-probe`, `attraction-journal`, `ribbon-clarity`, старый Word-маршрут и `full-acceptance` — `PASS`; `manual-owner-gate=WARN` только из-за `-SkipManual`. Адресный rollback injection и ручная визуальная проверка остаются `NOT_RUN`; текущий статус: `MIGRATION_VERIFIED=true`, `SOURCE_VERIFIED=true`, `TEST_VERIFIED=true`, `UI_VISUAL_VERIFIED=not_run`, `LIVE_DEPLOY_VERIFIED=false`.
+
 - **2026-11-28 — центрирование всех пользовательских форм по активному монитору и компактная компоновка мастеров (`feature/ui-centering-compact`):**
   - В `mdlHelper.bas` добавлены Win32 API-функции (`#If VBA7`, `MonitorFromWindow`/`GetMonitorInfoA`/`GetDeviceCaps` DPI scaling/`SystemParametersInfoA` fallback) и процедуры `GetActiveMonitorWorkAreaPoints`, `CenterUserFormOnMonitor`, `ResizeAndCenterUserForm`.
   - Все 12 форм (`frmEnrollmentWizardV2`, `frmPersonnelActionWizardV2`, `frmDataIntegrityCenter`, `frmPersonnelHistoryCenter`, `frmGroupedPersonnelOrderWizard`, `frmAttractionPeriodsWordWizard`, `frmSearchFIO`, `frmSelectEmployee`, `frmAbout`, `frmLicenseActions`, `frmEnrollmentWizard`, `frmPersonnelActionWizard`) центрируются по рабочей области активного монитора при `Initialize` и первом `Activate` (через `mdlHelper`, без прямого переопределения геометрии в `.frm` и без повторного сдвига при ручном перетаскивании), плюс `StartUpPosition = 2 'CenterScreen'` в заголовках `.frm`.
@@ -193,6 +595,7 @@
 * `mdlPersonnelActionPreview.bas` — Read-only before/after preview и прогноз выплат для TRANSFER/EXCLUSION до сохранения события.
 * `mdlWordImport.bas` — Импорт периодов СВО из утвержденных Word-документов через HTML-конвертацию и работу с Dictionary.
 * `mdlZP12Validation.bas` — Проверка внешнего шаблона Д89 по листу "Штат" с подсветкой ошибок и историей прогонов.
+* `mdlOperatorWorkflowV2.bas` — Новая операторская Ribbon-поверхность, журнал-preview и шесть маршрутов пакета документов ДСО.
 
 ### 4.3. Вспомогательные и Системные модули
 * `mdlHelper.bas` — Общие функции, поиск по личному и табельному номеру.
@@ -203,8 +606,412 @@
 ### 4.4. Пользовательские формы (UserForms)
 * `frmSearchFIO.frm` — Автоматизированный поиск и внесение периодов.
 * `frmSelectEmployee.frm` — Форма выбора сотрудника с поиском по ФИО и номерам.
+* `frmAttractionTransferPreview.frm` — Операторский preview строк журнала, переход к ошибке и явный пропуск.
+* `frmAttractionJournalNumberList.frm` — Многострочный ввод личных номеров с preflight-сводкой перед добавлением в журнал.
+* `frmDsoDocumentPackage.frm` — Выбор маршрутов документов ДСО, папки, формата дат и повтор ошибок.
 
 ## 5. История изменений (Log)
+
+- **2026-12-20 — зафиксировано отложенное направление нормализованного архива
+  периодов ДСО:** создана спецификация
+  `.spec/tasks/dso-period-registry-backlog-2026-12-20.md`. В ней описаны цель,
+  предполагаемая модель «одна запись = один сотрудник + один интервал»,
+  переходная совместимость с `ДСО!E:AZ`, защита области правее `AZ`, план
+  миграции, проверки всех Word-маршрутов и критерии будущей приёмки. Статус
+  оставлен `BACKLOG / DEFERRED / NOT_IMPLEMENTED`; код, книга и ближайший
+  пользовательский маршрут не изменялись.
+
+- **2026-12-19 03:49 — финальный автоматический gate и безопасный импорт
+  operator workflow v2:** после независимого read-only аудита исправлены
+  восстановление `ScreenUpdating`/`DisplayAlerts`/`EnableEvents`/`StatusBar`
+  в `mdlWordImport` и отзывчивые stop-checkpoints в package-циклах основного
+  приказа, рапортов, справок и приказа за риск. Создан backup
+  `CreateOrderBackups/operator-workflow-v2-20261219-034817/`, импортирована
+  закрытая `CreateOrder.xlsm` с SHA
+  `16BEF97D78931C9B1262A8CBB2CFBCAC049B949B5BBF5CD111E8332DA57FDA24`.
+  `Invoke-CreateOrderReleaseGate.ps1 -Mode Verify -SkipManual` дал
+  `exit=0`, свежий отчёт `Trash/release-gate-20261219-034946/report.md`;
+  все автоматические gates PASS, manual owner gate WARN. Остаточные ручные
+  статусы не повышены автоматически.
+
+- **2026-12-19 — исправлен маршрут массового ввода сотрудников:** нативный
+  `Application.InputBox` заменён на Designer-форму
+  `frmAttractionJournalNumberList`; добавлены счётчики найденных, добавляемых,
+  уже присутствующих, повторных, неизвестных, неоднозначных номеров и свободных
+  строк, а также invalidation preview после редактирования. Проверки
+  `Test-AttractionJournalNumberListSafe.ps1`, `Test-OperatorWorkflowV2Safe.ps1`,
+  `Test-JournalTransferSafety.ps1` и полный Verify
+  `Trash/release-gate-20261219-022716/report.md` пройдены; основной SHA
+  `CC00C0D2DE85EF571CB4371FC7EA25C66091CCDBF30144429C4309985AC70FCC` сохранён.
+  Видимый disposable-run подтвердил форму и положительный перенос; exact
+  negative 4+2 остаётся отдельным owner/DPI checkpoint.
+
+- **2026-12-19 — финальный видимый UI-прогон пакетной формы:** на копии
+  релизного артефакта `Trash/release-ui-20261218/CreateOrder.release-ui.xlsm`
+  в обычном Excel при масштабе 100% выбраны все шесть маршрутов и нажата
+  `Сформировать выбранное`. Форма вернула `Готово` по маршрутам
+  `1+1+6+6+6+1=21`; все 21 файла из итогового статуса и один старый файл от
+  предыдущей попытки валидны как DOCX ZIP с непустым `word/document.xml`.
+  Копия закрыта без сохранения, Excel/Word-процессов не осталось; основной SHA
+  `776631AAD4C207EB000CF64EEFEBC5CA6389FA35B9036B945BC9B120FFA573BD` не
+  изменился. Поскольку запуск выполнен агентом на disposable-копии, owner-gate
+  целевого DPI и ручной pipeline журнала → ДСО остаются открытыми.
+
+- **2026-12-19 — финальный видимый сквозной disposable e2e:** одна непрерывная
+  сессия обычного Excel на `Trash/owner-e2e-20261219/CreateOrder.owner-e2e.xlsm`
+  прошла `СВО Макросы → Проверить журнал → Перенести в ДСО → Документы →
+  Сформировать выбранное`. В форме журнала виден итог `period=2026-12`,
+  `total=6`, `добавить=6`, `ошибки=0`; после подтверждения показано
+  `добавлено=6`. В пакете выбраны основной приказ, рапорты и справки,
+  `Месяцы словами`; форма вернула 13 результатов (`1+6+6`). Независимая
+  проверка файлов: 13 валидных DOCX, `word/document.xml` присутствует,
+  month-word hits=7, повторяющихся имён нет. Книга закрыта через
+  `Не сохранять`, `OFFICE_PROCESSES=0`, main SHA сохранён. Это агентское
+  подтверждение текущего пути, а не owner target-DPI acceptance; точный visible
+  4+2 error-repair сценарий оставлен отдельным owner checkpoint.
+
+- **2026-12-19 — финальная попытка exact J05 в видимом Excel:** на копии
+  `Trash/owner-e2e-20261219-j05/CreateOrder.j05-visible.xlsm` через Ribbon
+  подтверждена навигация `Журнал привлечения → 2. Заполнить журнал → Добавить
+  по номерам / вставить список`. Нативное окно `Application.InputBox` в этой
+  среде не стало доступно для CUA: Excel остался в `Ввод/Укажите`, шесть
+  номеров и строки не появились, пакет не запускался, в output было `0` DOCX.
+  Результат зафиксирован как `NOT_RUN / BLOCKED_NATIVE_MODAL`; это не подмена
+  автоматического `J05_FOUR_PLUS_TWO_OK` и не visible PASS. Временная копия
+  закрыта без сохранения, основной SHA не изменился.
+
+- **2026-12-19 — performance baseline/final:** `tools/Test-JournalOperatorPipeline.ps1`
+  получил опциональный `-PerformanceOutputPath` и записал 12 этапов в
+  `Trash/performance-20261219/comparison.json`. Два запуска backup и два
+  запуска текущей книги на сопоставимых синтетических данных показали
+  `workbook_open 1899→1643.5 ms`, `journal_validation 232.5→226 ms`,
+  `journal_transfer_commit 290→283 ms`, `package_export_all_routes
+  12942.5→12690 ms`; ни один этап не ухудшился. Word startup variance для
+  отдельных экспортов явно отмечена в статусе, скрытых процессов после тестов
+  нет.
+
+- **2026-12-18 — Ribbon-ремедиация завершена и подтверждена в основной книге:**
+  автоматические group probes локализовали отказ Excel на
+  `dsoDocumentPackageSplit`. У splitButton были запрещённые унаследованные
+  primary-button атрибуты `getLabel/getScreentip/getSupertip`; они удалены из
+  `resources/customUI14.xml`, а `tools/Test-RibbonClarity.ps1` получил
+  регрессионное правило. Исправленный disposable-кандидат SHA
+  `429DE62E4F923C01E42948F07EC5AC2915B9452CDF7E3CF491A4BE7302337F0F`
+  показал `СВО Макросы` в Excel. После backup
+  `CreateOrderBackups/operator-workflow-v2-20261218-225449/` (SHA
+  `6F653F79BAF6984580970A4069E66986BF6121041D8B66921A577597ABC5D9A3`)
+  исправление импортировано в закрытую `CreateOrder.xlsm`; текущий SHA
+  `776631AAD4C207EB000CF64EEFEBC5CA6389FA35B9036B945BC9B120FFA573BD`.
+  `Test-RibbonClarity`, COM deep verify и полный Verify
+  `Trash/release-gate-20261218-225618/report.md` завершились PASS/exit 0;
+  основная книга визуально показала `СВО Макросы`. Формы/DPI и полный
+  owner-visible business e2e остаются отдельным `NOT_RUN` checkpoint.
+
+- **2026-12-18 — финальный изолированный UI-осмотр текущего SHA:** точная копия
+  `Trash/manual-ui-20261218/CreateOrder.manual-ui.xlsm` была один раз открыта в
+  обычном Excel. При масштабе 100% визуально подтверждены шесть Ribbon-групп,
+  меню журнала, активация листа `Журнал привлечения`, splitButton шести маршрутов
+  и форма `Пакет документов по ДСО` с шестью флажками, двумя форматами дат,
+  папкой вывода, статусом и кнопками `Сформировать выбранное`, остановки,
+  повтора ошибок, открытия последней папки и закрытия. Генерация и перенос не
+  запускались; копия закрыта через `Не сохранять`. Основная книга осталась с
+  SHA `776631AAD4C207EB000CF64EEFEBC5CA6389FA35B9036B945BC9B120FFA573BD`,
+  после закрытия процессов Excel/Word не осталось. Визуальный layout gate —
+  `PASS`; owner-visible e2e, целевой DPI и `OWNER_ACCEPTANCE` — `PARTIAL/OPEN`.
+
+- **2026-12-18 — callback-гипотеза отвергнута, подготовлен минимальный probe:**
+  disposable-копия со статической подписью корневой вкладки также открылась
+  без `СВО Макросы`; source возвращён к callback-варианту. Подготовлена копия
+  с одной статической вкладкой/группой/кнопкой, SHA
+  `2EB321CE7671EA573398830FE251992A325B9B054B4AE0E1F0C159F33950D4FB`.
+  Её визуальная проверка не выполнена: Computer Use снова остановлен
+  физическим Escape.
+
+- **2026-12-18 — текущая видимая проверка выявила фактический Ribbon FAIL:**
+  после повторного полного Verify (`Trash/release-gate-20261218-214041/report.md`,
+  exit 0) открыт именно текущий `CreateOrder.xlsm` с SHA
+  `6F653F79BAF6984580970A4069E66986BF6121041D8B66921A577597ABC5D9A3`.
+  Screenshot и AX-дерево Excel показали лист `ДСО` и только стандартные вкладки
+  `Главная` ... `Inquire`; `СВО Макросы` отсутствует. ZIP-пакет при этом содержит
+  `customUI/customUI14.xml`, `application/xml` и relationship `office/2007`.
+  Следовательно, причина находится дальше простого наличия ZIP-части и требует
+  исправления/проверки структуры или загрузки Ribbon. Сессия оставлена с
+  диалогом сохранения после физического Escape; временное состояние не
+  сохранялось. Статус: `RIBBON_VISUAL_VERIFIED=FAIL`, `UI_VISUAL_VERIFIED=FAIL`.
+
+- **2026-12-18 — нормализован content type RibbonX и выполнен повторный импорт:**
+  сравнением с локальными рабочими `.xlsm` подтверждено, что для
+  `customUI/customUI14.xml` нужен `application/xml`, а не vendor content type.
+  `Install-OperatorWorkflowV2Safe.ps1` теперь исправляет существующий неверный
+  override и проверяет `application/xml`; `Test-RibbonClarity.ps1` проверяет ту
+  же инварианту. Импорт в закрытую основную книгу завершён с backup
+  `CreateOrderBackups/operator-workflow-v2-20261218-211324/`, SHA книги
+  `6F653F79BAF6984580970A4069E66986BF6121041D8B66921A577597ABC5D9A3`.
+  Автоматический Ribbon gate PASS; финальная видимая проверка остаётся
+  `NOT_RUN`, потому что Computer Use был остановлен физической клавишей Escape.
+
+- **2026-12-18 — предыдущая попытка исправления невидимой вкладки Ribbon
+  признана недостаточной:** после открытия предыдущего SHA в видимом Excel
+  отображались только стандартные вкладки. ZIP-инспекция показала, что
+  добавленный vendor content type не соответствует фактическим рабочим
+  RibbonX-книгам на машине. Эта запись относится к промежуточному импорту
+  `CreateOrderBackups/operator-workflow-v2-20261218-034556/` и SHA
+  `93603C7787816517CE749A040077B8B7EEB1DD27B870FDED8FF5F651EBA95057`;
+  актуальное исправление и новый импорт зафиксированы записью выше.
+
+- **2026-12-18 — audit remediation и финальный Verify operator workflow v2:**
+  добавлены команды выбора состава из `Штат`, загрузки предыдущего месяца,
+  удаления выбранных строк журнала и отмены preview; открытие журнала больше не
+  перезаписывает несохранённые видимые правки. `frmAttractionJournalStaffPicker`
+  создан через Excel Designer. Word-import получил preview до записи и ветку
+  отмены без изменения `ДСО`.
+  W14 сначала воспроизведён на backup `operator-workflow-v2-20261218-020007`
+  (`LEGACY_W14_REPRO|BA=02.02.2026|BB=02.02.2026`), затем исправлен и покрыт
+  `tools/Test-WordImportBoundsSafe.ps1`: `WORD_IMPORT_BOUNDS_OK`, формулы и
+  данные `BA:BH` сохранены, область `E:AZ` не переполнена. Пакет дополнен
+  route-specific именами, default/last folder и progress; реальный focused
+  тест подтвердил 21 DOCX (`1+1+6+6+6+1`).
+  Последний backup закрытой книги:
+  `CreateOrderBackups/operator-workflow-v2-20261218-030847/`, SHA backup
+  `21227BACAE6C452F449CD2272C0100D22983A800041B096713FA9F6654CFA135`,
+  текущая книга `CBBDCAAB6152D6B392400FF8AD9A5E80C982A12F11955626A02804DE6773AB2B`.
+  Полный Verify `Trash/release-gate-20261218-031116/report.md` завершён
+  `exit=0`; все автоматические gates `PASS`, `manual-owner-gate=WARN` только
+  из-за `-SkipManual`. В отчёте сохранён отдельный `word-import-bounds` gate.
+
+- **2026-12-18 — operator workflow v2:** реализованы и импортированы шесть
+  Ribbon-групп, две Designer UserForms, адаптер предпросмотра журнала и
+  пакет документов ДСО. Safe importer проверил staging и рабочую книгу;
+  backup сохранён в `CreateOrderBackups/operator-workflow-v2-20261218-005836/`.
+  Зафиксированы `RIBBON_CLARITY_OK`, `OPERATOR_WORKFLOW_V2_TEST_OK`,
+  `DSO_DOCUMENT_PACKAGE_OK|created=6|failed=0`, `JOURNAL_SAFETY_OK`,
+  `COM_DEEP_VERIFY_ALL_OK` и `MAIN_DSO_DATE_FORMAT_TEST_OK`. Скрытая COM-проверка
+  не заменяет видимую owner-приёмку ленты, форм и DPI; Unified Center не входит
+  в этот этап. Полный Verify-gate `Trash/release-gate-20261218-010501` завершён
+  с `exit=0`; `manual-owner-gate=WARN` оставлен как явная граница видимой
+  приёмки. Исправлена реальная compile-регрессия: форматирующие вызовы
+  пакета переведены с `t(...)` на `tf(...)`, а risk Word instance закрывается
+  в package mode.
+
+- **2026-12-17 — ручная приёмка pipeline журнала → ДСО → Word:** в видимом
+  Excel выполнен операторский сценарий с шестью тестовыми строками. Preview и
+  commit перенесли шесть сотрудников в `ДСО` (`добавлено=6`), повторный commit
+  дал `без изменений=6` без дублей. Основной приказ с вариантом «Да — месяцы
+  словами» открыт в Word и визуально проверен на двух страницах; словесные
+  даты, расчёты, основания и однодневные периоды присутствуют. Команды
+  `Справка ДСО` и `Рапорт → Рапорт на ДСО` создали по шесть DOCX и показали
+  штатные сообщения об успехе. Книга закрыта без сохранения, SHA остался
+  `8686CBB599D075015A211BD85C68A8090DC99A4045D4789628F35371C82B1670`.
+  `HISTORICAL_MANUAL_OWNER_GATE=PASS` только для этой предыдущей сессии;
+  текущий owner-gate после последнего импорта остаётся `BLOCKED_OWNER_GATE`.
+  Ветки `Нет`/`Отмена`, приказ за риск и список привлечения оставлены `NOT_RUN`
+  в рамках той ручной сессии.
+
+- **2026-12-13 — предпросмотр журнала больше не пересчитывает книгу до подтверждения:**
+  причиной регрессии был вызов `RestoreDeferredJournalCalculation True` внутри
+  построения preview: он выполнял `Application.Calculate` ещё до команды
+  «Подтвердить перенос». Дополнительно `WriteJournalPreviewRow` записывал
+  объяснение действия в статус корректной строки, из-за чего вместо `Ок (N)`
+  появлялся повторяющийся текст «Замена выбранные дни месяца». Теперь preview
+  остаётся в отложенном режиме, штатный статус корректной строки сохраняется,
+  а полный расчёт выполняется только после успешного commit. Для новой строки
+  без дней выводится инструкция поставить отметку или выбрать «Пропустить».
+  На disposable-копии прошли `ATTRACTION_JOURNAL_TEST_OK`,
+  `BLOCKED_NEW_NO_DAYS`, `JOURNAL_SAFETY_OK` и полный операторский pipeline
+  с экспортами `MainOrder`, `ReportDso`, `ReportRisk`, `Certificate`.
+  Исправление импортировано в закрытую книгу с backup
+  `CreateOrderBackups/attraction-journal-installed-20261213-042315`.
+  Полный Verify `Trash/release-gate-20261213-042350/report.md` — `exit=0`;
+  ручной owner-gate остаётся `WARN`, потому что Computer Use не запускался.
+
+- **2026-12-13 — закрыта регрессия подтверждения заблокированного preview и повторно подтверждён silent gate:**
+  регрессионный тест сначала воспроизвёл `INVALID|Сначала предпросмотр` после
+  реально выполненного, но заблокированного preview. В
+  `mdlAttractionJournal` добавлено отдельное состояние последней блокировки,
+  которое сбрасывается при изменении данных, периода, отмене, ошибке и после
+  успешного переноса. Подтверждение теперь не пишет в `ДСО`, возвращает
+  «Перенос заблокирован. Есть изменения. Нажмите «Проверить перенос»» и очищает
+  протокольный префикс в пользовательском окне. Повторный preview после
+  заполнения основания и последующий commit прошли.
+  Исправление импортировано в закрытую книгу с backup
+  `CreateOrderBackups/attraction-journal-installed-20261213-030208`.
+  `source-book-sync`, `journal-transfer-safety`, `journal-operator-pipeline`,
+  silent `ДСО` recheck и полный Verify
+  `Trash/release-gate-20261213-030250/report.md` — `PASS`, exit `0`.
+  Текущий SHA книги:
+  `753CC6028DA3903E95608A0EF43C22BDDDC1FC89FFB30BF809DA0B98A0FA14A1`.
+  Ручной owner-gate остаётся `WARN` по прямому запрету Computer Use.
+
+- **2026-12-11 — удалён лишний второй проход проверки периода:**
+  `mdlMainExport` раньше вызывал `GetMainOrderPeriodValidationMessage` до
+  legacy-gate и повторно после получения `wsMain`. Второй идентичный вызов
+  удалён; silent validation теперь выполняется один раз на одно нажатие
+  «Основной приказ». Disposable-кандидат прошёл compile и
+  `journal-operator-pipeline`; основная книга импортирована с backup
+  `CreateOrderBackups/main-order-pipeline-hardening-installed-20261211-213750`.
+  Полный Verify `Trash/release-gate-20261211-213812/report.md` — `exit=0`;
+  ручной owner-gate остаётся `WARN`.
+
+- **2026-12-11 — завершён автоматический контур тихой перепроверки ДСО:**
+  добавлены silent validation перед «Основным приказом», сохранение формул и
+  настроек Excel, структурная блокировка ошибочных периодов, rollback snapshot
+  журнала, stale-preview signature и проверки личности по ФИО/званию. В release
+  gate добавлены `Test-JournalTransferSafety.ps1`,
+  `Test-JournalOperatorPipeline.ps1` и
+  `Test-OfficeExportFailureSafety.ps1`; для Windows PowerShell тесты сохранены
+  с UTF-8 BOM. Полный Verify текущей `CreateOrder.xlsm` завершён с `exit=0`;
+  отчёт `Trash/release-gate-20261211-211705/report.md`. Ручной owner-gate и
+  сборка релиза остаются открытыми по согласованному плану.
+
+- **2026-12-11 — расширена внутренняя проверка защиты Word-выходов:** на
+  disposable-копии финальной книги `Test-MainDsoDateFormatSafe.ps1` подтвердил
+  `MAIN_EXPORT_READONLY_OUTPUT_BLOCK_OK`,
+  `MISSING_RAPORT_TEMPLATE_BLOCK_OK` и
+  `MISSING_SPRAVKA_TEMPLATE_BLOCK_OK`; итоговый маркер
+  `MAIN_DSO_DATE_FORMAT_TEST_OK`, `OFFICE_CLEAN_OK`, SHA рабочей книги
+  `ABD3D47B60CABBAC2066616F5ED29DCF5F400AED905B3BFA56A6F869BC91AD6A`.
+  Сценарий реально занятого Word-файла и rollback после частичной записи
+  остаются отдельными непроведёнными проверками; видимый UI-gate не запускался.
+
+- **2026-12-11 — уточнён остаточный риск красной заливки:** исходный
+  `mdlMainExport` сначала вызывает `mdlHelper.hasCriticalErrors`, а затем новую
+  структурную проверку дат. Поэтому тест `STALE_FILL` закономерно показывает
+  блокировку даже при правильном периоде до запуска «Проверить лист». Это не
+  ошибка компиляции, но незакрытое поведение относительно требования не
+  зависеть от старой ложной заливки; изменение контракта отложено до решения.
+
+- **2026-12-10 — закрыты риски операторского pipeline приказа:** создана
+  `.spec/tasks/main-order-pipeline-hardening-2026-12-10.md`; добавлена
+  структурная проверка периодов в `mdlMainExport` до Word, локализованы три
+  вида ошибок, исправлена подпись кнопки кадровых действий, а тесты дополнены
+  end-to-end сценарием журнала → ДСО → документы, отменой, повторным выбором,
+  календарными краями и защитой от перезаписи DOCX. Первый полный gate выявил
+  неосвобождённые COM-ссылки в тесте V2 E2E; исправлена только уборка теста
+  (`Release-ComObject` и ожидание закрытия Office), после чего кандидат и
+  итоговая рабочая книга прошли полный Verify с `exit=0`. Backup импорта:
+  `CreateOrderBackups/main-order-pipeline-hardening-installed-20261210-234138`;
+  SHA итоговой книги `ABD3D47B60CABBAC2066616F5ED29DCF5F400AED905B3BFA56A6F869BC91AD6A`.
+
+- **2026-12-10 — реализован выбор словесных/цифровых дат для основного приказа:**
+  создана спецификация `.spec/tasks/main-dso-order-date-format-2026-12-10.md`;
+  в `mdlMainExport.bas` добавлены диалог «Да/Нет/Отмена» и безопасное
+  форматирование русских месяцев, а в `ModuleLocalization.bas` — локализация
+  пяти строк. `Test-MainDsoDateFormatSafe.ps1` подтвердил отмену без перезаписи,
+  обе ветки дат и неизменность цифровых дат рапорта/справки. Рабочая книга
+  импортирована с backup `CreateOrderBackups/main-dso-date-format-installed-20261210-213843`;
+  итоговый SHA `5460B2DFCB0575BD6EA0FE87A5C6929FE202E9370E4C7E8D3D841E5C24AC182A`.
+  `COM_DEEP_VERIFY_ALL_OK` и `ATTRACTION_JOURNAL_TEST_OK` повторены на финальной
+  книге; визуальный Excel/UI gate остаётся `NOT_RUN`.
+
+- **2026-12-10 — установлена причина блокировки старого экспорта:** на копии
+  релиза 05.11.2026 подтверждено, что `mdlHelper.hasCriticalErrors` обращается
+  к `Sheets("???")` и возвращает `True` при отсутствии листа. Нулевое число
+  красных ячеек это не меняет. Дополнительно зафиксировано отсутствие журнала,
+  модулей прямого экспорта и части Ribbon callbacks. Старый файл не изменён.
+
+- **2026-12-10 — проверен сквозной сценарий журнала и экспорта:** вызваны
+  обработчики ленты через COM, проверены основной приказ, оба рапорта и
+  справка. Воспроизведена блокировка экспорта по заливке скрытой ячейки
+  при корректных датах. Подробности в `docs/PROJECT_STATUS.md`.
+
+- **2026-12-10 — patch preview/commit журнала проверен и импортирован:**
+  создана `.spec/tasks/journal-preview-interruption-2026-12-10.md`, применены
+  `tools/Apply-JournalPreviewGuardPatch.ps1` и
+  `tools/Apply-JournalIdentityFallbackPatch.ps1` к CP1251-исходнику
+  `mdlAttractionJournal.bas`. Убрано повторное применение `SetPrintSettings`
+  из preview/commit/persist/load path; пустое звание при наличии личного номера
+  берётся из `Штат`. На disposable-копии без основания preview вернул
+  `Нужно основание для новой строки`, после заполнения основания точный
+  перенос четырёх строк дал `preview=OK|4`, `добавлено=4`, номера появились в
+  `ДСО` в строках 209–212, COM-тест компиляции прошёл без диалога. Рабочая
+  после чего модуль импортирован в закрытую основную книгу. Создан backup
+  `CreateOrderBackups/journal-preview-guard-installed-20261210-033846`, SHA
+  после импорта `5E0760081A2036A73E195A29FDD139A1E9A86A92A2B3759C37961CF26DD3D8DB`;
+  read-only сверка embedded-кода и VBE-компиляция прошли. Видимая ручная
+  проверка не выполнялась по просьбе владельца.
+
+- **2026-12-10 — guard открытия книги и безопасный импорт:** создана
+  `.spec/tasks/workbook-open-infrastructure-guard-2026-12-10.md`; в CP1251
+  `mdlEnrollmentWorkflow.bas` добавлена read-only проверка полной структуры,
+  предотвращающая повторную запись 151 заголовка и ширины столбцов во время
+  `Workbook_Open`. Изменение импортировано в закрытую рабочую книгу с backup
+  `CreateOrderBackups/enrollment-open-guard-installed-20261210-030334`.
+  `ENROLLMENT_OPEN_GUARD_OK`, `ENROLLMENT_RECOVERY_OK`,
+  `EMBEDDED_SOURCE_SYNC_OK`, `RIBBON_CLARITY_OK` и
+  `ATTRACTION_JOURNAL_TEST_OK` прошли на disposable-копиях. Полный legacy
+  Word-smoke этого запуска оставлен `NOT_RUN`, чтобы не закрывать открытый
+  пользовательский Word; visible owner retest также `NOT_RUN` по запросу.
+
+- **2026-12-09 — подсчёт итогов журнала переведён на VBA:** создана
+  `.spec/tasks/journal-macro-totals-2026-12-09.md`; в
+  `CreateOrder.xlsm.modules/mdlAttractionJournal.bas` удалены присваивания
+  формул из `AK`, добавлены макросный подсчёт, обновление при `Worksheet_Change`
+  и одноразовая миграция существующих значений. Установщик вызывает миграцию
+  только во время безопасного импорта, не на активации листа. На staging и в
+  рабочей книге пройдены `Test-AttractionJournalSafe.ps1` с
+  `macro-totals=PASS`, VBE-компиляция, четыре legacy export smoke,
+  `COM_DEEP_VERIFY_ALL_OK` и `RIBBON_CLARITY_OK`; импорт основной книги выполнен
+  с backup `CreateOrderBackups/attraction-journal-installed-20261209-001142` и
+  SHA `94CF524A84226B10181E184EFA01DD1CEC6F877B462EE8D62D7C6FE18B749517`.
+  Обновлено `docs/UserGuide.md` с командой preview/commit и пояснением, что
+  колонка итогов журнала хранит значение, а не формулу.
+
+- **2026-12-09 — отложенная проверка журнала и исправление подписи Ribbon:**
+  создана `.spec/tasks/journal-deferred-calculation-and-ribbon-label-2026-12-09.md`.
+  `Worksheet_Change` больше не вызывает нормализацию, подсчёт и сохранение при
+  каждой правке; он только инвалидирует preview, помечает журнал как требующий
+  проверки и переводит Excel в manual calculation. Команда `Проверить перенос`
+  выполняет все тяжёлые действия и один явный `Application.Calculate`, затем
+  восстанавливает исходный режим. Коммит требует актуальный preview, а
+  `Workbook_BeforeClose` возвращает сохранённый режим без проверки журнала.
+  Исправлены обе дублирующие локализации подписи. На staging и в рабочей книге
+  пройдены `ATTRACTION_JOURNAL_TEST_OK` с `deferred-calc=PASS`, полная VBE-
+  компиляция, четыре legacy export smoke, `COM_DEEP_VERIFY_ALL_OK` и
+  `RIBBON_CLARITY_OK`; backup перед импортом
+  `CreateOrderBackups/attraction-journal-installed-20261209-010546`, итоговый
+  SHA `48EA7142EA4BBF248F0F123AA6A21C62A1EAC54A1BAD52A15C042BB12F227FC8`.
+  Визуальная проверка владельцем и rollback injection не выполнялись.
+
+- **2026-12-08 — исправлена регрессия `Worksheet_Activate` журнала:** установлен
+  причинный дефект повторного `ConfigureJournalWorksheet` на каждом переходе
+  во вкладку. На disposable-копии старый embedded-код воспроизвёл сброс
+  `Excel copy-mode`; после адресного изменения `mdlAttractionJournal.bas` и
+  расширения `tools/Test-AttractionJournalSafe.ps1` рабочая проверка прошла с
+  `activation-copy=PASS`. Полная VBE-компиляция, четыре legacy export smoke,
+  `COM_DEEP_VERIFY_ALL_OK` и `RIBBON_CLARITY_OK` прошли. Импорт выполнен поверх
+  актуальной книги после backup
+  `CreateOrderBackups/attraction-journal-installed-20261208-230129`; финальный
+  SHA `430A09E48C9ECC421D0014D856B78D9ED3073C108A2F7A7294AE3B55BBD3B0F2`.
+  Визуальная проверка владельцем и rollback injection не выполнялись.
+
+- **2026-12-08 — компактная пользовательская лента, вариант 1:** обновлены
+  `.spec/tasks/operator-surface-2026-12-08.md` и
+  `.spec/tasks/operator-surface-variant1-plan-2026-12-08.md`; Ribbon XML
+  перестроен на пять согласованных групп с явными DSO/Risk-рапортами,
+  `Подготовка списка`, `Импорт и отчёты`, `Сервис`, `Кадровые операции` и
+  `Пакеты выплат`. Добавлены локализованные callbacks и безопасный показ
+  `Справочник_Типы_Выплат` через document events, сохранив скрытие при
+  деактивации/Save/Close. В staging-копии и рабочей книге прошли
+  `Test-RibbonClarity`, журнал, полная VBE-компиляция и четыре legacy export
+  smoke-проверки; финальный рабочий SHA —
+  `58603574E0C83BE427EB52192B789762AA807D71BCD26FBD5C492E66EEC54D0D`, backup
+  перед импортом — `CreateOrderBackups/attraction-journal-installed-20261208-221613`.
+  Автоматические статусы `SOURCE_VERIFIED`, `TEST_VERIFIED` и
+  `MIGRATION_VERIFIED` — `PASS`; визуальный Excel gate и rollback injection не
+  выполнялись, независимый архитектурный verdict ожидается. Обновлены
+  `docs/PROJECT_STATUS.md` и `docs/UserGuide.md`.
+
+- **2026-12-08 — операторская поверхность журнала:** подготовлена спецификация
+  `.spec/tasks/operator-surface-2026-12-08.md`. Удалены sheet-shapes журнала из
+  исходного VBA; вместо отдельных Ribbon-кнопок открытия и переноса добавлено
+  компактное меню `Операции журнала` с четырьмя действиями. Без удаления данных
+  подготовлено скрытие технических вкладок, включая `PaymentCaps`, и сохранение
+  только шести рабочих вкладок. Импорт с backup выполнен; `RIBBON_CLARITY_OK`
+  и `ATTRACTION_JOURNAL_TEST_OK` прошли, полный Verify завершён с `exit=0`.
+  Ручная визуальная проверка владельцем и rollback injection остаются
+  `NOT_RUN`.
+
+- **2026-12-06 — электронный журнал и устранение конфликта встроенного имени:** создана спецификация `.spec/tasks/attraction-journal-2026-12-06.md`; добавлены стандартные модули `mdlAttractionJournal`/`mdlAttractionJournalRibbon`, document-модуль `workbook-modules/Лист30 (Журнал привлечения).bas`, локализационные ключи `openAttractionJournal`/`transferAttractionJournal`, видимый лист `Журнал привлечения` и скрытый store `ЖурналДанные`. Реализованы точный личный номер, месячная персистентность, маркеры `+`/`1`/`О`/`К`/`Б`/`Н`, адресная валидация, полный preview, двухфазный перенос в `ДСО`, сохранение интервалов за границами месяца, явная очистка, лимит 24 пар и rollback без Save. После первого импорта подтверждён источник окна: на листе журнала существовали одновременно `Print_Area` и `_xlnm.Print_Area`; дубликат удалён адресно, а `SetPrintSettings` защищён от повторного создания. Финальный импорт выполнен в закрытую книгу с backup `CreateOrderBackups/attraction-journal-installed-20261206-185125/CreateOrder.before-attraction-journal-install.xlsm`; итоговый SHA-256 `36D136605D0C12A9BAF454F1F76BE38F81D05B1B950D315A232C6575870A045F`. Полный Verify `Trash/release-gate-20261206-185209/report.md` завершён `exit=0`; `source-book-sync`, `openxml-probe`, `attraction-journal`, `ribbon-clarity`, `attraction-periods-word` и `full-acceptance` — `PASS`, `manual-owner-gate=WARN` из-за `-SkipManual`. Адресный rollback injection и ручная UI-приёмка остаются `NOT_RUN`. Обновлены `docs/PROJECT_STATUS.md`, `docs/UserGuide.md`, `.spec/PROJECT_CONTEXT.md`, `.spec/tasks/attraction-journal-2026-12-06.md`, `resources/customUI14.xml`, `ModuleLocalization.bas` и проверочные/установочные скрипты.
 
 - **2026-11-28 — центрирование пользовательских форм по активному монитору и компактная компоновка мастеров:** в `mdlHelper.bas` реализовано DPI-aware центрирование `CenterUserFormOnMonitor` / `ResizeAndCenterUserForm` по `rcWork` активного монитора и подключено ко всем 12 UserForm (`Initialize` + одноразово первый `Activate`). Скриптом `tools/Compact-AndCenterUiFormsSafe.ps1` (backup `CreateOrderBackups/ui-center-compact-20261128-153336/CreateOrder.before.xlsm`, SHA-256 `CreateOrder.xlsm` — `B037A71CF2A0D117B73779EF8CEA2CE86C4F3DC1F05931841577431A9838190E`) убраны лишние пустые зоны и уменьшены габариты `frmEnrollmentWizardV2` (`Inside=813.75x597.75 pt`, 5 кнопок в одну строку) и `frmPersonnelActionWizardV2` (`Inside=758.25x588 pt`, меню `fraActionMenu` `492x326`). Пройдены `Test-UiCenteringAndCompactLayoutSafe.ps1`, `Test-EnrollmentWizardV2Designer.ps1`, `Test-EnrollmentWizardV2Logic.ps1`, `Test-ComCompileAndLegacyExportsSafe.ps1`, `Test-StageBUiSafe.ps1` и полный Verify `Trash/release-gate-20261128-153813/report.md` (`exit=0`, 25/25 `PASS`). Обновлены `docs/UserGuide.md`, `docs/PROJECT_STATUS.md`, `.spec/PROJECT_CONTEXT.md` и `.spec/tasks/ui-centering-and-compact-layout-2026-11-28.md`.
 
@@ -504,3 +1311,5 @@
 - **2026-07-15:** В `CreateOrder.xlsm` безопасно импортированы `ModuleLocalization`, мастер зачисления, модули зачисления/экспорта и правила надбавок после резервной копии `CreateOrderBackups\enrollment-clarity-20260715-212009`. Справочник нормализован до общевойсковых званий от рядового до полковника; выпадающий список исключает дубли. В книге подтверждены БИК, ФИЗО 80/90/100 и скрытие технических листов. После импорта повторно пройден `Test-PersonnelEvents.ps1`. Основной тест зачисления ранее дошёл до завершающих Word-сценариев, но внешняя команда была завершена по лимиту 120 секунд; повтор с лимитом 300 секунд завис в Office и был остановлен. Граф кода обновлён.
 
 - **2026-07-15:** Реализована ревизия пользовательских форм перемещения и исключения: добавлены автоподсказки поиска по ФИО/личному/табельному/внутреннему номеру, компактные блоки полей, явные действия поиска/сохранения/Word и защита от закрытия несохранённой карточки. Для устранения задержек `EnsurePersonnelEventInfrastructure` кэшируется в рамках сеанса. В ходе проверки устранена критическая ошибка импорта: LF-окончания `.frm` заставляли Excel импортировать форму как компонент Type 1, отчего VBE показывал `VERSION`/`Begin` в обычном модуле и выдавал `Invalid outside procedure`; после нормализации CRLF импорт даёт Type 3. Резервная копия перед обновлением: `CreateOrderBackups\personnel-action-autosearch-installed-20260715-221426\CreateOrder.before-personnel-action-autosearch.xlsm`; изолированные тесты мастера и ленты пройдены. Визуальная проверка намеренно не запускалась — пользователь попросил не использовать Computer Use во время работы в Excel.
+
+- **2026-12-22:** Проведён независимый read-only аудит и затем устранены подтверждённые дефекты `DEF-01..DEF-04` и архитектурные пробелы (`mdlRiskExport` `E:AZ` и буфер `lastRow * 24`, восстановление `Application.Calculation` при отмене/сохранении и `OpenAttractionJournal` при `mLoadedYear=0`, запрет усечённого сохранения при остановке пакета и честный проброс ошибок в package-режиме для `MAIN`/`RISK`/`DSO_REPORTS`/`RISK_REPORTS`/`CERTIFICATE`, `UserForm_QueryClose` и `CenterUserFormOnMonitor` для 4 новых форм, `hasCriticalErrors` для чётных столбцов, overflow-защита `ParseDateSafe`, `LoadOperatorWorkflowV2LocalizationSafe` на 170 ключей в `ModuleLocalization.bas`, CP1251 для `mdlPaymentTypes.bas`/`mdlReferenceData.bas`, допуск `Default xml` в `Test-RibbonClarity.ps1`/`Install-OperatorWorkflowV2Safe.ps1`, проверка `workbook-modules/` в `source-book-sync`). Импорт выполнен в закрытую `CreateOrder.xlsm` с backup `CreateOrderBackups/operator-workflow-v2-20261222-014032/CreateOrder.before-operator-workflow-v2.xlsm` (`DF559DC4...` → `7EA1C2787491C2AD01FE93AE55EFAE2FBE67BA37BE8C96B761893B242C1E2D56`). Подтверждены адресные пробы (`RIBBON_CLARITY_OK`, `LOC_CHECK|total=143|missing=0`, `CHECK_INIT_CALC=-4105`, `CHECK_CANCEL_CALC`, `CHECK_PARSE_DATE`, `CHECK_EVEN_RED`, `CHECK_RISK_BA`, `CHECK_RISK_22`, `PARTIAL_FAILURE_CHECKS_OK`) и полный Verify `Trash/release-gate-20261222-015540/report.md` (`exit=0`, `manual-owner-gate=WARN` из-за `-SkipManual`). `OWNER_ACCEPTANCE` и visible target-DPI остаются `NOT_RUN`.

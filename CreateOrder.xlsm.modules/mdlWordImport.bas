@@ -12,6 +12,9 @@ Attribute VB_Name = "mdlWordImport"
 Option Explicit
 
 Private Const wdFormatFilteredHTML As Long = 10
+Private Const DSO_FIRST_PERIOD_COLUMN As Long = 5
+Private Const DSO_LAST_PERIOD_COLUMN As Long = 52
+Private Const DSO_LAST_PERIOD_START_COLUMN As Long = 51
 
 ' =============================================
 ' @author Кержаев Евгений, ФКУ "95 ФЭС" МО РФ
@@ -24,8 +27,20 @@ Public Sub ExecuteWordImport()
     Dim htmlFilePath As String
     Dim parsedData As Object ' Dictionary
     Dim finalReport As String
+    Dim previewText As String
     Dim baseReasonVal As Variant
     Dim baseReason As String
+    Dim previousScreenUpdating As Boolean
+    Dim previousDisplayAlerts As Boolean
+    Dim previousEnableEvents As Boolean
+    Dim previousStatusBar As Variant
+    Dim settingsCaptured As Boolean
+
+    previousScreenUpdating = Application.ScreenUpdating
+    previousDisplayAlerts = Application.DisplayAlerts
+    previousEnableEvents = Application.EnableEvents
+    previousStatusBar = Application.StatusBar
+    settingsCaptured = True
     
     If Not modActivation.CheckLicenseAndPrompt() Then GoTo CleanUp
     
@@ -67,11 +82,23 @@ Public Sub ExecuteWordImport()
         MsgBox "Не удалось найти корректные данные (личные номера) в таблице. Проверьте формат рапорта.", vbExclamation, "Результат импорта"
         GoTo CleanUp
     End If
+
+    previewText = BuildWordImportPreviewText(parsedData)
+    If MsgBox(t("operator.word_import.preview", "Preview before writing to DSO:") & vbCrLf & previewText & vbCrLf & vbCrLf & _
+                t("operator.word_import.confirm", "Write these data to the DSO sheet?"), vbQuestion + vbYesNo, _
+                t("operator.word_import.title", "Word import preview")) <> vbYes Then
+        MsgBox t("operator.word_import.cancelled", "Import was cancelled. The DSO sheet was not changed."), vbInformation, _
+               t("common.done", "Done")
+        GoTo CleanUp
+    End If
     
     Application.StatusBar = "Запись данных в лист ДСО..."
     
     ' 5. [T006, T007] Запись в лист ДСО и хронологическая сортировка периодов
     finalReport = ApplyDictToDSOSheet(parsedData, baseReason)
+    If Left$(finalReport, 5) = "FAIL|" Then
+        Err.Raise vbObjectError + 2, "mdlWordImport", Mid$(finalReport, 6)
+    End If
     
     ' --- АВТОМАТИЧЕСКАЯ ВАЛИДАЦИЯ СРАЗУ ПОСЛЕ ИМПОРТА ---
     Application.StatusBar = "Проверка импортированных данных на пересечения..."
@@ -91,11 +118,36 @@ Public Sub ExecuteWordImport()
 ErrorHandler:
     MsgBox "Критическая ошибка в процессе импорта: " & Err.description, vbCritical, "Ошибка импорта"
 CleanUp:
-    Application.ScreenUpdating = True
-    Application.DisplayAlerts = True
-    Application.EnableEvents = True
-    Application.StatusBar = False
+    On Error Resume Next
+    If settingsCaptured Then
+        Application.ScreenUpdating = previousScreenUpdating
+        Application.DisplayAlerts = previousDisplayAlerts
+        Application.EnableEvents = previousEnableEvents
+        Application.StatusBar = previousStatusBar
+    Else
+        Application.ScreenUpdating = True
+        Application.DisplayAlerts = True
+        Application.EnableEvents = True
+        Application.StatusBar = False
+    End If
+    On Error GoTo 0
 End Sub
+
+Private Function BuildWordImportPreviewText(ByVal parsedData As Object) As String
+    Dim personKey As Variant
+    Dim personData As Object
+    Dim periods As Collection
+    Dim periodCount As Long
+
+    If parsedData Is Nothing Then Exit Function
+    For Each personKey In parsedData.Keys
+        Set personData = parsedData(personKey)
+        Set periods = personData("Periods")
+        If Not periods Is Nothing Then periodCount = periodCount + periods.Count
+    Next personKey
+    BuildWordImportPreviewText = tf("operator.word_import.preview_summary", "Employees: {employees}; periods: {periods}", _
+        "{employees}", CStr(parsedData.Count), "{periods}", CStr(periodCount))
+End Function
 
 ' =============================================
 ' @description Диалоговое окно выбора файла Word
@@ -287,6 +339,7 @@ Private Function ApplyDictToDSOSheet(dict As Object, ByVal baseReason As String)
     Dim lnKey As Variant
     Dim i As Long, lastRowDSO As Long, rowNum As Long
     Dim newEmpCount As Long, updEmpCount As Long, addedPeriodsCount As Long
+    Dim capacitySkippedCount As Long
     Dim pCol As Long
     Dim personData As Object
     Dim personPeriods As Collection
@@ -294,14 +347,28 @@ Private Function ApplyDictToDSOSheet(dict As Object, ByVal baseReason As String)
     Dim staffData As Object
     Dim currentReason As String
     Dim wordFIO As String
+    Dim previousEvents As Boolean
+    Dim snapshotLastRow As Long, currentLastRow As Long
+    Dim snapshotRange As Range
+    Dim snapshotValues As Variant
+    Dim snapshotReady As Boolean
+    Dim failureDescription As String
+
+    On Error GoTo Failed
+    previousEvents = Application.EnableEvents
     
     Set wsDSO = ThisWorkbook.Sheets("ДСО")
     lastRowDSO = wsDSO.Cells(wsDSO.Rows.count, 3).End(xlUp).Row
     If lastRowDSO < 2 Then lastRowDSO = 1
+    snapshotLastRow = lastRowDSO
+    Set snapshotRange = wsDSO.Range(wsDSO.Cells(1, 1), wsDSO.Cells(snapshotLastRow, DSO_LAST_PERIOD_COLUMN))
+    snapshotValues = snapshotRange.Formula
+    snapshotReady = True
     
     newEmpCount = 0
     updEmpCount = 0
     addedPeriodsCount = 0
+    capacitySkippedCount = 0
     
     ' Отключаем события, чтобы Worksheet_Change (раскраска) не тормозила вставку
     Application.EnableEvents = False
@@ -372,8 +439,9 @@ Private Function ApplyDictToDSOSheet(dict As Object, ByVal baseReason As String)
         End If
         
         ' Находим первую пустую пару колонок для записи (начиная с 5-й)
-        pCol = 5
-        Do While Trim(CStr(wsDSO.Cells(rowNum, pCol).value)) <> "" Or Trim(CStr(wsDSO.Cells(rowNum, pCol + 1).value)) <> ""
+        pCol = DSO_FIRST_PERIOD_COLUMN
+        Do While pCol <= DSO_LAST_PERIOD_START_COLUMN And _
+                 (Trim(CStr(wsDSO.Cells(rowNum, pCol).value)) <> "" Or Trim(CStr(wsDSO.Cells(rowNum, pCol + 1).value)) <> "")
             pCol = pCol + 2
         Loop
         
@@ -390,6 +458,7 @@ Private Function ApplyDictToDSOSheet(dict As Object, ByVal baseReason As String)
             ' Если сотрудник уже существовал на листе, проверяем его текущие периоды
             If rowNum <= lastRowDSO And rowNum > 1 Then
                 maxCol = wsDSO.Cells(rowNum, wsDSO.Columns.count).End(xlToLeft).Column
+                If maxCol > DSO_LAST_PERIOD_COLUMN Then maxCol = DSO_LAST_PERIOD_COLUMN
                 If maxCol >= 5 Then
                     For c = 5 To maxCol Step 2
                         existStart = mdlHelper.ParseDateSafe(wsDSO.Cells(rowNum, c).value)
@@ -409,14 +478,19 @@ Private Function ApplyDictToDSOSheet(dict As Object, ByVal baseReason As String)
             ' Добавляем только если это не дубликат
             If Not isSheetDuplicate Then
                 ' Находим первую пустую пару колонок для записи (начиная с 5-й)
-                pCol = 5
-                Do While Trim(CStr(wsDSO.Cells(rowNum, pCol).value)) <> "" Or Trim(CStr(wsDSO.Cells(rowNum, pCol + 1).value)) <> ""
+                pCol = DSO_FIRST_PERIOD_COLUMN
+                Do While pCol <= DSO_LAST_PERIOD_START_COLUMN And _
+                         (Trim(CStr(wsDSO.Cells(rowNum, pCol).value)) <> "" Or Trim(CStr(wsDSO.Cells(rowNum, pCol + 1).value)) <> "")
                     pCol = pCol + 2
                 Loop
-                
-                wsDSO.Cells(rowNum, pCol).value = period("StartText")
-                wsDSO.Cells(rowNum, pCol + 1).value = period("EndText")
-                addedPeriodsCount = addedPeriodsCount + 1
+
+                If pCol > DSO_LAST_PERIOD_START_COLUMN Then
+                    capacitySkippedCount = capacitySkippedCount + 1
+                Else
+                    wsDSO.Cells(rowNum, pCol).value = period("StartText")
+                    wsDSO.Cells(rowNum, pCol + 1).value = period("EndText")
+                    addedPeriodsCount = addedPeriodsCount + 1
+                End If
             End If
         Next pItem
         ' ----------------------------------------------------------------
@@ -434,6 +508,7 @@ Private Function ApplyDictToDSOSheet(dict As Object, ByVal baseReason As String)
     Dim finalRow As Long, finalCol As Long
     finalRow = wsDSO.Cells(wsDSO.Rows.count, 3).End(xlUp).Row
     finalCol = wsDSO.Cells(1, wsDSO.Columns.count).End(xlToLeft).Column
+    If finalCol > DSO_LAST_PERIOD_COLUMN Then finalCol = DSO_LAST_PERIOD_COLUMN
     
     If finalRow >= 2 And finalCol >= 4 Then
         Set formatRange = wsDSO.Range(wsDSO.Cells(2, 1), wsDSO.Cells(finalRow, finalCol))
@@ -457,11 +532,32 @@ Private Function ApplyDictToDSOSheet(dict As Object, ByVal baseReason As String)
     ' ========================================
 
     ' Включаем события обратно
-    Application.EnableEvents = True
+    Application.EnableEvents = previousEvents
     
     ApplyDictToDSOSheet = "Добавлено периодов: " & addedPeriodsCount & vbCrLf & _
                           "Обновлено сотрудников: " & updEmpCount & vbCrLf & _
-                          "Добавлено новых строк (сотрудников): " & newEmpCount
+                          "Добавлено новых строк (сотрудников): " & newEmpCount & vbCrLf & _
+                          tf("operator.word_import.capacity_skipped", "Periods skipped because DSO period area is full: {count}", _
+                             "{count}", CStr(capacitySkippedCount))
+    Exit Function
+
+Failed:
+    failureDescription = Err.Description
+    On Error Resume Next
+    If snapshotReady Then snapshotRange.Formula = snapshotValues
+    If Not wsDSO Is Nothing Then
+        currentLastRow = wsDSO.Cells(wsDSO.Rows.count, 3).End(xlUp).Row
+        If currentLastRow > snapshotLastRow Then
+            With wsDSO.Range(wsDSO.Cells(snapshotLastRow + 1, 1), _
+                             wsDSO.Cells(currentLastRow, DSO_LAST_PERIOD_COLUMN))
+                .ClearContents
+                .Interior.ColorIndex = xlNone
+            End With
+        End If
+    End If
+    Application.EnableEvents = previousEvents
+    On Error GoTo 0
+    ApplyDictToDSOSheet = "FAIL|" & failureDescription
 End Function
 
 ' =============================================
@@ -479,9 +575,12 @@ Private Sub SortDSOSheetAlphabetically(ws As Worksheet)
         On Error GoTo 0
         Exit Sub ' Меньше двух строк данных - сортировать нечего
     End If
+
+    If HasDsoDataAfterPeriodZone(ws, lastRow) Then Exit Sub
     
     lastCol = ws.Cells(1, ws.Columns.count).End(xlToLeft).Column
-    If lastCol < 4 Then lastCol = 60 ' Фоллбэк, если шапка обрезана
+    If lastCol < DSO_LAST_PERIOD_COLUMN Then lastCol = DSO_LAST_PERIOD_COLUMN ' Всегда включаем последнюю пару E:AZ
+    If lastCol > DSO_LAST_PERIOD_COLUMN Then lastCol = DSO_LAST_PERIOD_COLUMN
     
     Set sortRange = ws.Range(ws.Cells(2, 1), ws.Cells(lastRow, lastCol))
     
@@ -505,6 +604,22 @@ Private Sub SortDSOSheetAlphabetically(ws As Worksheet)
     On Error GoTo 0
 End Sub
 
+Private Function HasDsoDataAfterPeriodZone(ByVal ws As Worksheet, ByVal lastRow As Long) As Boolean
+    Dim usedLastCol As Long
+    Dim rowNum As Long
+
+    usedLastCol = ws.UsedRange.Column + ws.UsedRange.Columns.Count - 1
+    If usedLastCol <= DSO_LAST_PERIOD_COLUMN Then Exit Function
+
+    For rowNum = 2 To lastRow
+        If Application.WorksheetFunction.CountA(ws.Range(ws.Cells(rowNum, DSO_LAST_PERIOD_COLUMN + 1), _
+                                                         ws.Cells(rowNum, usedLastCol))) > 0 Then
+            HasDsoDataAfterPeriodZone = True
+            Exit Function
+        End If
+    Next rowNum
+End Function
+
 ' =============================================
 ' [T007] Хронологическая сортировка периодов в строке
 ' =============================================
@@ -514,6 +629,7 @@ Private Sub SortPeriodsInRow(ws As Worksheet, rowNum As Long)
     Dim periods() As Variant
     
     lastCol = ws.Cells(rowNum, ws.Columns.count).End(xlToLeft).Column
+    If lastCol > DSO_LAST_PERIOD_COLUMN Then lastCol = DSO_LAST_PERIOD_COLUMN
     If lastCol < 6 Then Exit Sub
     
     ReDim periods(1 To (lastCol - 4) / 2 + 1, 1 To 3)

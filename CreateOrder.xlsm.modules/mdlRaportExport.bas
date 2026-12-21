@@ -20,6 +20,10 @@ Sub ExportToWordRaportFromTemplateByLichniyNomer(Optional RaportType As String =
     Dim wsStaff As Worksheet
     Dim lastRowMain As Long
     Dim i As Long, j As Long
+    Dim stoppedAfterCurrent As Boolean
+    Dim errNum As Long
+    Dim errSrc As String
+    Dim errDesc As String
 
     Dim colLichniyNomer As Long, colZvanie As Long, colFIO As Long, colDolzhnost As Long, colVoinskayaChast As Long
     Dim currentFIO As String
@@ -51,9 +55,13 @@ Sub ExportToWordRaportFromTemplateByLichniyNomer(Optional RaportType As String =
     ' -----------------------------------------------------------------
 
     If mdlHelper.hasCriticalErrors() Then
-        MsgBox "Экспорт рапортов заблокирован из-за критических ошибок в данных!" & vbCrLf & _
-               "Исправьте все ошибки (красные ячейки) в листе ДСО.", vbCritical, "Экспорт невозможен"
-        Exit Sub
+        If mdlOperatorWorkflowV2.IsPackageMode() Then
+            Err.Raise vbObjectError + 1301, "ExportToWordRaportFromTemplateByLichniyNomer", "Экспорт рапортов заблокирован из-за критических ошибок в данных (красные ячейки в листе ДСО)."
+        Else
+            MsgBox "Экспорт рапортов заблокирован из-за критических ошибок в данных!" & vbCrLf & _
+                   "Исправьте все ошибки (красные ячейки) в листе ДСО.", vbCritical, "Экспорт невозможен"
+            Exit Sub
+        End If
     End If
     
     If Not modActivation.CheckLicenseAndPrompt() Then Exit Sub
@@ -64,13 +72,19 @@ Sub ExportToWordRaportFromTemplateByLichniyNomer(Optional RaportType As String =
     Application.StatusBar = "Создание рапортов..."
 
     If dir(templatePath) = "" Then
-        MsgBox "Файл шаблона не найден: " & templatePath, vbCritical
+        errNum = vbObjectError + 1302
+        errSrc = "ExportToWordRaportFromTemplateByLichniyNomer"
+        errDesc = "Файл шаблона не найден: " & templatePath
+        If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox errDesc, vbCritical
         GoTo CleanUp
     End If
 
     Set wdApp = CreateObject("Word.Application")
     If wdApp Is Nothing Then
-        MsgBox "Не удалось создать отдельный экземпляр Word.", vbCritical, "Ошибка Word"
+        errNum = vbObjectError + 1303
+        errSrc = "ExportToWordRaportFromTemplateByLichniyNomer"
+        errDesc = "Не удалось создать отдельный экземпляр Word."
+        If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox errDesc, vbCritical, "Ошибка Word"
         GoTo CleanUp
     End If
     wordWasNotRunning = True
@@ -81,7 +95,10 @@ Sub ExportToWordRaportFromTemplateByLichniyNomer(Optional RaportType As String =
     Set wsStaff = ThisWorkbook.Sheets("Штат")
 
     If Not mdlHelper.FindColumnNumbers(wsStaff, colLichniyNomer, colZvanie, colFIO, colDolzhnost, colVoinskayaChast) Then
-        MsgBox "Ошибка: Не удалось найти необходимые столбцы в листе 'Штат'.", vbCritical
+        errNum = vbObjectError + 1304
+        errSrc = "ExportToWordRaportFromTemplateByLichniyNomer"
+        errDesc = "Ошибка: Не удалось найти необходимые столбцы в листе 'Штат'."
+        If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox errDesc, vbCritical
         GoTo CleanUp
     End If
 
@@ -114,9 +131,17 @@ Sub ExportToWordRaportFromTemplateByLichniyNomer(Optional RaportType As String =
                 ' Check for errors (end < start)
                 For j = 1 To periodList.count
                     If periodList(j)(2) < periodList(j)(1) Then
-                        MsgBox "Обнаружена ошибка: дата окончания меньше даты начала. Исправьте периоды для " & fio & " (" & lichniyNomer & ")." & vbCrLf & _
-                        "Экспорт не будет выполнен!", vbCritical, "Ошибка данных"
+                        errNum = vbObjectError + 1305
+                        errSrc = "ExportToWordRaportFromTemplateByLichniyNomer"
+                        errDesc = "Дата окончания меньше даты начала для " & fio & " (" & lichniyNomer & ")."
+                        If Not mdlOperatorWorkflowV2.IsPackageMode() Then
+                            MsgBox "Обнаружена ошибка: дата окончания меньше даты начала. Исправьте периоды для " & fio & " (" & lichniyNomer & ")." & vbCrLf & _
+                            "Экспорт не будет выполнен!", vbCritical, "Ошибка данных"
+                        End If
+                        On Error Resume Next
                         If Not wdDoc Is Nothing Then wdDoc.Close False
+                        Set wdDoc = Nothing
+                        On Error GoTo ErrorHandler
                         GoTo CleanUp
                     End If
                 Next j
@@ -247,28 +272,46 @@ Sub ExportToWordRaportFromTemplateByLichniyNomer(Optional RaportType As String =
                 
                 ' --- ИСПОЛЬЗУЕМ ПРЕФИКС В НАЗВАНИИ ФАЙЛА ---
                 fileName = filePrefix & lichniyNomer & "_" & cleanFIO & "_" & periodForFileName & ".docx"
-                savePath = ThisWorkbook.Path & "\" & fileName
+                savePath = mdlOperatorWorkflowV2.ResolveOutputFolder() & "\" & fileName
 
                 Call mdlHelper.SaveWordDocumentSafe(wdDoc, savePath)
                 wdDoc.Close
+                If mdlOperatorWorkflowV2.IsPackageMode() Then DoEvents
                 Debug.Print "Создан рапорт: " & fileName
+                If mdlOperatorWorkflowV2.IsPackageStopRequested() Then
+                    stoppedAfterCurrent = True
+                    Exit For
+                End If
             End If
         End If
     Next i
 
-    MsgBox "Все рапорты сформированы и сохранены в папке: " & ThisWorkbook.Path, vbInformation, "Рапорты готовы"
+    If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox "Все рапорты сформированы и сохранены в папке: " & ThisWorkbook.Path, vbInformation, "Рапорты готовы"
     GoTo CleanUp
 
 ErrorHandler:
-    MsgBox "Ошибка на строке " & i & " (ФИО: " & currentFIO & "): " & Err.description, vbCritical, "Ошибка"
-    If Not wdDoc Is Nothing Then wdDoc.Close False
+    errNum = Err.Number
+    errSrc = Err.Source
+    errDesc = "Ошибка на строке " & i & " (ФИО: " & currentFIO & "): " & Err.description
+    If Not mdlOperatorWorkflowV2.IsPackageMode() Then
+        MsgBox errDesc, vbCritical, "Ошибка"
+    End If
+    On Error Resume Next
+    If Not wdDoc Is Nothing Then
+        wdDoc.Close False
+        Set wdDoc = Nothing
+    End If
+    On Error GoTo 0
 CleanUp:
+    On Error Resume Next
     Application.ScreenUpdating = True
     Application.StatusBar = False
-    On Error Resume Next
-    If Not wdDoc Is Nothing Then Set wdDoc = Nothing
+    If Not wdDoc Is Nothing Then
+        wdDoc.Close False
+        Set wdDoc = Nothing
+    End If
     If Not wdApp Is Nothing Then
-        wdApp.Quit
+        wdApp.Quit False
         Set wdApp = Nothing
     End If
     On Error GoTo 0
@@ -276,5 +319,8 @@ CleanUp:
     Set wdDoc = Nothing
     Set wsMain = Nothing
     Set wsStaff = Nothing
+    If errNum <> 0 And mdlOperatorWorkflowV2.IsPackageMode() Then
+        Err.Raise errNum, errSrc, errDesc
+    End If
 End Sub
 

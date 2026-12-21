@@ -12,13 +12,20 @@ Option Explicit
  '*/
 Sub ExportToWordSpravkaFromTemplate()
     If mdlHelper.hasCriticalErrors() Then
-        MsgBox "Экспорт справок заблокирован из-за критических ошибок в данных!" & vbCrLf & _
-               "Исправьте все ошибки (красные ячейки) в листе ДСО.", vbCritical, "Экспорт невозможен"
-        Exit Sub
+        If mdlOperatorWorkflowV2.IsPackageMode() Then
+            Err.Raise vbObjectError + 1401, "ExportToWordSpravkaFromTemplate", "Экспорт справок заблокирован из-за критических ошибок в данных (красные ячейки в листе ДСО)."
+        Else
+            MsgBox "Экспорт справок заблокирован из-за критических ошибок в данных!" & vbCrLf & _
+                   "Исправьте все ошибки (красные ячейки) в листе ДСО.", vbCritical, "Экспорт невозможен"
+            Exit Sub
+        End If
     End If
     
     If Not modActivation.CheckLicenseAndPrompt() Then Exit Sub
 
+    Dim errNum As Long
+    Dim errSrc As String
+    Dim errDesc As String
     Dim wdApp As Object
     Dim wordWasNotRunning As Boolean
     Dim wdDoc As Object
@@ -47,13 +54,19 @@ Sub ExportToWordSpravkaFromTemplate()
 
     templatePath = ThisWorkbook.Path & "\Шаблон_Справка.docx"
     If dir(templatePath) = "" Then
-        MsgBox "Файл шаблона не найден: " & templatePath, vbCritical
+        errNum = vbObjectError + 1402
+        errSrc = "ExportToWordSpravkaFromTemplate"
+        errDesc = "Файл шаблона не найден: " & templatePath
+        If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox errDesc, vbCritical
         GoTo CleanUp
     End If
 
     Set wdApp = CreateObject("Word.Application")
     If wdApp Is Nothing Then
-        MsgBox "Не удалось создать отдельный экземпляр Word. Операция невозможна.", vbCritical
+        errNum = vbObjectError + 1403
+        errSrc = "ExportToWordSpravkaFromTemplate"
+        errDesc = "Не удалось создать отдельный экземпляр Word. Операция невозможна."
+        If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox errDesc, vbCritical
         GoTo CleanUp
     End If
     wordWasNotRunning = True
@@ -64,7 +77,10 @@ Sub ExportToWordSpravkaFromTemplate()
     Set wsStaff = ThisWorkbook.Sheets("Штат")
 
     If Not mdlHelper.FindColumnNumbers(wsStaff, colLichniyNomer, colZvanie, colFIO, colDolzhnost, colVoinskayaChast) Then
-        MsgBox "Ошибка: Не удалось найти необходимые столбцы в листе 'Штат'.", vbCritical
+        errNum = vbObjectError + 1404
+        errSrc = "ExportToWordSpravkaFromTemplate"
+        errDesc = "Ошибка: Не удалось найти необходимые столбцы в листе 'Штат'."
+        If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox errDesc, vbCritical
         GoTo CleanUp
     End If
 
@@ -83,8 +99,13 @@ Sub ExportToWordSpravkaFromTemplate()
                 mdlHelper.CollectAllPersonPeriods wsMain, i, periodList
                 For j = 1 To periodList.count
                     If periodList(j)(2) < periodList(j)(1) Then
-                        MsgBox "Обнаружена ошибка: дата окончания меньше даты начала. Исправьте периоды для " & currentFIO & " (" & currentLichniyNomer & ")." & vbCrLf & _
-                        "Экспорт не будет выполнен!", vbCritical, "Ошибка данных"
+                        errNum = vbObjectError + 1405
+                        errSrc = "ExportToWordSpravkaFromTemplate"
+                        errDesc = "Дата окончания меньше даты начала для " & currentFIO & " (" & currentLichniyNomer & ")."
+                        If Not mdlOperatorWorkflowV2.IsPackageMode() Then
+                            MsgBox "Обнаружена ошибка: дата окончания меньше даты начала. Исправьте периоды для " & currentFIO & " (" & currentLichniyNomer & ")." & vbCrLf & _
+                            "Экспорт не будет выполнен!", vbCritical, "Ошибка данных"
+                        End If
                         GoTo CleanUp
                     End If
                 Next j
@@ -158,36 +179,52 @@ Sub ExportToWordSpravkaFromTemplate()
                     periodForFileName = "нет_актуальных_периодов"
                 End If
                 fileName = "СправкаДСО_" & lichniyNomer & "_" & cleanFIO & "_" & periodForFileName & ".docx"
-                savePath = ThisWorkbook.Path & "\" & fileName
+                savePath = mdlOperatorWorkflowV2.ResolveOutputFolder() & "\" & fileName
 
                 Call mdlHelper.SaveWordDocumentSafe(wdDoc, savePath)
                 wdDoc.Close
                 Set wdDoc = Nothing
+                If mdlOperatorWorkflowV2.IsPackageMode() Then DoEvents
+                If mdlOperatorWorkflowV2.IsPackageStopRequested() Then Exit For
             End If
         End If
     Next i
 
-    MsgBox "Справки созданы и сохранены в папке: " & ThisWorkbook.Path, vbInformation, "Справки готовы"
+    If Not mdlOperatorWorkflowV2.IsPackageMode() Then MsgBox "Справки созданы и сохранены в папке: " & ThisWorkbook.Path, vbInformation, "Справки готовы"
     GoTo CleanUp
 
 ErrorHandler:
-    MsgBox "Ошибка при создании справок: " & Err.description, vbCritical, "Ошибка"
+    errNum = Err.Number
+    errSrc = Err.Source
+    errDesc = "Ошибка при создании справок: " & Err.description
+    If Not mdlOperatorWorkflowV2.IsPackageMode() Then
+        MsgBox errDesc, vbCritical, "Ошибка"
+    End If
+    On Error Resume Next
     If Not wdDoc Is Nothing Then
         wdDoc.Close False
         Set wdDoc = Nothing
     End If
+    On Error GoTo 0
 
 CleanUp:
+    On Error Resume Next
     Application.ScreenUpdating = True
     Application.StatusBar = False
-    On Error Resume Next
+    If Not wdDoc Is Nothing Then
+        wdDoc.Close False
+        Set wdDoc = Nothing
+    End If
     If Not wdApp Is Nothing Then
-        wdApp.Quit
+        wdApp.Quit False
         Set wdApp = Nothing
     End If
     On Error GoTo 0
 
     Set wsMain = Nothing
     Set wsStaff = Nothing
+    If errNum <> 0 And mdlOperatorWorkflowV2.IsPackageMode() Then
+        Err.Raise errNum, errSrc, errDesc
+    End If
 End Sub
 

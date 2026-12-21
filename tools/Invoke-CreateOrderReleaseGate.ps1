@@ -132,6 +132,34 @@ function Test-SourceBookSynchronization {
                 Release-ComObject -Value $component
             }
         }
+        $workbookModulesDir = Join-Path $projectRoot 'workbook-modules'
+        $documentModuleMap = [ordered]@{
+            'ЭтаКнига' = 'ЭтаКнига.bas'
+            'Лист1' = 'Лист1 (ДСО).bas'
+            'Лист30' = 'Лист30 (Журнал привлечения).bas'
+        }
+        foreach ($docCompName in $documentModuleMap.Keys) {
+            $docFilePath = Join-Path $workbookModulesDir $documentModuleMap[$docCompName]
+            if (-not (Test-Path -LiteralPath $docFilePath -PathType Leaf)) { continue }
+            $docComponent = $null
+            try { $docComponent = $workbook.VBProject.VBComponents.Item($docCompName) } catch {
+                [void]$mismatches.Add("missing document component $docCompName")
+                continue
+            }
+            try {
+                $docModule = $docComponent.CodeModule
+                $docEmbedded = if ($docModule.CountOfLines -gt 0) { $docModule.Lines(1, $docModule.CountOfLines) } else { '' }
+                $docEmbeddedNorm = Normalize-VbaCode $docEmbedded
+                $docMatches = $false
+                foreach ($sourceVariant in (Get-SourceCodeVariants -Path $docFilePath)) {
+                    if ($docEmbeddedNorm -ieq $sourceVariant) { $docMatches = $true; break }
+                }
+                if (-not $docMatches) { [void]$mismatches.Add("document code mismatch $docCompName") }
+            }
+            finally {
+                Release-ComObject -Value $docComponent
+            }
+        }
         if ($mismatches.Count -gt 0) { throw ('Source/book synchronization failed: ' + ($mismatches -join '; ')) }
     }
     finally {
@@ -291,8 +319,16 @@ try {
         @{ Id = 'history-center'; Script = Join-Path $projectRoot 'tools\Test-PersonnelHistoryCenterSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
         @{ Id = 'history-center-designer'; Script = Join-Path $projectRoot 'tools\Test-PersonnelHistoryCenterDesigner.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
         @{ Id = 'grouped-personnel-order'; Script = Join-Path $projectRoot 'tools\Test-GroupedPersonnelOrderSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
-         @{ Id = 'attraction-periods-word'; Script = Join-Path $projectRoot 'tools\Test-AttractionPeriodsWordSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
-        @{ Id = 'ribbon-clarity'; Script = Join-Path $projectRoot 'tools\Test-RibbonClarity.ps1'; Args = @() },
+        @{ Id = 'attraction-periods-word'; Script = Join-Path $projectRoot 'tools\Test-AttractionPeriodsWordSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
+        @{ Id = 'attraction-journal'; Script = Join-Path $projectRoot 'tools\Test-AttractionJournalSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
+        @{ Id = 'journal-transfer-safety'; Script = Join-Path $projectRoot 'tools\Test-JournalTransferSafety.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
+        @{ Id = 'journal-operator-pipeline'; Script = Join-Path $projectRoot 'tools\Test-JournalOperatorPipeline.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
+        @{ Id = 'operator-workflow-v2'; Script = Join-Path $projectRoot 'tools\Test-OperatorWorkflowV2Safe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
+        @{ Id = 'attraction-journal-number-list'; Script = Join-Path $projectRoot 'tools\Test-AttractionJournalNumberListSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
+        @{ Id = 'word-import-bounds'; Script = Join-Path $projectRoot 'tools\Test-WordImportBoundsSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
+        @{ Id = 'dso-document-package'; Script = Join-Path $projectRoot 'tools\Test-DsoDocumentPackageSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
+        @{ Id = 'office-export-failure-safety'; Script = Join-Path $projectRoot 'tools\Test-OfficeExportFailureSafety.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
+        @{ Id = 'ribbon-clarity'; Script = Join-Path $projectRoot 'tools\Test-RibbonClarity.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
         @{ Id = 'personnel-ribbon'; Script = Join-Path $projectRoot 'tools\Test-PersonnelRibbonSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
         @{ Id = 'personnel-action'; Script = Join-Path $projectRoot 'tools\Test-PersonnelActionWizardSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
         @{ Id = 'personnel-events'; Script = Join-Path $projectRoot 'Test-PersonnelEvents.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
