@@ -107,7 +107,7 @@ End Sub
 
 ' /**
 '  * Validates a single row (Columns E onwards).
-'  * пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ!
+' (comment normalized)
 '  */
 Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Long, ByRef warnCnt As Long, Optional ByVal RewriteValues As Boolean = True)
     Dim lastCol As Long, sourceLastCol As Long, j As Long
@@ -150,7 +150,7 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
         End If
     Next j
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (Bubble Sort)
+    ' (comment normalized)
     If pCount > 1 Then
         Dim i As Long, k As Long
         Dim t1 As String, t2 As String, t3 As Date
@@ -165,7 +165,7 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
         Next i
     End If
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     Dim colIdx As Long
     colIdx = DSO_FIRST_PERIOD_COL
     If RewriteValues Then
@@ -203,7 +203,7 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
         endVal = ws.Cells(rowNum, j + 1).value
         hasLocalError = False
         
-        ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
+        ' (comment normalized)
         If (Trim(CStr(startVal)) <> "" And Trim(CStr(endVal)) = "") Or _
            (Trim(CStr(startVal)) = "" And Trim(CStr(endVal)) <> "") Then
             ApplyFormat ws.Cells(rowNum, j), 2 ' Red
@@ -214,7 +214,7 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
 
         If Trim(CStr(startVal)) = "" And Trim(CStr(endVal)) = "" Then GoTo NextPair
         
-        ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ
+        ' (comment normalized)
         dStart = mdlHelper.ParseDateSafe(startVal)
         dEnd = mdlHelper.ParseDateSafe(endVal)
         
@@ -232,14 +232,14 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
         
         If hasLocalError Then GoTo NextPair
         
-        ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+        ' (comment normalized)
         vCount = vCount + 1
         validPeriods(vCount, 1) = j
         validPeriods(vCount, 2) = j + 1
         validPeriods(vCount, 3) = dStart
         validPeriods(vCount, 4) = dEnd
         
-        ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ)
+        ' (comment normalized)
         If dStart > Date Or dEnd > Date Or dEnd < cutoffDate Then
             ApplyFormat ws.Cells(rowNum, j), 3 ' Yellow
             ApplyFormat ws.Cells(rowNum, j + 1), 3
@@ -263,7 +263,7 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
 NextPair:
     Next j
     
-    ' 4. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ)
+    ' (comment normalized)
     If vCount > 1 Then
         Dim s1 As Date, e1 As Date, s2 As Date, e2 As Date
         
@@ -274,9 +274,9 @@ NextPair:
                 s2 = validPeriods(k, 3)
                 e2 = validPeriods(k, 4)
                 
-                ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ
+                ' (comment normalized)
                 If s1 <= e2 And e1 >= s2 Then
-                    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ)
+                    ' (comment normalized)
                     ApplyFormat ws.Cells(rowNum, validPeriods(i, 1)), 2
                     ApplyFormat ws.Cells(rowNum, validPeriods(i, 2)), 2
                     ApplyFormat ws.Cells(rowNum, validPeriods(k, 1)), 2
@@ -353,10 +353,10 @@ Private Function IsLikelyBrokenLocalization(ByVal value As String) As Boolean
     If Len(sample) = 0 Then Exit Function
 
     IsLikelyBrokenLocalization = _
-        InStr(1, sample, "РїС—", vbTextCompare) > 0 Or _
-        InStr(1, sample, "Гђ", vbTextCompare) > 0 Or _
-        InStr(1, sample, "Г‘", vbTextCompare) > 0 Or _
-        InStr(1, sample, "пїЅпїЅпїЅпїЅ", vbTextCompare) > 0
+        InStr(1, sample, ChrW$(1055) & ChrW$(1111), vbTextCompare) > 0 Or _
+        InStr(1, sample, ChrW$(208), vbBinaryCompare) > 0 Or _
+        InStr(1, sample, ChrW$(209), vbBinaryCompare) > 0 Or _
+        InStr(1, sample, String$(4, ChrW$(65533)), vbBinaryCompare) > 0
 End Function
 
 Private Function GetLongPeriodCommentText() As String
@@ -391,7 +391,7 @@ End Sub
 '  * Diagnostics (Ribbon button).
 '  * Checks if sheets exist.
 '  */
-' Handler for structure diagnostics (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ Self-Healing)
+' (comment normalized)
 Public Sub DiagnoseWorkbookStructure()
     Dim msg As String
     Dim hasStaffSheet As Boolean
@@ -422,10 +422,10 @@ Public Sub DiagnoseWorkbookStructure()
     End If
 End Sub
 ' ===============================================================================
-' пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (SELF-HEALING ARCHITECTURE)
+' (comment normalized)
 ' ===============================================================================
 
-' пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ)
+' (comment normalized)
 Public Sub SilentCheckStructure()
     Dim hasStaffSheet As Boolean
     Dim hasDsoSheet As Boolean
@@ -468,7 +468,7 @@ Public Sub SilentCheckStructure()
     End If
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Function SheetExists(ByVal sheetName As String) As Boolean
     Dim ws As Worksheet
     On Error Resume Next
@@ -491,7 +491,7 @@ Private Function SheetExistsByIndex(ByVal sheetIndex As Long) As Boolean
     On Error GoTo 0
 End Function
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Public Sub HealWorkbookStructure(Optional ByVal isSilent As Boolean = False)
     Application.ScreenUpdating = False
     Call RestoreSheetDSO
@@ -507,7 +507,7 @@ Public Sub HealWorkbookStructure(Optional ByVal isSilent As Boolean = False)
     End If
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ
+' (comment normalized)
 Private Sub RestoreSheetDSO()
     Dim ws As Worksheet, sheetName As String, i As Integer, colIndex As Integer
     sheetName = GetDsoSheetName()
@@ -521,15 +521,15 @@ Private Sub RestoreSheetDSO()
         ws.Name = sheetName
     End If
     
-    ws.Cells.Clear ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ws.Cells.Clear
     
-    ' 1. пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     ws.Cells(1, 1).value = DT("dso.header.number", "No.")
     ws.Cells(1, 2).value = DT("dso.header.fio", "FIO")
     ws.Cells(1, 3).value = DT("dso.header.personal_number", "Personal number")
     ws.Cells(1, 4).value = DT("dso.header.basis", "Basis")
     
-    ' 2. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     colIndex = 5
     For i = 1 To 24
         ws.Cells(1, colIndex).value = DT("dso.header.start", "Start") & i
@@ -537,22 +537,22 @@ Private Sub RestoreSheetDSO()
         colIndex = colIndex + 2
     Next i
     
-    ' 3. пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     Call FormatHeaderRow(ws, colIndex - 1)
     
-    ' 4. пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
-    ws.Columns(1).ColumnWidth = 6       ' пїЅ пїЅ/пїЅ
-    ws.Columns(2).ColumnWidth = 35      ' пїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ)
-    ws.Columns(3).ColumnWidth = 15      ' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
-    ws.Columns(4).ColumnWidth = 25      ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
+    ws.Columns(1).ColumnWidth = 6
+    ws.Columns(2).ColumnWidth = 35
+    ws.Columns(3).ColumnWidth = 15
+    ws.Columns(4).ColumnWidth = 25
     
-    ' пїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     For i = 5 To colIndex - 1
         ws.Columns(i).ColumnWidth = 11.5
     Next i
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub RestoreSheetPayments()
     Dim ws As Worksheet, sheetName As String, headers As Variant, i As Integer
     
@@ -577,10 +577,10 @@ Private Sub RestoreSheetPayments()
         ws.Cells(1, i + 1).value = headers(i)
     Next i
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     Call FormatHeaderRow(ws, UBound(headers) + 1)
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     ws.Columns(1).ColumnWidth = 5
     ws.Columns(2).ColumnWidth = 26
     ws.Columns(3).ColumnWidth = 34
@@ -664,45 +664,45 @@ Private Sub RestoreSheetEnrollment()
     On Error GoTo 0
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub FormatHeaderRow(ws As Worksheet, lastCol As Integer)
     Dim headerRange As Range
     Set headerRange = ws.Range(ws.Cells(1, 1), ws.Cells(1, lastCol))
     
     With headerRange
-        ' пїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ)
+        ' (comment normalized)
         .Font.Name = "Times New Roman"
         .Font.Size = 11
         .Font.Bold = True
         
-        ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ-пїЅпїЅпїЅпїЅпїЅ/пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ Office)
+        ' (comment normalized)
         .Interior.Color = RGB(217, 225, 242)
         
-        ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+        ' (comment normalized)
         .HorizontalAlignment = xlCenter
         .VerticalAlignment = xlCenter
         .WrapText = True
     End With
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅ) пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     With headerRange.Borders
         .LineStyle = xlContinuous
         .Weight = xlThin
         .ColorIndex = xlAutomatic
     End With
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     ws.Rows(1).RowHeight = 35
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     If Not ws.AutoFilterMode Then headerRange.AutoFilter
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ (Freeze Panes)
+    ' (comment normalized)
     Dim currentSheet As Worksheet
     Set currentSheet = ActiveSheet
     
     Application.EnableEvents = False
-    Application.ScreenUpdating = False ' пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    Application.ScreenUpdating = False
     
     ws.Activate
     ActiveWindow.FreezePanes = False

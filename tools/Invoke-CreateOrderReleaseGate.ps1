@@ -311,6 +311,7 @@ try {
     finally { $timer.Stop() }
 
     $testCases = @(
+        @{ Id = 'com-compile-and-legacy-exports'; Script = Join-Path $projectRoot 'tools\Test-ComCompileAndLegacyExportsSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook) },
         @{ Id = 'personnel-v2-designer'; Script = Join-Path $projectRoot 'tools\Test-PersonnelActionWizardV2Designer.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory, '-ExpectedActiveVersion', 'V2') },
         @{ Id = 'personnel-preview'; Script = Join-Path $projectRoot 'tools\Test-PersonnelActionPreviewSafe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },
         @{ Id = 'personnel-v2-e2e'; Script = Join-Path $projectRoot 'tools\Test-PersonnelActionWizardV2Safe.ps1'; Args = @('-WorkbookPath', $probeWorkbook, '-SourceDirectory', $SourceDirectory) },

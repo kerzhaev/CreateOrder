@@ -1,16 +1,16 @@
 # Graph Report - CreateOrder  (2026-12-22)
 
 ## Corpus Check
-- 302 files · ~373,250 words
+- 302 files · ~374,354 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 3265 nodes · 3499 edges · 311 communities (275 shown, 36 thin omitted)
+- 3268 nodes · 3509 edges · 312 communities (275 shown, 37 thin omitted)
 - Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 1 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `fe5dacc2`
+- Built from commit: `6f62bc00`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -262,6 +262,7 @@
 - CreateOrder operator workflow v2 — implementation plan
 - Нормализованный архив периодов ДСО — отложенное архитектурное направление
 - Защита открытия книги от повторной инфраструктурной перерисовки
+- New-OperatorWorkflowFormsDesigner.ps1
 - Test-AttractionJournalSafe.ps1
 - Регрессия активации «Журнал привлечения»: буфер обмена и зависание — 08.12.2026
 - Исправление подтверждения заблокированного предпросмотра журнала
@@ -283,10 +284,11 @@
 - Install-EnrollmentOpenGuardSafe.ps1
 - Test-EnrollmentOpenGuardSafe.ps1
 - Apply-JournalPreviewGuardPatch.ps1
-- Актуальный контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)
+- Исторический контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)
+- Актуальный контрольный срез — 22.12.2026 (UI/UX ремедиация ленты и форм)
 
 ## God Nodes (most connected - your core abstractions)
-1. `Статус проекта CreateOrder` - 67 edges
+1. `Статус проекта CreateOrder` - 68 edges
 2. `План реализации: кадровые события и движок надбавок` - 23 edges
 3. `Security Checklist` - 19 edges
 4. `Loop - Reflex Iteration Workflow` - 19 edges
@@ -303,7 +305,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (311 total, 36 thin omitted)
+## Communities (312 total, 37 thin omitted)
 
 ### Community 0 - "Test-PaymentsEnrollmentAcceptance.ps1"
 Cohesion: 0.09
@@ -1161,6 +1163,10 @@ Nodes (8): Нормализованный архив периодов ДСО —
 Cohesion: 0.25
 Nodes (7): Защита открытия книги от повторной инфраструктурной перерисовки, Критерии приёмки, Ограничения, План, Подтверждённая причина, Состояние, Цель
 
+### Community 268 - "New-OperatorWorkflowFormsDesigner.ps1"
+Cohesion: 0.42
+Nodes (8): Add-Button(), Add-CheckBox(), Add-Label(), Add-ListBox(), Add-OptionButton(), Add-SingleLineTextBox(), Add-TextBox(), Set-DefaultFont()
+
 ### Community 269 - "Test-AttractionJournalSafe.ps1"
 Cohesion: 0.43
 Nodes (6): Assert-True(), Cell-Text(), Exact-CellText(), Find-RowByPersonalNumber(), Get-JournalRow(), Read-DsoDateSet()
@@ -1238,24 +1244,24 @@ Cohesion: 0.83
 Nodes (3): Import-CodeModuleText(), Read-VbaText(), Release-ComObject()
 
 ## Knowledge Gaps
-- **1833 isolated node(s):** `0. System Instructions (Agent Rules)`, `1. Глобальная цель`, `2. Текущее состояние (Active State)`, `3. Архитектурные решения (ADR)`, `3.1. AI Factory / Pipeline Notes` (+1828 more)
+- **1834 isolated node(s):** `0. System Instructions (Agent Rules)`, `1. Глобальная цель`, `2. Текущее состояние (Active State)`, `3. Архитектурные решения (ADR)`, `3.1. AI Factory / Pipeline Notes` (+1829 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **36 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **37 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `Статус проекта CreateOrder` connect `Статус проекта CreateOrder` to `Исторический срез operator workflow v2 — 18–19.12.2026`, `Актуальный контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)`, `PROJECT_STATUS.md`, `Направления работы`, `P5 — единый многопараграфный приказ завершён 30.08.2026`, `Зафиксированные решения`, `Исторический контрольный срез — 19.12.2026, 03:49`?**
-  _High betweenness centrality (0.003) - this node is a cross-community bridge._
-- **Why does `Упрощение операторского интерфейса CreateOrder — 08.12.2026` connect `Упрощение операторского интерфейса CreateOrder — 08.12.2026` to `PROJECT_STATUS.md`?**
+- **Why does `Статус проекта CreateOrder` connect `Статус проекта CreateOrder` to `Исторический срез operator workflow v2 — 18–19.12.2026`, `Исторический контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)`, `PROJECT_STATUS.md`, `Актуальный контрольный срез — 22.12.2026 (UI/UX ремедиация ленты и форм)`, `Направления работы`, `P5 — единый многопараграфный приказ завершён 30.08.2026`, `Зафиксированные решения`, `Исторический контрольный срез — 19.12.2026, 03:49`?**
+  _High betweenness centrality (0.002) - this node is a cross-community bridge._
+- **Why does `CreateOrder operator workflow v2 — specification` connect `CreateOrder operator workflow v2 — specification` to `PROJECT_STATUS.md`?**
+  _High betweenness centrality (0.002) - this node is a cross-community bridge._
+- **Why does `Skill Development Best Practices` connect `Skill Development Best Practices` to `File Organization`, `Design Principles`, `Common Mistakes`, `Skill Examples`?**
   _High betweenness centrality (0.001) - this node is a cross-community bridge._
 - **What connects `0. System Instructions (Agent Rules)`, `1. Глобальная цель`, `2. Текущее состояние (Active State)` to the rest of the system?**
-  _1833 weakly-connected nodes found - possible documentation gaps or missing edges._
+  _1834 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Test-PaymentsEnrollmentAcceptance.ps1` be split into smaller, more focused modules?**
   _Cohesion score 0.09090909090909091 - nodes in this community are weakly interconnected._
 - **Should `UserGuide.md` be split into smaller, more focused modules?**
   _Cohesion score 0.04081632653061224 - nodes in this community are weakly interconnected._
 - **Should `Block 1. Payments Without Periods: list-based assignment mode` be split into smaller, more focused modules?**
   _Cohesion score 0.041666666666666664 - nodes in this community are weakly interconnected._
-- **Should `Спецификация: Массовое добавление сотрудников на лист "Выплаты_Без_Периодов"` be split into smaller, more focused modules?**
-  _Cohesion score 0.06060606060606061 - nodes in this community are weakly interconnected._

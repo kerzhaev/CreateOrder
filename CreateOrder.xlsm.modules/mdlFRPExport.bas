@@ -4,8 +4,8 @@ Attribute VB_Name = "mdlFRPExport"
 ' Version: 3.2.0
 ' Date: 29.06.2026
 ' Author: Kerzhaev Evgeniy, FKU "95 FES" MO RF
-' Description: Р¤РѕСЂРјРёСЂСѓРµС‚ Excel-РІС‹РіСЂСѓР·РєРё РґР»СЏ РђР»СѓС€С‚С‹/Р¤Р Рџ Рё
-' РґРѕРїРѕР»РЅСЏРµС‚ РёС… РєР°РґСЂРѕРІРѕР№ РґРёР°РіРЅРѕСЃС‚РёРєРѕР№ РїРѕ Р»РёСЃС‚Сѓ "РЁС‚Р°С‚".
+' Description: Формирует Excel-выгрузки для Алушты/ФРП и
+' дополняет их кадровой диагностикой по листу "Штат".
 ' ===================================================================
 Option Explicit
 
@@ -579,10 +579,10 @@ Private Function IsLikelyBrokenExportText(ByVal value As String) As Boolean
     If Len(sample) = 0 Then Exit Function
 
     IsLikelyBrokenExportText = _
-        InStr(1, sample, "РїС—", vbTextCompare) > 0 Or _
-        InStr(1, sample, "Гђ", vbTextCompare) > 0 Or _
-        InStr(1, sample, "Г‘", vbTextCompare) > 0 Or _
-        InStr(1, sample, "пїЅпїЅпїЅпїЅ", vbTextCompare) > 0
+        InStr(1, sample, ChrW$(1087) & ChrW$(1111), vbBinaryCompare) > 0 Or _
+        InStr(1, sample, ChrW$(208), vbBinaryCompare) > 0 Or _
+        InStr(1, sample, ChrW$(209), vbBinaryCompare) > 0 Or _
+        InStr(1, sample, String$(4, ChrW$(65533)), vbBinaryCompare) > 0
 End Function
 
 Private Sub ApplyValidationFormatting(ByVal wsNew As Worksheet, ByVal rowNum As Long, ByVal periodStart As Date, ByVal periodEnd As Date, ByVal cutoffDate As Date, ByVal staffInfo As Object, ByVal primaryOrganization As String, ByVal isExpired As Boolean)
@@ -819,3 +819,4 @@ Private Sub SortArray(ByRef arr As Variant)
         Next j
     Next i
 End Sub
+

@@ -112,9 +112,9 @@ Private Function ShouldShowPreviewRow(ByVal personalNumber As String, ByVal fio 
         Case "ERRORS"
             If Not mdlAttractionJournal.IsAttractionJournalPreviewError(resultText) Then Exit Function
         Case "CHANGES"
-            If StrComp(resultText, t("operator.preview.result_change_code", "????? ???????"), vbTextCompare) <> 0 Then Exit Function
+            If StrComp(resultText, t("operator.preview.result_change_code", mdlHelper.Ru(1041, 1091, 1076, 1077, 1090, 32, 1080, 1079, 1084, 1077, 1085, 1077, 1085)), vbTextCompare) <> 0 Then Exit Function
         Case "UNCHANGED"
-            If StrComp(resultText, t("operator.preview.result_no_change_code", "??? ?????????"), vbTextCompare) <> 0 Then Exit Function
+            If StrComp(resultText, t("operator.preview.result_no_change_code", mdlHelper.Ru(1041, 1077, 1079, 32, 1080, 1079, 1084, 1077, 1085, 1077, 1085, 1080, 1081)), vbTextCompare) <> 0 Then Exit Function
     End Select
 
     searchableText = personalNumber & " " & fio & " " & resultText

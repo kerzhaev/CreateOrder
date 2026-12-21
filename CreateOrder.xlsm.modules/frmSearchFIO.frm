@@ -15,23 +15,23 @@ Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 
 ' =====================================================================
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
-' пїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅ "95 пїЅпїЅпїЅ" пїЅпїЅ пїЅпїЅ
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: v.1.5.1 (Multi-column Search & Keyboard Navigation)
+' (comment normalized)
+' (comment normalized)
+' (comment normalized)
 ' =====================================================================
 
 Option Explicit
 
 Private mMonitorCenteredOnActivate As Boolean
 
-' === пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ ===
-Public selectedLichniyNomer As String     ' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ
+' (comment normalized)
+Public selectedLichniyNomer As String
 Private Const DSO_COL_FIO As Long = 2
 Private Const DSO_COL_LN As Long = 3
 Private Const LONG_PERIOD_WARNING_DAYS As Long = 120
 
 ' =====================================================================
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 ' =====================================================================
 Private Sub UserForm_Initialize()
     Me.Caption = t("form.search_fio.title", "Search and SVO periods")
@@ -47,18 +47,18 @@ Private Sub UserForm_Initialize()
     btnDeletePeriod.Caption = t("form.search_fio.button.delete_period", "Delete period")
     btnClose.Caption = t("form.search_fio.button.close", "Close")
 
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (5 пїЅпїЅпїЅпїЅпїЅпїЅпїЅ)
-    ' 1:пїЅ.пїЅпїЅпїЅпїЅпїЅ, 2:пїЅпїЅпїЅ, 3:пїЅпїЅпїЅпїЅпїЅпїЅ, 4:пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, 5:пїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
+    ' (comment normalized)
     With lstResults
         .ColumnCount = 5
         .ColumnWidths = "35 pt;120 pt;70 pt;100 pt;30 pt"
     End With
 
-    ' пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ)
+    ' (comment normalized)
     If selectedLichniyNomer <> "" Then
         Call ShowPassportData(selectedLichniyNomer)
         Call LoadPeriodsForLichniy(selectedLichniyNomer)
-        ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+        ' (comment normalized)
         mdlHelper.EnsureStaffColumnsInitialized
     End If
     mdlHelper.CenterUserFormOnMonitor Me
@@ -79,11 +79,11 @@ Public Sub FillByLichniyNomer()
 End Sub
 
 ' =====================================================================
-' пїЅпїЅпїЅпїЅпїЅ (LIVE SEARCH) пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 ' =====================================================================
 
 '/**
-'* пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ 5 пїЅпїЅпїЅпїЅпїЅпїЅпїЅ ListBox.
+' (comment normalized)
 '*/
 Private Sub txtSearch_Change()
     mdlHelper.EnsureStaffColumnsInitialized
@@ -96,7 +96,7 @@ Private Sub txtSearch_Change()
     Set wsStaff = mdlHelper.GetStaffWorksheet()
     If wsStaff Is Nothing Then Exit Sub
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ mdlHelper)
+    ' (comment normalized)
     If mdlHelper.colFIO_Global <= 0 Then Exit Sub
 
     lastRow = wsStaff.Cells(wsStaff.Rows.count, mdlHelper.colFIO_Global).End(xlUp).Row
@@ -110,19 +110,19 @@ Private Sub txtSearch_Change()
     End If
 
     foundCount = 0
-    Application.ScreenUpdating = False ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    Application.ScreenUpdating = False
     
     For i = 2 To lastRow
         fLichniy = CStr(wsStaff.Cells(i, mdlHelper.colLichniyNomer_Global).value)
         fFIO = CStr(wsStaff.Cells(i, mdlHelper.colFIO_Global).value)
         
-        ' пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+        ' (comment normalized)
         If InStr(LCase(fFIO), query) > 0 Or InStr(LCase(fLichniy), query) > 0 Then
             fZvanie = CStr(wsStaff.Cells(i, mdlHelper.colZvanie_Global).value)
             fDolzhnost = CStr(wsStaff.Cells(i, mdlHelper.colDolzhnost_Global).value)
             fChast = CStr(wsStaff.Cells(i, mdlHelper.colVoinskayaChast_Global).value)
             
-            ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            ' (comment normalized)
             lstResults.AddItem fLichniy             ' Col 0 (Hidden ID/Key)
             lstResults.List(foundCount, 1) = fFIO        ' Col 1
             lstResults.List(foundCount, 2) = fZvanie     ' Col 2
@@ -142,21 +142,21 @@ Private Sub txtSearch_Change()
     End If
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub lstResults_Click()
     If lstResults.ListCount = 0 Or lstResults.ListIndex = -1 Then Exit Sub
     
     Dim lichniyNomer As String
     Dim wsDSO As Worksheet, i As Long, lastRowDSO As Long
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅ 0-пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     lichniyNomer = lstResults.List(lstResults.ListIndex, 0)
 
     Set wsDSO = mdlHelper.GetDsoWorksheet()
     If wsDSO Is Nothing Then Exit Sub
     lastRowDSO = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     For i = 2 To lastRowDSO
         If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(lichniyNomer) Then
             NavigateToDSORow wsDSO, i
@@ -171,9 +171,9 @@ Private Sub lstResults_Click()
                            "{fio}", lstResults.List(lstResults.ListIndex, 1))
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub txtSearch_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ - пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     If KeyCode = vbKeyDown Then
         If lstResults.ListCount > 0 Then
             lstResults.SetFocus
@@ -182,12 +182,12 @@ Private Sub txtSearch_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shif
         KeyCode = 0
     End If
     
-    ' ENTER - пїЅпїЅпїЅпїЅ 1 пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     If KeyCode = vbKeyReturn Then
         If lstResults.ListCount = 1 Then
             lstResults.ListIndex = 0
             Call lstResults_Click
-            txtPeriodStart.SetFocus ' пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
+            txtPeriodStart.SetFocus
         ElseIf lstResults.ListCount > 1 Then
             lstResults.SetFocus
             lstResults.ListIndex = 0
@@ -196,9 +196,9 @@ Private Sub txtSearch_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shif
     End If
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ: пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub lstResults_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
-    ' ENTER - пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     If KeyCode = vbKeyReturn Then
         If lstResults.ListIndex > -1 Then
             Call lstResults_Click
@@ -208,7 +208,7 @@ Private Sub lstResults_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shi
     End If
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ - пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅ (пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ) пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub lstResults_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
     Call AddSearchResultToDSO_LastRow
 End Sub
@@ -218,7 +218,7 @@ Private Sub btnSelect_Click()
 End Sub
 
 ' =====================================================================
-' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅ (Add New Logic)
+' (comment normalized)
 ' =====================================================================
 Private Sub AddSearchResultToDSO_LastRow()
     If lstResults.ListCount = 0 Or lstResults.ListIndex = -1 Then Exit Sub
@@ -228,11 +228,11 @@ Private Sub AddSearchResultToDSO_LastRow()
     If wsDSO Is Nothing Then Exit Sub
 
     Dim fioVal As String, lnVal As String
-    ' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ ListBox
+    ' (comment normalized)
     lnVal = lstResults.List(lstResults.ListIndex, 0)
     fioVal = lstResults.List(lstResults.ListIndex, 1)
 
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     Dim exists As Boolean, lastRowDSO As Long, i As Long
     exists = False
     lastRowDSO = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
@@ -256,12 +256,12 @@ Private Sub AddSearchResultToDSO_LastRow()
         Exit Sub
     End If
 
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     lastRowDSO = lastRowDSO + 1
-    wsDSO.Cells(lastRowDSO, 1).value = lastRowDSO - 1      ' пїЅ пїЅ/пїЅ
-    wsDSO.Cells(lastRowDSO, 2).value = fioVal              ' пїЅпїЅпїЅ
-    wsDSO.Cells(lastRowDSO, 3).value = lnVal               ' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
-    wsDSO.Cells(lastRowDSO, 4).value = ""                  ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅ)
+    wsDSO.Cells(lastRowDSO, 1).value = lastRowDSO - 1
+    wsDSO.Cells(lastRowDSO, 2).value = fioVal
+    wsDSO.Cells(lastRowDSO, 3).value = lnVal
+    wsDSO.Cells(lastRowDSO, 4).value = ""
 
     selectedLichniyNomer = lnVal
     NavigateToDSORow wsDSO, lastRowDSO
@@ -274,7 +274,7 @@ Private Sub AddSearchResultToDSO_LastRow()
 End Sub
 
 ' =====================================================================
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ ("пїЅпїЅпїЅпїЅпїЅпїЅпїЅ")
+' (comment normalized)
 ' =====================================================================
 Private Sub ShowPassportData(lichniyNomer As String)
     mdlHelper.EnsureStaffColumnsInitialized
@@ -295,7 +295,7 @@ Private Sub ShowPassportData(lichniyNomer As String)
         End If
     Next i
     
-    ' пїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅ, пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅ)
+    ' (comment normalized)
     lblFIO.Caption = t("form.search_fio.label.fio_missing", "FIO: not found on Staff sheet")
     lblZvanie.Caption = t("form.search_fio.label.rank_prefix", "Rank: ") & "-"
     lblDolzhnost.Caption = t("form.search_fio.label.position_prefix", "Position: ") & "-"
@@ -303,7 +303,7 @@ Private Sub ShowPassportData(lichniyNomer As String)
 End Sub
 
 ' =====================================================================
-' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 ' =====================================================================
 Private Sub LoadPeriodsForLichniy(lichniyNomer As String)
     Dim wsDSO As Worksheet
@@ -323,7 +323,7 @@ Private Sub LoadPeriodsForLichniy(lichniyNomer As String)
 
     For i = 2 To lastRow
         If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(lichniyNomer) Then
-            ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            ' (comment normalized)
             baseReasonRaw = wsDSO.Cells(i, 4).value
             baseReasonArr = Split(baseReasonRaw, ",")
             
@@ -354,17 +354,17 @@ Private Sub LoadPeriodsForLichniy(lichniyNomer As String)
     End If
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ)
+' (comment normalized)
 Private Sub lstPeriods_Click()
     If lstPeriods.ListIndex = -1 Then Exit Sub
     If lstPeriods.List(lstPeriods.ListIndex, 0) = t("form.search_fio.status.no_periods", "No saved periods") Then Exit Sub
     
-    txtPeriodStart.Text = lstPeriods.List(lstPeriods.ListIndex, 1) ' пїЅпїЅпїЅпїЅпїЅпїЅ
-    txtPeriodEnd.Text = lstPeriods.List(lstPeriods.ListIndex, 2)   ' пїЅпїЅпїЅпїЅпїЅ
-    cmbReason.Text = lstPeriods.List(lstPeriods.ListIndex, 3)      ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    txtPeriodStart.Text = lstPeriods.List(lstPeriods.ListIndex, 1)
+    txtPeriodEnd.Text = lstPeriods.List(lstPeriods.ListIndex, 2)
+    cmbReason.Text = lstPeriods.List(lstPeriods.ListIndex, 3)
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ ComboBox пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub cmbReason_Enter()
     Dim wsDSO As Worksheet
     Dim lastRow As Long, i As Long
@@ -399,10 +399,10 @@ Private Sub cmbReason_Enter()
 End Sub
 
 ' =====================================================================
-' пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ (ADD, EDIT, DELETE)
+' (comment normalized)
 ' =====================================================================
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub btnAddPeriod_Click()
     If txtPeriodStart.Text = "" Or txtPeriodEnd.Text = "" Or cmbReason.Text = "" Then
         MsgBox t("form.search_fio.message.fill_period", "Fill in dates and basis."), vbExclamation
@@ -422,7 +422,7 @@ Private Sub btnAddPeriod_Click()
     lastRow = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
     found = False
     
-    ' пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     For i = 2 To lastRow
         If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(selectedLichniyNomer) Then
             found = True
@@ -437,16 +437,16 @@ Private Sub btnAddPeriod_Click()
         Exit Sub
     End If
 
-    ' пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     Dim lastCol As Long
     lastCol = wsDSO.Cells(rowNum, wsDSO.Columns.count).End(xlToLeft).Column
     If lastCol < 4 Then lastCol = 4
 
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     wsDSO.Cells(rowNum, lastCol + 1).value = txtPeriodStart.Text
     wsDSO.Cells(rowNum, lastCol + 2).value = txtPeriodEnd.Text
 
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+    ' (comment normalized)
     Dim oldReasonRaw As String, newReasonRaw As String
     oldReasonRaw = CStr(wsDSO.Cells(rowNum, 4).value)
     
@@ -466,7 +466,7 @@ Private Sub btnAddPeriod_Click()
     txtPeriodStart.SetFocus
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub btnEditPeriod_Click()
     If selectedLichniyNomer = "" Or lstPeriods.ListIndex = -1 Then Exit Sub
     If Not ConfirmPeriodEntry() Then Exit Sub
@@ -478,22 +478,22 @@ Private Sub btnEditPeriod_Click()
     If wsDSO Is Nothing Then Exit Sub
     lastRow = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
     
-    ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ ListBox
+    ' (comment normalized)
     If Not IsNumeric(lstPeriods.List(lstPeriods.ListIndex, 0)) Then Exit Sub
     periodNum = CInt(lstPeriods.List(lstPeriods.ListIndex, 0))
 
     For i = 2 To lastRow
         If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(selectedLichniyNomer) Then
-            ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ
+            ' (comment normalized)
             Dim colIndex As Long
             colIndex = 5 + (periodNum - 1) * 2
             wsDSO.Cells(i, colIndex).value = txtPeriodStart.Text
             wsDSO.Cells(i, colIndex + 1).value = txtPeriodEnd.Text
 
-            ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            ' (comment normalized)
             reasonsArr = Split(wsDSO.Cells(i, 4).value, ",")
             
-            ' пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ (пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ)
+            ' (comment normalized)
             If UBound(reasonsArr) < periodNum - 1 Then
                 ReDim Preserve reasonsArr(periodNum - 1)
             End If
@@ -510,7 +510,7 @@ Private Sub btnEditPeriod_Click()
     Next i
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub btnDeletePeriod_Click()
     If selectedLichniyNomer = "" Or lstPeriods.ListIndex = -1 Then Exit Sub
 
@@ -530,17 +530,17 @@ Private Sub btnDeletePeriod_Click()
             lastCol = wsDSO.Cells(i, wsDSO.Columns.count).End(xlToLeft).Column
             maxPairs = (lastCol - 5 + 1) \ 2
             
-            ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅ
+            ' (comment normalized)
             For k = periodNum To maxPairs - 1
                 wsDSO.Cells(i, 5 + (k - 1) * 2).value = wsDSO.Cells(i, 5 + k * 2).value
                 wsDSO.Cells(i, 5 + (k - 1) * 2 + 1).value = wsDSO.Cells(i, 5 + k * 2 + 1).value
             Next k
             
-            ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            ' (comment normalized)
             wsDSO.Cells(i, 5 + (maxPairs - 1) * 2).value = vbNullString
             wsDSO.Cells(i, 5 + (maxPairs - 1) * 2 + 1).value = vbNullString
 
-            ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+            ' (comment normalized)
             reasonsArr = Split(wsDSO.Cells(i, 4).value, ",")
             If UBound(reasonsArr) >= periodNum - 1 Then
                 For k = periodNum - 1 To UBound(reasonsArr) - 1
@@ -551,7 +551,7 @@ Private Sub btnDeletePeriod_Click()
                     ReDim Preserve reasonsArr(UBound(reasonsArr) - 1)
                     wsDSO.Cells(i, 4).value = Join(reasonsArr, ",")
                 Else
-                    wsDSO.Cells(i, 4).value = "" ' пїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
+                    wsDSO.Cells(i, 4).value = ""
                 End If
             End If
 
@@ -568,7 +568,7 @@ Private Sub btnDeletePeriod_Click()
     Next i
 End Sub
 
-' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ (пїЅпїЅпїЅпїЅпїЅпїЅ) пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
+' (comment normalized)
 Private Sub CleanPeriodsForLichniyRow(wsDSO As Worksheet, rowNum As Long)
     Dim lastCol As Long, lastPeriodCol As Long, j As Long
     lastCol = wsDSO.Cells(rowNum, wsDSO.Columns.count).End(xlToLeft).Column
@@ -641,8 +641,9 @@ Private Function IsLikelyBrokenDirectText(ByVal value As String) As Boolean
     If Len(sample) = 0 Then Exit Function
 
     IsLikelyBrokenDirectText = _
-        InStr(1, sample, "РїС—", vbTextCompare) > 0 Or _
-        InStr(1, sample, "Гђ", vbTextCompare) > 0 Or _
-        InStr(1, sample, "Г‘", vbTextCompare) > 0 Or _
-        InStr(1, sample, "пїЅпїЅпїЅпїЅ", vbTextCompare) > 0
+        InStr(1, sample, ChrW$(1087) & ChrW$(1111), vbBinaryCompare) > 0 Or _
+        InStr(1, sample, ChrW$(208), vbBinaryCompare) > 0 Or _
+        InStr(1, sample, ChrW$(209), vbBinaryCompare) > 0 Or _
+        InStr(1, sample, String$(4, ChrW$(65533)), vbBinaryCompare) > 0
 End Function
+

@@ -297,7 +297,7 @@
   "295": "Apply-JournalPreviewGuardPatch.ps1",
   "296": "Apply-MainOrderSilentDsoValidationPatch.ps1",
   "297": "Repair-MainOrderPipelineHardening.ps1",
-  "298": "Актуальный контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)",
+  "298": "Исторический контрольный срез — 22.12.2026 (аудит и ремедиация DEF-01..DEF-04)",
   "299": "Apply-MainDsoDateFormatPatch.ps1",
   "300": "Install-JournalPreviewGuardSafe.ps1",
   "301": "Repair-MainDsoDateFormatPlacement.ps1",
@@ -309,5 +309,6 @@
   "307": "Apply-OperatorJournalLastMonthPatch.ps1",
   "308": "Apply-PackageRiskWordVisibilityPatch.ps1",
   "309": "Fix-MainDsoDateFormatVbaStructure.ps1",
-  "310": "Test-MainOrderPipelineHardeningSafe.ps1"
+  "310": "Test-MainOrderPipelineHardeningSafe.ps1",
+  "311": "Актуальный контрольный срез — 22.12.2026 (UI/UX ремедиация ленты и форм)"
 }

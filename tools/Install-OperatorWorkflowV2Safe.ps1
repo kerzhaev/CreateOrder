@@ -408,14 +408,14 @@ function Install-IntoWorkbook([string]$TargetPath) {
         $excel.DisplayAlerts = $false
         $excel.AutomationSecurity = 1
         $book = $excel.Workbooks.Open($TargetPath, 0, $false)
-        foreach ($name in @('ModuleLocalization', 'mdlHelper', 'mdlRibbonHandlers', 'mdlWordImport', 'mdlAttractionJournal', 'mdlAttractionJournalRibbon', 'mdlOperatorWorkflowV2', 'mdlMainExport', 'mdlRiskExport', 'mdlRaportExport', 'mdlSpravkaExport')) {
+        foreach ($name in @('ModuleLocalization', 'mdlHelper', 'mdlDataValidation', 'mdlFRPExport', 'mdlRibbonHandlers', 'mdlWordImport', 'mdlAttractionJournal', 'mdlAttractionJournalRibbon', 'mdlOperatorWorkflowV2', 'mdlMainExport', 'mdlRiskExport', 'mdlRaportExport', 'mdlSpravkaExport')) {
             Import-CodeModuleText $book $name (Join-Path $resolvedSource ($name + '.bas'))
         }
         Import-UserForm $book 'frmAttractionTransferPreview' (Join-Path $resolvedSource 'frmAttractionTransferPreview.frm')
         Import-UserForm $book 'frmDsoDocumentPackage' (Join-Path $resolvedSource 'frmDsoDocumentPackage.frm')
         Import-UserForm $book 'frmAttractionJournalStaffPicker' (Join-Path $resolvedSource 'frmAttractionJournalStaffPicker.frm')
         Import-UserForm $book 'frmAttractionJournalNumberList' (Join-Path $resolvedSource 'frmAttractionJournalNumberList.frm')
-        foreach ($activeFormName in @('frmAbout', 'frmLicenseActions', 'frmSelectEmployee', 'frmDataIntegrityCenter', 'frmPersonnelHistoryCenter', 'frmGroupedPersonnelOrderWizard', 'frmEnrollmentWizardV2', 'frmPersonnelActionWizardV2')) {
+        foreach ($activeFormName in @('frmAbout', 'frmLicenseActions', 'frmSelectEmployee', 'frmSearchFIO', 'frmDataIntegrityCenter', 'frmPersonnelHistoryCenter', 'frmGroupedPersonnelOrderWizard', 'frmEnrollmentWizardV2', 'frmPersonnelActionWizardV2')) {
             $activeFormPath = Join-Path $resolvedSource ($activeFormName + '.frm')
             if (Test-Path -LiteralPath $activeFormPath -PathType Leaf) {
                 Import-UserForm $book $activeFormName $activeFormPath
@@ -452,6 +452,8 @@ $workbookCodeModulePath = Join-Path $resolvedWorkbookModules 'ЭтаКнига.b
 $required = @(
     (Join-Path $resolvedSource 'ModuleLocalization.bas'),
     (Join-Path $resolvedSource 'mdlHelper.bas'),
+    (Join-Path $resolvedSource 'mdlDataValidation.bas'),
+    (Join-Path $resolvedSource 'mdlFRPExport.bas'),
     (Join-Path $resolvedSource 'mdlRibbonHandlers.bas'),
     (Join-Path $resolvedSource 'mdlWordImport.bas'),
     (Join-Path $resolvedSource 'mdlAttractionJournal.bas'),

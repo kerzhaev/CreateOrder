@@ -17,6 +17,24 @@
 
 ## 2. Текущее состояние (Active State)
 
+- **2026-12-22 (VBE-компиляция, lint и чистка кракозябр):** исправлена ошибка
+  компиляции `frmAbout` (`Compile error: Variable not defined` на несуществующем
+  `btnClose.Cancel = True`). В `frmAttractionTransferPreview` и
+  `New-OperatorWorkflowFormsDesigner.ps1` устранены runtime-кракозябры
+  `"????? ???????"`/`"??? ?????????"` через `mdlHelper.Ru(...)`.
+  `mdlDataValidation.bas`, `mdlFRPExport.bas`, `ModuleLocalization.bas`
+  (перекрытый `LoadBuiltInLocalization`, 0 непокрытых ключей) и
+  `frmSearchFIO.frm` очищены от mojibake и переведены в чистый Windows-1251
+  (`STATIC_LINT_ISSUES=0`, `PS_SYNTAX_ERRORS=0`). В
+  `Invoke-CreateOrderReleaseGate.ps1` добавлен обязательный первый этап
+  `com-compile-and-legacy-exports` (`Debug -> Compile VBAProject`). Импорт в
+  закрытую `CreateOrder.xlsm` выполнен с backup
+  `CreateOrderBackups/operator-workflow-v2-20261222-032552/CreateOrder.before-operator-workflow-v2.xlsm`
+  (`A0F661A7...` → `870B3906FE1823335CBB80E113A5AC1D7FA427ABB33B51AEB23A0FC30D38934D`).
+  Полный Verify `Trash/release-gate-20261222-032629/report.md`: `exit=0`, все
+  автоматические gates (включая `com-compile-and-legacy-exports`) — `PASS`,
+  `manual-owner-gate=WARN` (`-SkipManual`), Office-процессов нет (`0`).
+
 - **2026-12-22 (UI/UX ремедиация ленты и форм):** устранены 8 сломанных
   `imageMso` в `resources/customUI14.xml` (добавлен регрессионный запрет в
   `Test-RibbonClarity.ps1`; `ICON_VERIFY|total=39|broken=0`) и назначены разные
@@ -1332,6 +1350,8 @@
 - **2026-07-15:** В `CreateOrder.xlsm` безопасно импортированы `ModuleLocalization`, мастер зачисления, модули зачисления/экспорта и правила надбавок после резервной копии `CreateOrderBackups\enrollment-clarity-20260715-212009`. Справочник нормализован до общевойсковых званий от рядового до полковника; выпадающий список исключает дубли. В книге подтверждены БИК, ФИЗО 80/90/100 и скрытие технических листов. После импорта повторно пройден `Test-PersonnelEvents.ps1`. Основной тест зачисления ранее дошёл до завершающих Word-сценариев, но внешняя команда была завершена по лимиту 120 секунд; повтор с лимитом 300 секунд завис в Office и был остановлен. Граф кода обновлён.
 
 - **2026-07-15:** Реализована ревизия пользовательских форм перемещения и исключения: добавлены автоподсказки поиска по ФИО/личному/табельному/внутреннему номеру, компактные блоки полей, явные действия поиска/сохранения/Word и защита от закрытия несохранённой карточки. Для устранения задержек `EnsurePersonnelEventInfrastructure` кэшируется в рамках сеанса. В ходе проверки устранена критическая ошибка импорта: LF-окончания `.frm` заставляли Excel импортировать форму как компонент Type 1, отчего VBE показывал `VERSION`/`Begin` в обычном модуле и выдавал `Invalid outside procedure`; после нормализации CRLF импорт даёт Type 3. Резервная копия перед обновлением: `CreateOrderBackups\personnel-action-autosearch-installed-20260715-221426\CreateOrder.before-personnel-action-autosearch.xlsm`; изолированные тесты мастера и ленты пройдены. Визуальная проверка намеренно не запускалась — пользователь попросил не использовать Computer Use во время работы в Excel.
+
+- **2026-12-22 (VBE compile & lint):** Исправлена ошибка компиляции `frmAbout` (удалён несуществующий `btnClose.Cancel = True`), устранены runtime-кракозябры в `frmAttractionTransferPreview` и `New-OperatorWorkflowFormsDesigner.ps1`, очищены от mojibake и переведены в Windows-1251 `mdlDataValidation.bas`, `mdlFRPExport.bas`, `ModuleLocalization.bas` и `frmSearchFIO.frm` (`STATIC_LINT_ISSUES=0`, `PS_SYNTAX_ERRORS=0`). В `Invoke-CreateOrderReleaseGate.ps1` добавлен обязательный первый этап `com-compile-and-legacy-exports` (`Debug -> Compile VBAProject`). Импорт в `CreateOrder.xlsm` выполнен с backup `CreateOrderBackups/operator-workflow-v2-20261222-032552/CreateOrder.before-operator-workflow-v2.xlsm` (новый SHA: `870B3906FE1823335CBB80E113A5AC1D7FA427ABB33B51AEB23A0FC30D38934D`). Полный Verify `Trash/release-gate-20261222-032629/report.md`: `exit=0`, все автоматические gates `PASS`, `manual-owner-gate=WARN` (`-SkipManual`).
 
 - **2026-12-22 (UI/UX):** Выполнена ремедиация ленты и форм: заменены 8 несуществующих в Excel `imageMso` и разделены иконки 6 документов (`ICON_VERIFY|total=39|broken=0`), добавлена регрессионная проверка в `Test-RibbonClarity.ps1`, кнопка «4. Перенести в ДСО» отделена от «3. Проверить журнал», в `CenterUserFormOnMonitor` добавлена DPI-автопрокрутка, в 8 активных формах настроен `Cancel = True` (`Esc`) и единый `Segoe UI` в `frmSelectEmployee`. Четыре боевые формы ДСО перегенерированы через Excel Designer (`tools/New-OperatorWorkflowFormsDesigner.ps1 -Overwrite`): `oob=0|overlaps=0|tight=0`, кэшированный поиск и `DblClick` в `frmAttractionJournalStaffPicker`. Импорт в `CreateOrder.xlsm` выполнен с backup `CreateOrderBackups/operator-workflow-v2-20261222-031029/CreateOrder.before-operator-workflow-v2.xlsm` (новый SHA: `A0F661A7736EF503DA5544C49FAD860A3200C67DFABB2CA5FBAB7D9EBC2D4AB3`). Защитная проверка не стала удалять непустые ячейки `ДСО!ZX:AAA` (строки 1 и 200–208). Полный Verify `Trash/release-gate-20261222-031127/report.md`: `exit=0`, `manual-owner-gate=WARN` (`-SkipManual`).
 

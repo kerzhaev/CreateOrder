@@ -2,7 +2,49 @@
 
 > Последнее обновление: 22.12.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
 
-## Актуальный контрольный срез — 22.12.2026 (UI/UX ремедиация ленты и форм)
+## Актуальный контрольный срез — 22.12.2026 (VBE-компиляция, lint и чистка кракозябр)
+
+Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE`. Это единственный нормативный
+срез текущей основной книги; более ранние SHA ниже сохранены как история и не
+являются основанием для открытия другой книги.
+
+- Фактически импортирована и проверена именно
+  `C:\Users\Nachfin\Desktop\Projets\CreateOrder\CreateOrder.xlsm`.
+- Итоговый SHA-256 основной книги:
+  `870B3906FE1823335CBB80E113A5AC1D7FA427ABB33B51AEB23A0FC30D38934D`.
+- Backup непосредственно перед последним импортом:
+  `CreateOrderBackups/operator-workflow-v2-20261222-032552/CreateOrder.before-operator-workflow-v2.xlsm`;
+  SHA backup:
+  `A0F661A7736EF503DA5544C49FAD860A3200C67DFABB2CA5FBAB7D9EBC2D4AB3`.
+- Свежий Verify gate:
+  [report.md](../Trash/release-gate-20261222-032629/report.md),
+  [report.json](../Trash/release-gate-20261222-032629/report.json),
+  `exit=0`. В release-gate **навсегда добавлен** обязательный первый этап
+  `com-compile-and-legacy-exports` (`Debug -> Compile VBAProject` + 4 Word-маршрута).
+  Все автоматические gates — `PASS`; `manual-owner-gate=WARN` (`-SkipManual`).
+- После gate `EXCEL.EXE` и `WINWORD.EXE` отсутствуют (`0`).
+
+### Что исправлено в срезе VBE-компиляции и кракозябр 22.12.2026
+
+- **Compile error в `frmAbout`:** удалена ошибочная строка
+  `btnClose.Cancel = True` (`frmAbout.frx` не содержит контрола `btnClose`).
+  Проверка всех 16 форм подтвердила отсутствие других битых ссылок на контролы.
+- **Runtime-кракозябры в `frmAttractionTransferPreview`:** строковые fallback'и
+  `"????? ???????"` и `"??? ?????????"` заменены на `mdlHelper.Ru(...)` в форме
+  и в `tools/New-OperatorWorkflowFormsDesigner.ps1`.
+- **Кодировка Windows-1251 и чистка mojibake:** `mdlDataValidation.bas`,
+  `mdlFRPExport.bas`, `ModuleLocalization.bas` (очищен перекрытый старый блок
+  `LoadBuiltInLocalization`, 0 непокрытых ключей) и `frmSearchFIO.frm`
+  очищены от кракозябр/битых комментариев, детекторы переведены на `ChrW$`,
+  все файлы сохранены в Windows-1251. Статический lint: `STATIC_LINT_ISSUES=0`
+  (0 пропусков `Option Explicit`, 0 UTF-8 не-ASCII `.bas`/`.frm`, 0 mojibake).
+- **PowerShell/XML lint:** 0 синтаксических ошибок во всех `tools/*.ps1`,
+  `customUI14.xml` валиден.
+- **Примечание о дубликате символа (не мешает компиляции):** в двух модулях
+  есть `GetPaymentTypeConfig` (`mdlPaymentTypes.bas:54` и
+  `mdlReferenceData.bas:180`) — вызываются через явный префикс модуля.
+
+## Исторический контрольный срез — 22.12.2026 (UI/UX ремедиация ленты и форм)
 
 Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE`. Это единственный нормативный
 срез текущей основной книги; более ранние SHA ниже сохранены как история и не

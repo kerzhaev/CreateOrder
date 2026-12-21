@@ -55,7 +55,6 @@ Private Sub UserForm_Initialize()
     
     ' Обновляем интерфейс
     UpdateLicenseStatusUI
-    btnClose.Cancel = True
     mdlHelper.CenterUserFormOnMonitor Me
 End Sub
 
