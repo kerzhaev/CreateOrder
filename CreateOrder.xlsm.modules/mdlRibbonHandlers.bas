@@ -42,14 +42,18 @@ End Function
 
 ' Handler for main order
 Sub RunMainExport(control As IRibbonControl)
+    Dim previousScreenUpdating As Boolean
+    Dim screenUpdatingCaptured As Boolean
     On Error GoTo ErrorHandler
     If Not modActivation.CheckLicenseAndPrompt() Then Exit Sub
+    previousScreenUpdating = Application.ScreenUpdating
+    screenUpdatingCaptured = True
     Application.ScreenUpdating = False
     Call mdlMainExport.ExportToWordFromStaffByLichniyNomer
-    Application.ScreenUpdating = True
+    Application.ScreenUpdating = previousScreenUpdating
     Exit Sub
 ErrorHandler:
-    Application.ScreenUpdating = True
+    If screenUpdatingCaptured Then Application.ScreenUpdating = previousScreenUpdating
     MsgBox tf("ribbon.error.main_export", "Ошибка при создании основного приказа: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
 End Sub
 
@@ -66,35 +70,60 @@ ErrorHandler:
     MsgBox tf("ribbon.error.spravka_export", "Ошибка при создании справки: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
 End Sub
 
-' Handler for report (raport) with CHOICE
+' Compatibility handler for callers that still expect the old choice dialog.
 Sub RunRaportExport(control As IRibbonControl)
     On Error GoTo ErrorHandler
-    If Not modActivation.CheckLicenseAndPrompt() Then Exit Sub
-    
+
     Dim choice As VbMsgBoxResult
-    choice = MsgBox(t("ribbon.raport.choice_text", "Какой рапорт необходимо сформировать?" & vbCrLf & vbCrLf & _
-                    "Да - Рапорт на ДСО (Сутки отдыха)" & vbCrLf & _
-                    "Нет - Рапорт на РИСК (Денежная выплата)" & vbCrLf & _
-                    "Отмена - Выход"), vbYesNoCancel + vbQuestion, t("ribbon.raport.choice_title", "Выбор типа рапорта"))
-    
+    choice = MsgBox(t("ribbon.raport.choice_text", "Which report should be created?" & vbCrLf & vbCrLf & _
+                    "Yes - DSO report" & vbCrLf & _
+                    "No - risk payment report" & vbCrLf & _
+                    "Cancel - exit"), vbYesNoCancel + vbQuestion, t("ribbon.raport.choice_title", "Report type"))
     If choice = vbCancel Then Exit Sub
-    
-    Application.ScreenUpdating = False
-    
+
     If choice = vbYes Then
-        ' Если нажали ДА - формируем обычный рапорт на отгулы
-        Call mdlRaportExport.ExportToWordRaportFromTemplateByLichniyNomer("DSO")
+        RunRaportExportByMode "DSO"
     Else
-        ' Если нажали НЕТ - формируем рапорт на риск (2%)
-        Call mdlRaportExport.ExportToWordRaportFromTemplateByLichniyNomer("Risk")
+        RunRaportExportByMode "Risk"
     End If
-    
-    Application.ScreenUpdating = True
     Exit Sub
 
 ErrorHandler:
-    Application.ScreenUpdating = True
-    MsgBox tf("ribbon.error.raport_export", "Ошибка при создании рапорта: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
+    MsgBox tf("ribbon.error.raport_export", "Error while creating report: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Error")
+End Sub
+
+Public Sub RunRaportDsoClick(control As IRibbonControl)
+    RunRaportExportByMode "DSO"
+End Sub
+
+Public Sub RunRaportRiskClick(control As IRibbonControl)
+    RunRaportExportByMode "Risk"
+End Sub
+
+Private Sub RunRaportExportByMode(ByVal reportMode As String)
+    Dim oldScreenUpdating As Boolean
+
+    On Error GoTo ErrorHandler
+    oldScreenUpdating = Application.ScreenUpdating
+    If Not modActivation.CheckLicenseAndPrompt() Then GoTo CleanExit
+
+    Application.ScreenUpdating = False
+    Select Case UCase$(Trim$(reportMode))
+        Case "DSO"
+            Call mdlRaportExport.ExportToWordRaportFromTemplateByLichniyNomer("DSO")
+        Case "RISK"
+            Call mdlRaportExport.ExportToWordRaportFromTemplateByLichniyNomer("Risk")
+        Case Else
+            Err.Raise 5, , "Unsupported report mode."
+    End Select
+
+CleanExit:
+    Application.ScreenUpdating = oldScreenUpdating
+    Exit Sub
+
+ErrorHandler:
+    Application.ScreenUpdating = oldScreenUpdating
+    MsgBox tf("ribbon.error.raport_export", "Error while creating report: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Error")
 End Sub
 
 ' Handler for "OrderForRisk" button
@@ -246,18 +275,20 @@ Public Sub OnManageReferencesClick(control As IRibbonControl)
     Dim wsRef As Worksheet
     On Error Resume Next
     Set wsRef = ThisWorkbook.Sheets(mdlReferenceData.SHEET_REF_PAYMENT_TYPES)
+    On Error GoTo ErrorHandler
     If wsRef Is Nothing Then
-        MsgBox t("ribbon.references.not_found", "Лист справочников не найден."), vbInformation, t("ribbon.references.title", "Справочники")
+        MsgBox t("ribbon.references.not_found", "Reference sheet was not found."), vbInformation, t("ribbon.references.title", "References")
     Else
+        wsRef.Visible = xlSheetVisible
         wsRef.Activate
         wsRef.Cells(1, 1).Select
+        Application.StatusBar = t("ribbon.references.edit_hint", "Edit this reference sheet. It will be hidden after you leave it.")
     End If
-    On Error GoTo ErrorHandler
     Application.ScreenUpdating = True
     Exit Sub
 ErrorHandler:
     Application.ScreenUpdating = True
-    MsgBox tf("ribbon.error.references", "Ошибка при открытии справочников: {error}", "{error}", Err.description), vbCritical, t("common.error", "Ошибка")
+    MsgBox tf("ribbon.error.references", "Error while opening references: {error}", "{error}", Err.Description), vbCritical, t("common.error", "Error")
 End Sub
 
 Public Sub OnOpenPaymentsSheetClick(control As IRibbonControl)

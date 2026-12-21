@@ -10,13 +10,13 @@ Attribute VB_Name = "mdlPaymentTypes"
 Option Explicit
 
 ' Constants
-Public Const DEFAULT_TEMPLATE As String = "РЁР°Р±Р»РѕРЅ_РЈРЅРёРІРµСЂСЃР°Р»СЊРЅС‹Р№.docx"
+Public Const DEFAULT_TEMPLATE As String = "Шаблон_Универсальный.docx"
 
 ' Type for payment type configuration
 Public Type PaymentTypeConfig
     typeName As String              ' "Drivers CDE"
     TypeCode As String              ' "DRIVER_SDE"
-    WordTemplate As String          ' "РЁР°Р±Р»РѕРЅ_Р’РѕРґРёС‚РµР»Рё.docx"
+    WordTemplate As String          ' "Шаблон_Водители.docx"
     Description As String           ' Description
     RuleCode As String              ' Optional calculation rule
     EligibilityRule As String       ' Optional eligibility rule for payments sheet
@@ -86,7 +86,7 @@ Public Function GetPaymentTypeConfig(ByVal paymentType As String) As PaymentType
         config.typeName = paymentType
         config.TypeCode = ""
         config.WordTemplate = DEFAULT_TEMPLATE
-        config.Description = "РўРёРї РІС‹РїР»Р°С‚С‹: " & paymentType
+        config.Description = "Тип выплаты: " & paymentType
         config.RuleCode = ""
         config.EligibilityRule = ""
         config.EligibilitySeverity = ""
@@ -102,7 +102,7 @@ ErrorHandler:
     config.typeName = paymentType
     config.TypeCode = ""
     config.WordTemplate = DEFAULT_TEMPLATE
-    config.Description = "РўРёРї РІС‹РїР»Р°С‚С‹: " & paymentType
+    config.Description = "Тип выплаты: " & paymentType
     config.RuleCode = ""
     config.EligibilityRule = ""
     config.EligibilitySeverity = ""

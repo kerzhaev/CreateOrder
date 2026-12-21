@@ -74,6 +74,12 @@ function Assert-Contains {
     if ($Text -notlike "*$Expected*") { throw $Message }
 }
 
+function Release-ComObject([object]$Value) {
+    if ($null -ne $Value -and [Runtime.InteropServices.Marshal]::IsComObject($Value)) {
+        try { [void][Runtime.InteropServices.Marshal]::FinalReleaseComObject($Value) } catch {}
+    }
+}
+
 if (Get-Process EXCEL, WINWORD -ErrorAction SilentlyContinue) {
     throw 'Excel or Word is running. Close Office applications before the personnel V2 E2E test.'
 }
@@ -351,21 +357,24 @@ End Function
     Assert-Contains $exclusionText 'Дополнительный отпуск за текущий год: не использован' 'V2 exclusion DOCX omitted additional leave status.'
 
     $workbook.Close($false)
+    Release-ComObject $workbook
     $workbook = $null
     $excel.Quit()
+    Release-ComObject $excel
     $excel = $null
     Write-Output "PERSONNEL_ACTION_V2_E2E_OK|$transferPath|$exclusionPath"
 } finally {
-    if ($null -ne $workbook) { try { $workbook.Close($false) } catch {} }
-    if ($null -ne $excel) { try { $excel.Quit() } catch {} }
+    if ($null -ne $workbook) { try { $workbook.Close($false) } catch {}; Release-ComObject $workbook }
+    if ($null -ne $excel) { try { $excel.Quit() } catch {}; Release-ComObject $excel }
     [GC]::Collect()
     [GC]::WaitForPendingFinalizers()
 }
 
-for ($attempt = 1; $attempt -le 20 -and (Get-Process EXCEL, WINWORD -ErrorAction SilentlyContinue); $attempt++) {
+for ($attempt = 1; $attempt -le 120 -and @(Get-Process EXCEL, WINWORD -ErrorAction SilentlyContinue).Count -gt 0; $attempt++) {
     Start-Sleep -Milliseconds 250
 }
 
-if (Get-Process EXCEL, WINWORD -ErrorAction SilentlyContinue) {
-    throw 'Office process remained running after the personnel V2 E2E test.'
+if (@(Get-Process EXCEL, WINWORD -ErrorAction SilentlyContinue).Count -gt 0) {
+    $remaining = @(Get-Process EXCEL, WINWORD -ErrorAction SilentlyContinue | ForEach-Object { "$($_.ProcessName)#$($_.Id)" }) -join ', '
+    throw "Office process remained running after the personnel V2 E2E test: $remaining"
 }

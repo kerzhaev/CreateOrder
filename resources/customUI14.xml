@@ -2,92 +2,108 @@
   <ribbon>
     <tabs>
       <tab id="customTab" getLabel="GetRibbonLabel">
-        <group id="docsGroup" getLabel="GetRibbonLabel">
-          <!-- Первый и самый заметный документ: список строится прямо из ДСО. -->
-          <button id="attractionListExport" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenAttractionListClick" imageMso="FileSaveAsWordDocx" size="large"/>
-          <menu id="documentOtherMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="FileNew" size="large">
-            <button id="mainExport" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunMainExport" imageMso="FileNew"/>
-            <menuSeparator id="documentOtherSeparator"/>
-            <button id="spravkaExport" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunSpravkaExport" imageMso="FileProperties"/>
-            <button id="raportExport" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunRaportExport" imageMso="FileSaveAs"/>
+        <group id="journalGroup" getLabel="GetOperatorRibbonLabel">
+          <button id="journalOpen" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorJournalOpenClick" imageMso="WorksheetMove" size="large"/>
+          <menu id="journalFillMenu" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" imageMso="ContactInsert" size="large">
+            <button id="journalAddEmployees" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorJournalFillClick" imageMso="ContactInsert"/>
+            <button id="journalSelectFromStaff" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorJournalSelectFromStaffClick" imageMso="FindDialog"/>
+            <menuSeparator id="journalFillSeparator"/>
+            <button id="journalLoadLastMonth" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorJournalLoadLastMonthClick" imageMso="CalendarInsert"/>
+            <menuSeparator id="journalRemoveSeparator"/>
+            <button id="journalRemoveSelected" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorJournalRemoveSelectedClick" imageMso="Delete"/>
+            <button id="journalCancelPreview" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorJournalCancelClick" imageMso="CancelRequest"/>
           </menu>
+          <button id="journalCheck" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorJournalCheckClick" imageMso="PrintPreviewAndPrint" size="large"/>
+          <button id="journalTransfer" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorJournalTransferClick" imageMso="AcceptInvitation" size="large"/>
         </group>
 
-        <group id="paymentsGroup" getLabel="GetRibbonLabel">
-          <button id="openPaymentsSheet" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenPaymentsSheetClick" imageMso="WorksheetMove" size="large"/>
-          <button id="paymentsCreatePackage" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsCreatePackageClick" imageMso="CreateListFromSelection" size="large"/>
-          <menu id="paymentsOperationsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="TablePropertiesDialog" size="large">
-            <button id="paymentsSelectEmployee" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsSelectEmployeeClick" imageMso="FindDialog"/>
-            <button id="paymentsPasteNumbers" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsPasteNumbersClick" imageMso="PasteAsText"/>
-            <menuSeparator id="paymentsOperationsSeparator"/>
-            <menu id="paymentsToolsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="TablePropertiesDialog">
-              <button id="paymentsFillShared" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsFillSharedClick" imageMso="TableInsertRowsAbove"/>
-              <button id="paymentsRecalc" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsRecalcClick" imageMso="CalculateSheet"/>
-              <button id="paymentsPreview" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsPreviewClick" imageMso="PrintPreviewAndPrint"/>
-              <button id="paymentsExportDocx" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsExportDocxClick" imageMso="FileSaveAsWordDocx"/>
-              <button id="paymentsOpenFolder" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenWorkbookFolderClick" imageMso="FileOpen"/>
+        <group id="dsoPreparationGroup" getLabel="GetOperatorRibbonLabel">
+          <button id="dsoOpen" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorDsoOpenClick" imageMso="WorksheetMove" size="large"/>
+          <button id="dsoImportWord" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorDsoImportWordClick" imageMso="TextFromFileInsert" size="large"/>
+          <button id="dsoCheck" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorDsoCheckClick" imageMso="Spelling" size="large"/>
+        </group>
+
+        <group id="dsoDocumentsGroup" getLabel="GetOperatorRibbonLabel">
+          <splitButton id="dsoDocumentPackageSplit" size="large">
+            <button id="dsoDocumentPackage" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnDsoDocumentPackageClick" imageMso="FileSaveAsWordDocx"/>
+            <menu id="dsoDocumentQuickMenu" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" imageMso="FileSaveAsWordDocx">
+              <button id="mainExport" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="RunMainExport" imageMso="FileSaveAsWordDocx"/>
+              <button id="riskOrder" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnRiskOrderClick" imageMso="FileSaveAsWordDocx"/>
+              <button id="raportDsoExport" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="RunRaportDsoClick" imageMso="FileSaveAsWordDocx"/>
+              <button id="raportRiskExport" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="RunRaportRiskClick" imageMso="FileSaveAsWordDocx"/>
+              <button id="spravkaExport" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="RunSpravkaExport" imageMso="FileSaveAsWordDocx"/>
+              <button id="attractionListExport" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOpenAttractionListClick" imageMso="FileSaveAsWordDocx"/>
             </menu>
-          </menu>
-          <menu id="allowancesMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="TableDesign" size="large">
-            <button id="riskOrder" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnRiskOrderClick" imageMso="AccountingFormat"/>
-            <menuSeparator id="sep1"/>
-            <button id="mnuExportAllowances" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnExportAllowancesClick" imageMso="FileSaveAs"/>
+          </splitButton>
+          <button id="dsoOpenFolder" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnOperatorOpenOutputFolderClick" imageMso="FileOpen" size="large"/>
+        </group>
+
+        <group id="allowancesGroup" getLabel="GetOperatorRibbonLabel">
+          <menu id="allowancesPrepareMenu" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" imageMso="TableDesign" size="large">
+            <button id="openPaymentsSheet" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenPaymentsSheetClick" imageMso="WorksheetMove"/>
             <button id="mnuMassImport" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnMassImportEmployeesClick" imageMso="GroupSmartArtAdd"/>
             <button id="mnuSelectEmp" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnSelectEmployeeClick" imageMso="FindDialog"/>
-            <menuSeparator id="sep2"/>
+          </menu>
+          <button id="allowancesExport" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" onAction="OnExportAllowancesClick" imageMso="FileSaveAs" size="large"/>
+        </group>
+
+        <group id="dataGroup" getLabel="GetOperatorRibbonLabel">
+          <menu id="dataReportsMenu" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" imageMso="ExcelSpreadsheetInsert" size="large">
+            <button id="importData" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunImportData" imageMso="ImportExcel"/>
+            <button id="excelReport" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPeriodsReportClick" imageMso="ExcelSpreadsheetInsert"/>
+            <button id="validateZP12" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunValidateZP12" imageMso="FileDocumentInspect"/>
+          </menu>
+          <menu id="dataChecksMenu" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" imageMso="Spelling" size="large">
+            <button id="smartValidate" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunSmartValidation" imageMso="Spelling"/>
+          </menu>
+          <menu id="dataServiceMenu" getLabel="GetOperatorRibbonLabel" getScreentip="GetOperatorRibbonScreentip" getSupertip="GetOperatorRibbonSupertip" imageMso="ControlsGallery" size="large">
             <button id="mnuReferences" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnManageReferencesClick" imageMso="AccessTableContacts"/>
+            <button id="showSettings" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="ShowSettings" imageMso="ControlsGallery"/>
+            <button id="showAbout" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunShowAbout" imageMso="Info"/>
           </menu>
         </group>
 
-        <group id="staffGroup" getLabel="GetRibbonLabel">
-          <button id="openEnrollmentForm" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenEnrollmentFormClick" imageMso="ContactInsertFromOutlook" size="large"/>
-          <menu id="enrollmentOperationsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="DataFormAddRecord" size="large">
-            <button id="enrollmentSaveAndPrepare" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentSaveAndPrepareClick" imageMso="FileSaveAsWordDocx"/>
-            <menuSeparator id="enrollmentSaveSeparator"/>
-            <button id="enrollmentRefreshForm" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentRefreshFormClick" imageMso="SpellingAndGrammar"/>
-            <button id="enrollmentSaveForm" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentSaveFormClick" imageMso="FileSave"/>
-            <button id="enrollmentSaveAndGeneratePayments" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentSaveAndGeneratePaymentsClick" imageMso="DataFormAddRecord"/>
-            <button id="enrollmentSaveAndContinuePackage" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentSaveAndContinuePackageClick" imageMso="ContactInsert"/>
-            <menuSeparator id="enrollmentJournalSeparator"/>
-            <menu id="enrollmentJournalMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="ReviewShowMarkupBalloonMenu">
-              <button id="openEnrollmentSheet" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenEnrollmentSheetClick" imageMso="WorksheetMove"/>
-              <button id="openSelectedEnrollmentRow" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentOpenSelectedClick" imageMso="ContactInsertFromOutlook"/>
-              <button id="continueEnrollmentPackage" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentContinuePackageClick" imageMso="ContactInsert"/>
-              <button id="exportSelectedEnrollmentPackage" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentExportSelectedClick" imageMso="FileSaveAsWordDocx"/>
-              <button id="exportEnrollmentPackageById" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentExportByDraftIdClick" imageMso="FileSaveAsWordDocx"/>
-              <button id="enrollmentRefresh" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentRefreshClick" imageMso="RefreshAll"/>
-              <button id="enrollmentValidate" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentValidateClick" imageMso="SpellingAndGrammar"/>
-              <button id="enrollmentTransfer" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentTransferClick" imageMso="DataFormAddRecord"/>
-              <button id="enrollmentClearForm" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentClearFormClick" imageMso="Clear"/>
+        <group id="systemGroup" getLabel="GetOperatorRibbonLabel">
+          <menu id="personnelOperationsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="ContactInsertFromOutlook" size="large">
+            <menu id="enrollmentOperationsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="DataFormAddRecord">
+              <button id="openEnrollmentForm" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenEnrollmentFormClick" imageMso="ContactInsertFromOutlook"/>
+              <menuSeparator id="enrollmentSaveSeparator"/>
+              <button id="enrollmentSaveAndPrepare" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentSaveAndPrepareClick" imageMso="FileSaveAsWordDocx"/>
+              <button id="enrollmentRefreshForm" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentRefreshFormClick" imageMso="SpellingAndGrammar"/>
+              <button id="enrollmentSaveForm" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentSaveFormClick" imageMso="FileSave"/>
+              <button id="enrollmentSaveAndGeneratePayments" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentSaveAndGeneratePaymentsClick" imageMso="DataFormAddRecord"/>
+              <button id="enrollmentSaveAndContinuePackage" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentSaveAndContinuePackageClick" imageMso="ContactInsert"/>
+              <menuSeparator id="enrollmentJournalSeparator"/>
+              <menu id="enrollmentJournalMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="ReviewShowMarkupBalloonMenu">
+                <button id="openEnrollmentSheet" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenEnrollmentSheetClick" imageMso="WorksheetMove"/>
+                <button id="openSelectedEnrollmentRow" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentOpenSelectedClick" imageMso="ContactInsertFromOutlook"/>
+                <button id="continueEnrollmentPackage" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentContinuePackageClick" imageMso="ContactInsert"/>
+                <button id="exportSelectedEnrollmentPackage" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentExportSelectedClick" imageMso="FileSaveAsWordDocx"/>
+                <button id="exportEnrollmentPackageById" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentExportByDraftIdClick" imageMso="FileSaveAsWordDocx"/>
+                <button id="enrollmentRefresh" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentRefreshClick" imageMso="RefreshAll"/>
+                <button id="enrollmentValidate" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentValidateClick" imageMso="SpellingAndGrammar"/>
+                <button id="enrollmentTransfer" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentTransferClick" imageMso="DataFormAddRecord"/>
+                <button id="enrollmentClearForm" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnEnrollmentClearFormClick" imageMso="Clear"/>
+              </menu>
             </menu>
-          </menu>
-          <menu id="personnelActionsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="ContactInsertFromOutlook" size="large">
+            <menuSeparator id="personnelOperationsSeparator"/>
             <button id="openPersonnelActionsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenPersonnelActionsMenuClick" imageMso="ContactInsertFromOutlook"/>
             <button id="openPersonnelHistoryCenter" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenPersonnelHistoryCenterClick" imageMso="History"/>
-            <menuSeparator id="personnelActionsSeparator"/>
             <menu id="personnelDocumentsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="FileSaveAsWordDocx">
               <button id="openGroupedPersonnelOrder" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenGroupedPersonnelOrderClick" imageMso="FileSaveAsWordDocx"/>
             </menu>
-          </menu>
-        </group>
-
-        <group id="dataGroup" getLabel="GetRibbonLabel">
-          <button id="importData" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunImportData" imageMso="ImportExcel" size="large"/>
-          <button id="importWordRaport" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunWordRaportImport" imageMso="TextFromFileInsert" size="large"/>
-          <menu id="reportsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="ExcelSpreadsheetInsert" size="large">
-            <button id="excelReport" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPeriodsReportClick" imageMso="ExcelSpreadsheetInsert"/>
-            <menuSeparator id="reportsSeparator"/>
-            <button id="validateZP12" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunValidateZP12" imageMso="FileDocumentInspect"/>
-          </menu>
-        </group>
-
-        <group id="systemGroup" getLabel="GetRibbonLabel">
-          <button id="smartValidate" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunSmartValidation" imageMso="Spelling" size="large"/>
-          <menu id="systemToolsMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="ControlsGallery" size="large">
             <button id="openDataIntegrityCenter" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenDataIntegrityCenterClick" imageMso="Spelling"/>
-            <menuSeparator id="systemToolsSeparator"/>
-            <button id="showSettings" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="ShowSettings" imageMso="ControlsGallery"/>
-            <button id="showAbout" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="RunShowAbout" imageMso="Info"/>
+          </menu>
+          <menu id="paymentPackagesMenu" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" imageMso="TablePropertiesDialog" size="large">
+            <button id="paymentsCreatePackage" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsCreatePackageClick" imageMso="CreateListFromSelection"/>
+            <button id="paymentsSelectEmployee" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsSelectEmployeeClick" imageMso="FindDialog"/>
+            <button id="paymentsPasteNumbers" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsPasteNumbersClick" imageMso="PasteAsText"/>
+            <menuSeparator id="paymentPackagesSeparator"/>
+            <button id="paymentsFillShared" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsFillSharedClick" imageMso="TableInsertRowsAbove"/>
+            <button id="paymentsRecalc" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsRecalcClick" imageMso="CalculateSheet"/>
+            <button id="paymentsPreview" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsPreviewClick" imageMso="PrintPreviewAndPrint"/>
+            <button id="paymentsExportDocx" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnPaymentsExportDocxClick" imageMso="FileSaveAsWordDocx"/>
+            <button id="paymentsOpenFolder" getLabel="GetRibbonLabel" getScreentip="GetRibbonScreentip" getSupertip="GetRibbonSupertip" onAction="OnOpenWorkbookFolderClick" imageMso="FileOpen"/>
           </menu>
         </group>
       </tab>

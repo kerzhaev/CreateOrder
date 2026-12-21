@@ -36,9 +36,9 @@
     "semantic_hash": ""
   },
   "Build-Release.ps1": {
-    "mtime": 1788032003.240266,
-    "seen": 1788050426.1120913,
-    "ast_hash": "11161c0cd481e6c979f8373f0c2ff6ac",
+    "mtime": 1793794763.180436,
+    "seen": 1796560507.3090148,
+    "ast_hash": "24f66cf2f65d6fd1f242bea60b70d7bd",
     "semantic_hash": ""
   },
   "Build-Ribbon.ps1": {
@@ -72,9 +72,9 @@
     "semantic_hash": ""
   },
   ".spec/PROJECT_CONTEXT.md": {
-    "mtime": 1788707134.2205122,
-    "seen": 1788707153.510636,
-    "ast_hash": "80827bdb6d527fefdeda80c0ab4c0f7e",
+    "mtime": 1795870028.3720245,
+    "seen": 1796560507.3092275,
+    "ast_hash": "53580c8730ece44e99c0d62e5cec41b4",
     "semantic_hash": ""
   },
   ".spec/archive/implementation-instructions.md": {
@@ -234,9 +234,9 @@
     "semantic_hash": ""
   },
   "docs/UserGuide.md": {
-    "mtime": 1788705942.7377565,
-    "seen": 1788707027.597943,
-    "ast_hash": "68eea7ee35ffe386b85510dcdfe65007",
+    "mtime": 1795870028.423024,
+    "seen": 1796560507.3092988,
+    "ast_hash": "9d22b2edbcb009ab015c6230bfc36045",
     "semantic_hash": ""
   },
   ".spec/tasks/enrollment-allowance-rules/plan.md": {
@@ -252,9 +252,9 @@
     "semantic_hash": ""
   },
   "Test-PersonnelEvents.ps1": {
-    "mtime": 1784473081.8468602,
-    "seen": 1788008783.6895196,
-    "ast_hash": "261c4013bcdefdd2f7ac37315740bbfc",
+    "mtime": 1793797514.1143718,
+    "seen": 1796560507.3090205,
+    "ast_hash": "b34486ed539d33b37c6d296a9a7f07f5",
     "semantic_hash": ""
   },
   "tools/Repair-FilterDatabaseNames.ps1": {
@@ -306,9 +306,9 @@
     "semantic_hash": ""
   },
   "docs/PROJECT_STATUS.md": {
-    "mtime": 1788707134.2190113,
-    "seen": 1788707153.510695,
-    "ast_hash": "a516ed79c8c7fa48fff981ad447c18cf",
+    "mtime": 1795870028.4220235,
+    "seen": 1796560507.3092954,
+    "ast_hash": "ef291b9cffbfa6cd7e92a56d4cef1821",
     "semantic_hash": ""
   },
   "docs/SESSION_HANDOFF_2026-07-14.md": {
@@ -1206,9 +1206,9 @@
     "semantic_hash": ""
   },
   "docs/WORKSPACE_LAYOUT.md": {
-    "mtime": 1786298082.6314764,
-    "seen": 1788008783.6899474,
-    "ast_hash": "b99650798f08a62b244bf3c037c90701",
+    "mtime": 1793826423.599828,
+    "seen": 1796560507.3092995,
+    "ast_hash": "d9768ec3684b00c4d76dac6f94139d9d",
     "semantic_hash": ""
   },
   "tools/Connect-EnrollmentWizardV2Logic.ps1": {
@@ -1266,9 +1266,9 @@
     "semantic_hash": ""
   },
   "tools/Test-EnrollmentWizardV2Designer.ps1": {
-    "mtime": 1788007935.5272603,
-    "seen": 1788008783.6895366,
-    "ast_hash": "997aee2373d77b1d9b3eba72db6a2894",
+    "mtime": 1795870028.4190238,
+    "seen": 1796560507.309075,
+    "ast_hash": "6e1b643f6fc5f02df277ab7d64500c4f",
     "semantic_hash": ""
   },
   "tools/Test-EnrollmentWizardV2Logic.ps1": {
@@ -1278,9 +1278,9 @@
     "semantic_hash": ""
   },
   "tools/Test-PersonnelActionWizardV2Designer.ps1": {
-    "mtime": 1788023571.0999136,
-    "seen": 1788050426.112135,
-    "ast_hash": "3f864aaeb7226b142ec0944bbf73b69f",
+    "mtime": 1795868165.402548,
+    "seen": 1796560507.3090816,
+    "ast_hash": "94f1118deb59fb64adf1a9190273eff4",
     "semantic_hash": ""
   },
   "tools/Test-PersonnelActionWizardV2Safe.ps1": {
@@ -1349,12 +1349,6 @@
     "ast_hash": "7d792114167362d4278590921cfcefc7",
     "semantic_hash": ""
   },
-  "Trash/2026-08-09_test-sandboxes/README.md": {
-    "mtime": 1786298082.630475,
-    "seen": 1788008783.6899362,
-    "ast_hash": "fd612cd09b53eab06de0adb33962202f",
-    "semantic_hash": ""
-  },
   "graphify-out/memory/query_20260829_010016_\u043a\u0430\u043a_\u0435\u0449\u0435_\u043c\u043e\u0436\u043d\u043e_\u0443_\u0443\u043b\u0443\u0447\u0448\u0438\u0442\u044c_\u043d\u0430\u0448\u0443_\u043f\u0440\u043e\u0433\u0440\u0430\u043c\u043c\u0443__\u043a\u0430\u043a\u0438\u0435_\u0442\u0432\u043e.md": {
     "mtime": 1787965216.3446734,
     "seen": 1788008783.6899502,
@@ -1404,9 +1398,9 @@
     "semantic_hash": ""
   },
   "tools/Invoke-CreateOrderReleaseGate.ps1": {
-    "mtime": 1788045537.931183,
-    "seen": 1788050426.1121151,
-    "ast_hash": "b8efa84626be740227c8f74ee9c09a54",
+    "mtime": 1793805615.5427856,
+    "seen": 1796560507.3090508,
+    "ast_hash": "4af5c21263995a4ce17c7a5cec7f98bd",
     "semantic_hash": ""
   },
   "tools/New-DataIntegrityCenterDesigner.ps1": {
@@ -1428,9 +1422,9 @@
     "semantic_hash": ""
   },
   "tools/Test-DataIntegrityCenterDesigner.ps1": {
-    "mtime": 1788030356.7814503,
-    "seen": 1788050426.1121233,
-    "ast_hash": "f94609f2eefb9c90b8e880ca387f2003",
+    "mtime": 1795868165.4015486,
+    "seen": 1796560507.3090675,
+    "ast_hash": "a59198aea4d11fe40750de8f59a9d396",
     "semantic_hash": ""
   },
   "tools/Test-GroupedPersonnelOrderSafe.ps1": {
@@ -1452,15 +1446,15 @@
     "semantic_hash": ""
   },
   "tools/Test-PersonnelHistoryCenterDesigner.ps1": {
-    "mtime": 1788036561.4389546,
-    "seen": 1788050426.1121373,
-    "ast_hash": "2daab576989f05e3d66cefc294c255ad",
+    "mtime": 1795868165.4075477,
+    "seen": 1796560507.309085,
+    "ast_hash": "32a8e68470cb31735068c3c6fcc5b495",
     "semantic_hash": ""
   },
   "tools/Test-PersonnelHistoryCenterSafe.ps1": {
-    "mtime": 1788035533.3452883,
-    "seen": 1788050426.112138,
-    "ast_hash": "c454de17ecdf16ef6d9f3c15684ed879",
+    "mtime": 1795859032.090543,
+    "seen": 1796560507.3090858,
+    "ast_hash": "17e71937e2b2ced3a123b45ada396558",
     "semantic_hash": ""
   },
   ".spec/tasks/createorder-p1-p6-luna-implementation-runbook-2026-08-29.md": {
@@ -1482,9 +1476,9 @@
     "semantic_hash": ""
   },
   ".spec/tasks/p3-unified-release-gate.md": {
-    "mtime": 1788048815.3640962,
-    "seen": 1788050426.1122913,
-    "ast_hash": "19f7588888468b75b5ae2a7244589930",
+    "mtime": 1793826423.599828,
+    "seen": 1796560507.3092668,
+    "ast_hash": "e1cc2bed39ec43c36474ab702dfbe8e1",
     "semantic_hash": ""
   },
   ".spec/tasks/p4-personnel-history-document-center.md": {
@@ -1527,6 +1521,120 @@
     "mtime": 1788705952.8076384,
     "seen": 1788707027.5978909,
     "ast_hash": "c129afc1a207eedc78b9938617db6bdc",
+    "semantic_hash": ""
+  },
+  "tools/Compact-AndCenterUiFormsSafe.ps1": {
+    "mtime": 1795870028.418023,
+    "seen": 1796560507.309029,
+    "ast_hash": "1baf2ebc550890e056aa618c36d9fa71",
+    "semantic_hash": ""
+  },
+  "tools/Fix-EnrollmentWizardV2LayoutSafe.ps1": {
+    "mtime": 1795859408.9189405,
+    "seen": 1796560507.3090355,
+    "ast_hash": "0672fb76e5246948bcb25c5a69137076",
+    "semantic_hash": ""
+  },
+  "tools/Install-AttractionPeriodsWordSafe.ps1": {
+    "mtime": 1793814443.5015767,
+    "seen": 1796560507.3090367,
+    "ast_hash": "57d337f89dda302a967e2f84e4291322",
+    "semantic_hash": ""
+  },
+  "tools/Test-AttractionPeriodsWordSafe.ps1": {
+    "mtime": 1793822721.3765914,
+    "seen": 1796560507.309063,
+    "ast_hash": "8705e1bba35540c332ecfee59810333a",
+    "semantic_hash": ""
+  },
+  "tools/Test-BugfixRemediationSafe.ps1": {
+    "mtime": 1795859034.5363255,
+    "seen": 1796560507.3090644,
+    "ast_hash": "83ab27a8e28f6bbac5780b59d3ba36e0",
+    "semantic_hash": ""
+  },
+  "tools/Test-ComCompileAndLegacyExportsSafe.ps1": {
+    "mtime": 1795860689.5526614,
+    "seen": 1796560507.309066,
+    "ast_hash": "14b18cea183c40ec42b21f36cc7c44f1",
+    "semantic_hash": ""
+  },
+  "tools/Test-RibbonClarity.ps1": {
+    "mtime": 1793814447.641371,
+    "seen": 1796560507.3090878,
+    "ast_hash": "4c21599a3d427f4cbd9cf49cc411f2cf",
+    "semantic_hash": ""
+  },
+  "tools/Test-StageBUiSafe.ps1": {
+    "mtime": 1795868165.4085462,
+    "seen": 1796560507.3090885,
+    "ast_hash": "92dab23afc7b8d02c786ff7c18ecd92c",
+    "semantic_hash": ""
+  },
+  "tools/Test-UiCenteringAndCompactLayoutSafe.ps1": {
+    "mtime": 1795870028.4200246,
+    "seen": 1796560507.3090892,
+    "ast_hash": "50801130babbe136a4ea1741beead71b",
+    "semantic_hash": ""
+  },
+  "tools/Upgrade-StageBUiFormsSafe.ps1": {
+    "mtime": 1795868165.4095507,
+    "seen": 1796560507.3090901,
+    "ast_hash": "928a94c3794299f7765e964a92acb4dd",
+    "semantic_hash": ""
+  },
+  ".ai-factory/patches/2026-11-04-20.44.md": {
+    "mtime": 1793814269.0292606,
+    "seen": 1796560507.309221,
+    "ast_hash": "f13ccf13525a3234c35b74bc1ef8517a",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/attraction-dso-bounds-ribbon-clarity-2026-11-04.md": {
+    "mtime": 1793814988.8274088,
+    "seen": 1796560507.3092394,
+    "ast_hash": "a9be7ad2fe38205d1bef8c3d8a6b22bd",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/attraction-list-direct-export-fix-2026-11-04.md": {
+    "mtime": 1793823585.9424224,
+    "seen": 1796560507.30924,
+    "ast_hash": "937859cb1be7d88f216eb39318b202f2",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/attraction-periods-word-export-2026-11-04.md": {
+    "mtime": 1793798778.984149,
+    "seen": 1796560507.3092408,
+    "ast_hash": "808e0c9cb839ac50cdfdd0732a7fb2ad",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/attraction-real-template-capacity-2026-11-04.md": {
+    "mtime": 1793823594.410204,
+    "seen": 1796560507.3092413,
+    "ast_hash": "0aa9788aa94ce16b31ba6e7622a54ea0",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/bugfix-remediation-2026-11-28.md": {
+    "mtime": 1795860138.3713725,
+    "seen": 1796560507.309242,
+    "ast_hash": "ca7d9bfbfb2c8e95673a7112dd01cbfb",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/ribbon-clarity-2026-11-04.md": {
+    "mtime": 1793814997.5367572,
+    "seen": 1796560507.3092782,
+    "ast_hash": "3d33be546a3e8efb655f344393820f96",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/stage-b-ui-improvements-2026-11-28.md": {
+    "mtime": 1795868165.3853996,
+    "seen": 1796560507.3092813,
+    "ast_hash": "84cc599f283cc793c683fc9817f115d4",
+    "semantic_hash": ""
+  },
+  ".spec/tasks/ui-centering-and-compact-layout-2026-11-28.md": {
+    "mtime": 1795870028.3730233,
+    "seen": 1796560507.3092818,
+    "ast_hash": "48cb9ea4ea99bc889b739bf54e9a156b",
     "semantic_hash": ""
   }
 }

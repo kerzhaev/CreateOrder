@@ -31,8 +31,18 @@ Public Sub ValidateMainSheetData(Optional isSilent As Boolean = False)
     Dim warningCount As Long
     Dim processedRows As Long
     Dim reportText As String
+    Dim previousScreenUpdating As Boolean
+    Dim previousEnableEvents As Boolean
+    Dim previousCalculateBeforeSave As Boolean
+    Dim previousCalculation As XlCalculation
+    Dim previousStatusBar As Variant
 
     On Error GoTo ErrorHandler
+    previousScreenUpdating = Application.ScreenUpdating
+    previousEnableEvents = Application.EnableEvents
+    previousCalculateBeforeSave = Application.CalculateBeforeSave
+    previousCalculation = Application.Calculation
+    previousStatusBar = Application.StatusBar
 
     Application.ScreenUpdating = False
     Application.EnableEvents = False
@@ -62,7 +72,7 @@ Public Sub ValidateMainSheetData(Optional isSilent As Boolean = False)
     ' 3. Loop through rows
     For i = 2 To lastRow
         Application.StatusBar = "Validating row " & i & " of " & lastRow
-        Call ValidateRowLogic(ws, i, errorCount, warningCount)
+        Call ValidateRowLogic(ws, i, errorCount, warningCount, Not isSilent)
         processedRows = processedRows + 1
     Next i
 
@@ -86,17 +96,21 @@ Public Sub ValidateMainSheetData(Optional isSilent As Boolean = False)
 ErrorHandler:
     If Not isSilent Then MsgBox "Validation error: " & Err.Description, vbCritical, "Validation"
 CleanUp:
-    Application.ScreenUpdating = True
-    Application.EnableEvents = True
-    Application.StatusBar = False
+    On Error Resume Next
+    Application.CalculateBeforeSave = previousCalculateBeforeSave
+    Application.Calculation = previousCalculation
+    Application.ScreenUpdating = previousScreenUpdating
+    Application.EnableEvents = previousEnableEvents
+    Application.StatusBar = previousStatusBar
+    On Error GoTo 0
 End Sub
 
 ' /**
 '  * Validates a single row (Columns E onwards).
 '  * пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ, пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ, пїЅ пїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ!
 '  */
-Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Long, ByRef warnCnt As Long)
-    Dim lastCol As Long, j As Long
+Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Long, ByRef warnCnt As Long, Optional ByVal RewriteValues As Boolean = True)
+    Dim lastCol As Long, sourceLastCol As Long, j As Long
     Dim startVal As Variant, endVal As Variant
     Dim dStart As Date, dEnd As Date
     Dim cutoffDate As Date
@@ -107,6 +121,7 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
     lastCol = ws.Cells(rowNum, ws.Columns.count).End(xlToLeft).Column
     If lastCol < DSO_FIRST_PERIOD_COL Then lastCol = DSO_FIRST_PERIOD_COL
     If lastCol > DSO_LAST_PERIOD_COL Then lastCol = DSO_LAST_PERIOD_COL
+    sourceLastCol = lastCol
     
     ' 1. Очистка старого форматирования только в зоне периодов (E:AZ)
     With ws.Range(ws.Cells(rowNum, DSO_FIRST_PERIOD_COL), ws.Cells(rowNum, DSO_LAST_PERIOD_COL))
@@ -153,21 +168,27 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
     ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅ пїЅпїЅпїЅпїЅпїЅпїЅ
     Dim colIdx As Long
     colIdx = DSO_FIRST_PERIOD_COL
-    For i = 1 To pCount
-        If colIdx + 1 > DSO_LAST_PERIOD_COL Then Exit For
-        ws.Cells(rowNum, colIdx).value = rawPeriods(i, 1)
-        ws.Cells(rowNum, colIdx + 1).value = rawPeriods(i, 2)
-        colIdx = colIdx + 2
-    Next i
-    
-    ' Очищаем хвосты только в пределах зоны периодов E:AZ (5..52)
-    If colIdx <= lastCol And colIdx <= DSO_LAST_PERIOD_COL Then
-        ws.Range(ws.Cells(rowNum, colIdx), ws.Cells(rowNum, DSO_LAST_PERIOD_COL)).ClearContents
+    If RewriteValues Then
+        For i = 1 To pCount
+            If colIdx + 1 > DSO_LAST_PERIOD_COL Then Exit For
+            ws.Cells(rowNum, colIdx).value = rawPeriods(i, 1)
+            ws.Cells(rowNum, colIdx + 1).value = rawPeriods(i, 2)
+            colIdx = colIdx + 2
+        Next i
+
+        ' Очищаем хвосты только в пределах зоны периодов E:AZ (5..52)
+        If colIdx <= lastCol And colIdx <= DSO_LAST_PERIOD_COL Then
+            ws.Range(ws.Cells(rowNum, colIdx), ws.Cells(rowNum, DSO_LAST_PERIOD_COL)).ClearContents
+        End If
+
+        ' Обновляем lastCol по фактически записанным периодам
+        lastCol = colIdx - 1
+        If lastCol > DSO_LAST_PERIOD_COL Then lastCol = DSO_LAST_PERIOD_COL
+    Else
+        ' Silent export validation only marks the current cells. It must not
+        ' reorder values or replace formulas in the period area.
+        lastCol = sourceLastCol
     End If
-    
-    ' Обновляем lastCol по фактически записанным периодам
-    lastCol = colIdx - 1
-    If lastCol > DSO_LAST_PERIOD_COL Then lastCol = DSO_LAST_PERIOD_COL
     If lastCol < DSO_FIRST_PERIOD_COL Then Exit Sub
     
     ' 3. Валидация и окраска
@@ -190,6 +211,8 @@ Private Sub ValidateRowLogic(ws As Worksheet, rowNum As Long, ByRef errCnt As Lo
             errCnt = errCnt + 1
             GoTo NextPair
         End If
+
+        If Trim(CStr(startVal)) = "" And Trim(CStr(endVal)) = "" Then GoTo NextPair
         
         ' пїЅпїЅпїЅпїЅпїЅпїЅпїЅ пїЅпїЅпїЅ
         dStart = mdlHelper.ParseDateSafe(startVal)

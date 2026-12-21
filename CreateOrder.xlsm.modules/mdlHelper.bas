@@ -528,7 +528,13 @@ Public Function ParseDateSafe(val As Variant) As Date
         If UBound(parts) = 2 Then
             Dim y As Integer: y = CInt(parts(2))
             If y < 100 Then y = 2000 + y
-            If y > 2000 And y < 2100 Then ParseDateSafe = DateSerial(y, CInt(parts(1)), CInt(parts(0)))
+            Dim mPart As Long, dPart As Long
+            mPart = CLng(parts(1))
+            dPart = CLng(parts(0))
+            If y > 2000 And y < 2100 And mPart >= 1 And mPart <= 12 And dPart >= 1 And dPart <= 31 Then
+                d = DateSerial(y, mPart, dPart)
+                If Year(d) = y And Month(d) = mPart And Day(d) = dPart Then ParseDateSafe = d
+            End If
         End If
     End If
     On Error GoTo 0
@@ -777,6 +783,11 @@ Public Function hasCriticalErrors() As Boolean
         For j = 5 To lastCol Step 2
             If ws.Cells(i, j).Interior.Color = RGB(255, 100, 100) Or ws.Cells(i, j).Interior.Color = RGB(255, 200, 200) Then
                 hasCriticalErrors = True: Exit Function
+            End If
+            If j + 1 <= lastCol Then
+                If ws.Cells(i, j + 1).Interior.Color = RGB(255, 100, 100) Or ws.Cells(i, j + 1).Interior.Color = RGB(255, 200, 200) Then
+                    hasCriticalErrors = True: Exit Function
+                End If
             End If
         Next j
     Next i
