@@ -17,6 +17,20 @@
 
 ## 2. Текущее состояние (Active State)
 
+- **2026-12-23 01:35 — выпущена релизная сборка `CreateOrder_Release_20261223_013541.xlsm`:**
+  коммит `b5c4ff0` (редизайн журнала без «Основание», выпадающие списки
+  `JournalMonths`/`JournalYears`/`JournalActions`, восстановление `ДСО!E1:AZ1`,
+  удаление `Обновления` и `Мастер_Зачисления`, `29` листов). Собрана через
+  `Build-Release.ps1 -SourceFile CreateOrder.xlsm -SkipGate` из `CreateOrder.xlsm`
+  (`SHA: 13F33BE7...`, `ghosted modules=10`, без пароля VBA). Релиз
+  (`2 012 715` байт, SHA:
+  `694A7067FA0BE2B574E7AF2E7B6579A241CE2A99A11730E9F9337FBE5C759242`)
+  размещён в `CreateOrderReleases/CreateOrder_Release_20261223_013541.xlsm`
+  (рядом со `Список 2.docx`) и скопирован в корень рядом с `CreateOrder.xlsm`
+  (`GIT_IGNORED=True`). Проверки: `RELEASE_OPENXML=OK|entries=53|sheets=29|obsoleteAbsent=True`,
+  `RIBBON_CLARITY_OK|groups=6|ids=82|actions=57|embeddedSync=ok`,
+  `RELEASE_COM_OPEN=OK|sheets=29|calc=-4105`.
+
 - **2026-12-22 22:42 — удалены неиспользуемые листы `Обновления` и `Мастер_Зачисления` (`31 → 29` листов):**
   - В `tools/Install-OperatorWorkflowV2Safe.ps1` добавлено идемпотентное
     удаление `Обновления` и `Мастер_Зачисления` с явным
@@ -1423,3 +1437,5 @@
 - **2026-12-22 (журнал без «Основание» и `ДСО!E1:AZ1`):** По запросу владельца полностью удалена колонка «Основание» из `Журнал привлечения` (переход с 39 на 38 колонок `A:AL`: дни `E:AI`, «Итого дней» `AJ`, «Действие» `AK`, «Проверка» `AL`, `AM` очищена) и проверка `basis_required` из `mdlAttractionJournal.bas`; `mdlOperatorWorkflowV2.SkipJournalRowByPersonalNumber` переведён на `mdlAttractionJournal.JOURNAL_ACTION_COLUMN` (`37`). `ЖурналДанные` получил идемпотентную миграцию удаления `F=Basis` (5 строк декабря 2026 сохранены) и справочные списки `AO:AQ`. Выполнен редизайн журнала (`Segoe UI`, выравнивание, границы, выделение выходных/дней вне месяца, закрепление областей `E8`, чистые русские строки `JText` включая исправление `too_many_pairs`, отсутствие нулей в пустых строках). Через именованные диапазоны `JournalMonths`, `JournalYears`, `JournalActions` настроены выпадающие списки для `B4` (месяц: список + ручной ввод числа/названия/префикса), `D4` (опциональный год: список + ручной ввод + автоподстановка текущего года при пустом значении и отображение в ячейке из `OpenAttractionJournal`) и `AK8:AK300` (действие). В `Install-OperatorWorkflowV2Safe.ps1` добавлено восстановление всех 24 пар заголовков `ДСО!E1:AZ1` (`DSO_HEADERS_BAD=0|AA1=Начало12|AB1=Конец12|AY1=Начало24|AZ1=Конец24`). Запароленная книга (`C20165E0...`) сохранена в `CreateOrderBackups/before-journal-ui-dso-headers-20261222-210145/CreateOrder.password-protected.xlsm` (пароль нигде не хранился). Импорт выполнен в разблокированную базу `HEAD`; итоговый SHA `CreateOrder.xlsm` — `4A072C8E0B5DA731E204857B58265A8DC76577FA3EEE9C2C456E213D403651F9`. Обновлены 5 автотестов журнала/оператора; полный Verify `Trash/release-gate-20261222-210936/report.md`: `exit=0`, все 34 автоматических gates `PASS`, `manual-owner-gate=WARN` (`-SkipManual`), `VBA_UTF8_ISSUES=0`, `PS_SYNTAX_ERRORS=0`, `OFFICE_LEFT=0`. Спецификация: `.spec/tasks/journal-ui-and-dso-headers-2026-12-22.md`. Commit/push и пересборка релиза не выполнялись.
 
 - **2026-12-22 (удаление legacy-листов):** Из `CreateOrder.xlsm` удалены неиспользуемые листы `Обновления` (`Лист2`) и `Мастер_Зачисления` (`Лист10`) (`TOTAL_SHEETS=29|HAS_UPDATES=False|HAS_MASTER=False`). В `tools/Install-OperatorWorkflowV2Safe.ps1` добавлено идемпотентное удаление с явным `DisplayAlerts = $false`/`EnableEvents = $false` и проверкой (поймано, что `Workbook_Open` сбрасывал `DisplayAlerts` в `True` и скрытое удаление молча игнорировалось). Обновлены `tools/Install-AttractionJournalSafe.ps1`, `tools/Cleanup-TestPersonnelData.ps1` и удалён fallback в `Test-PaymentsEnrollmentAcceptance.ps1`. Backup: `CreateOrderBackups/operator-workflow-v2-20261222-223320/CreateOrder.before-operator-workflow-v2.xlsm`; новый SHA `CreateOrder.xlsm` — `13F33BE7F1FD294BBA0FA95D5E725CF052C84950AF8075B02139B2A3BA110B89`. Полный Verify `Trash/release-gate-20261222-223403/report.md`: `exit=0`, все 34 автоматических gates `PASS`, `manual-owner-gate=WARN` (`-SkipManual`). Commit/push и пересборка релиза не выполнялись.
+
+- **2026-12-23 (коммит и релиз):** Все изменения закоммичены в `main` (`b5c4ff0`), собрана релизная сборка `CreateOrder_Release_20261223_013541.xlsm` (`2 012 715` байт, `SHA: 694A7067FA0BE2B574E7AF2E7B6579A241CE2A99A11730E9F9337FBE5C759242`, `ghosted modules=10`), размещена в `CreateOrderReleases/` (вместе со `Список 2.docx`) и скопирована в корень рядом с `CreateOrder.xlsm` (`GIT_IGNORED=True`). Проверки: `RELEASE_OPENXML=OK|entries=53|sheets=29|obsoleteAbsent=True`, `RIBBON_CLARITY_OK|...|embeddedSync=ok`, `RELEASE_COM_OPEN=OK|sheets=29|calc=-4105`.

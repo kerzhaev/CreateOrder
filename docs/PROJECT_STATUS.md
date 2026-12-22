@@ -2,6 +2,16 @@
 
 > Последнее обновление: 22.12.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
 
+## Актуальная релизная сборка — 23.12.2026, 01:35
+
+- **Файл релиза:** `CreateOrder_Release_20261223_013541.xlsm` (`2 012 715` байт).
+- **Путь в каталоге релизов:** `CreateOrderReleases/CreateOrder_Release_20261223_013541.xlsm` (вместе со скопированным шаблоном `CreateOrderReleases/Список 2.docx`).
+- **Копия рядом с основным файлом:** `CreateOrder_Release_20261223_013541.xlsm` (в корне проекта, игнорируется `.gitignore`).
+- **SHA-256 релиза:** `694A7067FA0BE2B574E7AF2E7B6579A241CE2A99A11730E9F9337FBE5C759242`.
+- **Исходная книга:** `CreateOrder.xlsm` (коммит `b5c4ff0`, SHA-256 `13F33BE7F1FD294BBA0FA95D5E725CF052C84950AF8075B02139B2A3BA110B89`, **29 листов**, без `Обновления` и `Мастер_Зачисления`, без колонки «Основание» в журнале, исправлены все 24 пары заголовков `ДСО!E1:AZ1`).
+- **Сборка и проверки:** `Build-Release.ps1 -SourceFile CreateOrder.xlsm -SkipGate` (`ghosted modules=10`, `frmAbout` ожидаемо не `Module=`), `RELEASE_OPENXML=OK|entries=53|sheets=29|obsoleteAbsent=True`, `RIBBON_CLARITY_OK|groups=6|ids=82|actions=57|primaryCommands=journalOpen,dsoDocumentPackage|embeddedSync=ok`, `RELEASE_COM_OPEN=OK|sheets=29|calc=-4105`.
+- **Примечание:** в этой сборке исходный `CreateOrder.xlsm` не был защищён паролем VBA (при необходимости пароль на просмотр VBA можно вернуть перед распространением). `OWNER_ACCEPTANCE` и visible target-DPI остаются отдельным ручным чекпоинтом владельца.
+
 ## Актуальный контрольный срез — 22.12.2026 (удалены legacy-листы `Обновления` и `Мастер_Зачисления`)
 
 Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE`. Это единственный нормативный
