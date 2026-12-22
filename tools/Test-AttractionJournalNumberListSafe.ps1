@@ -68,7 +68,7 @@ End Function
     $journal = $book.Worksheets.Item('Журнал привлечения')
     $staff = $book.Worksheets.Item('Штат')
     $excel.EnableEvents = $false
-    $journal.Range('A8:AM300').ClearContents()
+    $journal.Range('A8:AL300').ClearContents()
     $journal.Range('B4').Value2 = 12
     $journal.Range('D4').Value2 = 2026
     $prefix = 'NL-QA-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
@@ -86,10 +86,10 @@ End Function
     $staff.Cells.Item($staffRow + 1, 4).Value2 = 'Список Тестов Борис'
     $excel.EnableEvents = $true
 
-    $before = (Cell-Text $journal.Range('A8')) + '|' + (Cell-Text $journal.Range('D8')) + '|' + (Cell-Text $journal.Range('AM8'))
+    $before = (Cell-Text $journal.Range('A8')) + '|' + (Cell-Text $journal.Range('D8')) + '|' + (Cell-Text $journal.Range('AL8'))
     $raw = $validA + ',' + $validA + [Environment]::NewLine + $validB + ' ' + $unknown
     $preview = [string]$excel.Run("'$($book.Name)'!mdlAttractionJournal.BuildAttractionJournalEmployeeListPreview", $raw)
-    $after = (Cell-Text $journal.Range('A8')) + '|' + (Cell-Text $journal.Range('D8')) + '|' + (Cell-Text $journal.Range('AM8'))
+    $after = (Cell-Text $journal.Range('A8')) + '|' + (Cell-Text $journal.Range('D8')) + '|' + (Cell-Text $journal.Range('AL8'))
     $parts = $preview -split '\|', 12
     Assert-True ($parts.Count -ge 11) "Number-list preview has too few fields: $preview"
     Assert-True ($parts[0] -eq 'READY' -and $parts[1] -eq '2026-12') "Number-list preview state/period is wrong: $preview"

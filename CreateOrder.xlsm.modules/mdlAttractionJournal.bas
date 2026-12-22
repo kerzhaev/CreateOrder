@@ -10,15 +10,21 @@ Private Const JOURNAL_HEADER_ROW As Long = 7
 Private Const JOURNAL_FIRST_DATA_ROW As Long = 8
 Private Const JOURNAL_LAST_DATA_ROW As Long = 300
 Private Const JOURNAL_PREVIEW_ROW As Long = 305
-Private Const JOURNAL_FIRST_DAY_COLUMN As Long = 6       ' F
-Private Const JOURNAL_LAST_DAY_COLUMN As Long = 36       ' AJ
-Private Const JOURNAL_TOTAL_COLUMN As Long = 37          ' AK
-Private Const JOURNAL_ACTION_COLUMN As Long = 38         ' AL
-Private Const JOURNAL_STATUS_COLUMN As Long = 39         ' AM
+Private Const JOURNAL_FIRST_DAY_COLUMN As Long = 5       ' E
+Private Const JOURNAL_LAST_DAY_COLUMN As Long = 35       ' AI
+Private Const JOURNAL_TOTAL_COLUMN As Long = 36          ' AJ
+Public Const JOURNAL_ACTION_COLUMN As Long = 37          ' AK
+Private Const JOURNAL_STATUS_COLUMN As Long = 38         ' AL
 Private Const DSO_FIRST_PERIOD_COLUMN As Long = 5         ' E
 Private Const DSO_LAST_PERIOD_COLUMN As Long = 52         ' AZ
-Private Const STORE_FIRST_DAY_COLUMN As Long = 7          ' G
-Private Const STORE_LAST_DAY_COLUMN As Long = 37           ' AK
+Private Const STORE_FIRST_DAY_COLUMN As Long = 6          ' F
+Private Const STORE_LAST_DAY_COLUMN As Long = 36          ' AJ
+Private Const STORE_TOTAL_COLUMN As Long = 37             ' AK
+Private Const STORE_ACTION_COLUMN As Long = 38            ' AL
+Private Const STORE_UPDATED_COLUMN As Long = 39           ' AM
+Private Const STORE_MONTH_LIST_COL As Long = 41           ' AO
+Private Const STORE_YEAR_LIST_COL As Long = 42            ' AP
+Private Const STORE_ACTION_LIST_COL As Long = 43          ' AQ
 
 Private mHandling As Boolean
 Private mLoadedYear As Long
@@ -134,6 +140,10 @@ Public Sub OpenAttractionJournal()
     ws.Visible = xlSheetVisible
     ws.Activate
     If Not ReadJournalPeriod(ws, y, m, True) Then Exit Sub
+    mHandling = True
+    ws.Range("B4").Value2 = MonthNameRu(m)
+    ws.Range("D4").Value2 = y
+    mHandling = False
     ' Opening the already selected period must not overwrite unsaved visible
     ' edits. Reload only when the period is not the period currently tracked.
     If mLoadedYear = 0 Then
@@ -165,7 +175,7 @@ Public Sub LoadAttractionJournalLastMonth()
     lastMonth = DateAdd("m", -1, DateSerial(currentYear, currentMonth, 1))
     previousEvents = Application.EnableEvents
     Application.EnableEvents = False
-    ws.Range("B4").Value2 = Month(lastMonth)
+    ws.Range("B4").Value2 = MonthNameRu(Month(lastMonth))
     ws.Range("D4").Value2 = Year(lastMonth)
     Application.EnableEvents = previousEvents
     OpenAttractionJournal
@@ -222,7 +232,7 @@ Public Sub HandleAttractionJournalChange(ByVal Target As Range)
 
     On Error GoTo Failed
     hasPeriodChange = Not Intersect(Target, ws.Range("B4,D4")) Is Nothing
-    hasDataChange = Not Intersect(Target, ws.Range("B" & JOURNAL_FIRST_DATA_ROW & ":AM" & JOURNAL_LAST_DATA_ROW)) Is Nothing
+    hasDataChange = Not Intersect(Target, ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, 2), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_STATUS_COLUMN))) Is Nothing
     If Not hasPeriodChange And Not hasDataChange Then Exit Sub
     mHandling = True
     If Not mDeferredCalculationActive Then Debug.Print "[FIX] Journal calculation deferred until explicit transfer confirmation."
@@ -234,6 +244,8 @@ Public Sub HandleAttractionJournalChange(ByVal Target As Range)
             SetJournalStatus JText("bad_period")
             GoTo CleanExit
         End If
+        ws.Range("B4").Value2 = MonthNameRu(m)
+        ws.Range("D4").Value2 = y
         LoadJournalMonth
         If mPreviewAttempted Then ClearJournalPreview ws
         ClearPendingTransfer
@@ -392,8 +404,6 @@ Public Sub AddAttractionJournalEmployeesFromList(ByVal raw As String)
     Dim staffReason As String
     Dim existingRow As Long
     Dim targetRow As Long
-    Dim dsoRow As Long
-    Dim dsoReason As String
     Dim added As Long
     Dim messages As String
 
@@ -427,14 +437,11 @@ Public Sub AddAttractionJournalEmployeesFromList(ByVal raw As String)
             GoTo NextToken
         End If
 
-        dsoReason = vbNullString
-        dsoRow = FindDsoRow(CStr(token), dsoReason)
         ws.Cells(targetRow, 1).Value2 = targetRow - JOURNAL_FIRST_DATA_ROW + 1
         ws.Cells(targetRow, 2).Value2 = CStr(staffInfo("rank"))
         ws.Cells(targetRow, 3).Value2 = CStr(staffInfo("fio"))
         ws.Cells(targetRow, 4).NumberFormat = "@"
         ws.Cells(targetRow, 4).Value2 = CStr(token)
-        If dsoRow > 0 Then ws.Cells(targetRow, 5).Value2 = CellText(GetDsoWorksheet().Cells(dsoRow, 4))
         ws.Cells(targetRow, JOURNAL_ACTION_COLUMN).Value2 = JText("update")
         ApplyJournalRowFormatting ws, targetRow
         added = added + 1
@@ -576,7 +583,7 @@ Public Function BuildAttractionJournalTransferPreviewStatus() As String
     ClearPreviewState
     If Not ReadJournalPeriod(ws, y, m, True) Then GoTo FailedResult
     mHandling = True
-    NormalizeChangedJournalRows ws.Range("B" & JOURNAL_FIRST_DATA_ROW & ":AM" & JOURNAL_LAST_DATA_ROW)
+    NormalizeChangedJournalRows ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, 2), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_STATUS_COLUMN))
     PersistVisibleJournalToKey y, m
     Set plans = BuildTransferPlans(ws, y, m, Blocked, VisibleCount)
     WriteJournalPreviewHeader ws
@@ -789,7 +796,7 @@ Public Function CommitAttractionJournalTransfer(Optional ByVal BypassPrompt As B
 
     BeginDeferredJournalCalculation
     mHandling = True
-    NormalizeChangedJournalRows ws.Range("B" & JOURNAL_FIRST_DATA_ROW & ":AM" & JOURNAL_LAST_DATA_ROW)
+    NormalizeChangedJournalRows ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, 2), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_STATUS_COLUMN))
     PersistVisibleJournalToKey y, m
     Set plans = BuildTransferPlans(ws, y, m, Blocked, VisibleCount)
     If Blocked Or VisibleCount = 0 Then
@@ -929,6 +936,49 @@ Private Function GetJournalWorksheet(ByVal CreateIfMissing As Boolean, Optional 
     Set GetJournalWorksheet = ws
 End Function
 
+Public Sub RefreshAttractionJournalLayout()
+    Dim ws As Worksheet
+    Dim store As Worksheet
+    Dim Created As Boolean
+    Dim y As Long, m As Long
+    Dim hasPeriod As Boolean
+    Dim previousHandling As Boolean
+    Dim previousEvents As Boolean
+
+    On Error GoTo Failed
+    previousHandling = mHandling
+    previousEvents = Application.EnableEvents
+    mHandling = True
+    Application.EnableEvents = False
+
+    Set ws = GetJournalWorksheet(True, Created)
+    Set store = GetJournalStoreWorksheet(True)
+    hasPeriod = ReadJournalPeriod(ws, y, m, False)
+    If Not hasPeriod Then
+        y = Year(Date)
+        m = Month(Date)
+    End If
+
+    ConfigureJournalStore store
+    mLoadedYear = y
+    mLoadedMonth = m
+    ConfigureJournalWorksheet ws, True
+    LoadJournalMonth
+    ws.Rows("305:805").Hidden = True
+    ApplyJournalFreezePanes ws
+    mInfrastructureReady = True
+    mLastStatus = "OK|" & JText("ready")
+    Application.EnableEvents = previousEvents
+    mHandling = previousHandling
+    Exit Sub
+Failed:
+    On Error Resume Next
+    Application.EnableEvents = previousEvents
+    mHandling = previousHandling
+    mLastStatus = "FAIL|" & Err.Description
+    On Error GoTo 0
+End Sub
+
 Private Function JournalWorksheetNeedsConfiguration(ByVal ws As Worksheet) As Boolean
     If ws Is Nothing Then
         JournalWorksheetNeedsConfiguration = True
@@ -936,7 +986,21 @@ Private Function JournalWorksheetNeedsConfiguration(ByVal ws As Worksheet) As Bo
     End If
 
     JournalWorksheetNeedsConfiguration = (Len(CellText(ws.Range("A1"))) = 0 Or _
-                                          Len(CellText(ws.Cells(JOURNAL_HEADER_ROW, JOURNAL_STATUS_COLUMN))) = 0)
+                                          CellText(ws.Cells(JOURNAL_HEADER_ROW, 5)) <> "1" Or _
+                                          Len(CellText(ws.Cells(JOURNAL_HEADER_ROW, 39))) > 0 Or _
+                                          Len(CellText(ws.Cells(JOURNAL_HEADER_ROW, JOURNAL_STATUS_COLUMN))) = 0 Or _
+                                          Not HasValidPeriodDropdown(ws))
+End Function
+
+Private Function HasValidPeriodDropdown(ByVal ws As Worksheet) As Boolean
+    Dim dvType As Long
+    On Error GoTo Missing
+    dvType = ws.Range("B4").Validation.Type
+    If dvType <> xlValidateList Then Exit Function
+    dvType = ws.Range("D4").Validation.Type
+    If dvType <> xlValidateList Then Exit Function
+    HasValidPeriodDropdown = True
+Missing:
 End Function
 
 Private Function JournalStoreNeedsConfiguration(ByVal ws As Worksheet) As Boolean
@@ -946,7 +1010,11 @@ Private Function JournalStoreNeedsConfiguration(ByVal ws As Worksheet) As Boolea
     End If
 
     JournalStoreNeedsConfiguration = (Len(CellText(ws.Cells(1, 1))) = 0 Or _
-                                      Len(CellText(ws.Cells(1, 40))) = 0)
+                                      StrComp(CellText(ws.Cells(1, 6)), "Basis", vbTextCompare) = 0 Or _
+                                      StrComp(CellText(ws.Cells(1, STORE_UPDATED_COLUMN)), "UpdatedAt", vbTextCompare) <> 0 Or _
+                                      Len(CellText(ws.Cells(1, STORE_MONTH_LIST_COL))) = 0 Or _
+                                      Len(CellText(ws.Cells(1, STORE_YEAR_LIST_COL))) = 0 Or _
+                                      Len(CellText(ws.Cells(1, STORE_ACTION_LIST_COL))) = 0)
 End Function
 
 Private Function GetJournalStoreWorksheet(ByVal CreateIfMissing As Boolean) As Worksheet
@@ -965,62 +1033,221 @@ End Function
 Private Sub ConfigureJournalStore(ByVal ws As Worksheet)
     Dim i As Long
     Dim headers As Variant
+    Dim baseYear As Long
 
     If ws Is Nothing Then Exit Sub
-    headers = Array("Year", "Month", "PersonalNumber", "Rank", "FIO", "Basis")
+    ' Idempotent migration from the legacy 40-column schema (F=Basis)
+    If StrComp(CellText(ws.Cells(1, 6)), "Basis", vbTextCompare) = 0 Then
+        ws.Columns(6).Delete
+    End If
+    headers = Array("Year", "Month", "PersonalNumber", "Rank", "FIO")
     For i = 0 To UBound(headers)
-        If Len(CellText(ws.Cells(1, i + 1))) = 0 Then ws.Cells(1, i + 1).Value2 = headers(i)
+        ws.Cells(1, i + 1).Value2 = headers(i)
     Next i
     For i = 1 To 31
-        If Len(CellText(ws.Cells(1, STORE_FIRST_DAY_COLUMN + i - 1))) = 0 Then _
-            ws.Cells(1, STORE_FIRST_DAY_COLUMN + i - 1).Value2 = "Day" & CStr(i)
+        ws.Cells(1, STORE_FIRST_DAY_COLUMN + i - 1).Value2 = "Day" & CStr(i)
     Next i
-    If Len(CellText(ws.Cells(1, 38))) = 0 Then ws.Cells(1, 38).Value2 = "Total"
-    If Len(CellText(ws.Cells(1, 39))) = 0 Then ws.Cells(1, 39).Value2 = "Action"
-    If Len(CellText(ws.Cells(1, 40))) = 0 Then ws.Cells(1, 40).Value2 = "UpdatedAt"
+    ws.Cells(1, STORE_TOTAL_COLUMN).Value2 = "Total"
+    ws.Cells(1, STORE_ACTION_COLUMN).Value2 = "Action"
+    ws.Cells(1, STORE_UPDATED_COLUMN).Value2 = "UpdatedAt"
+    If StrComp(CellText(ws.Cells(1, 40)), "UpdatedAt", vbTextCompare) = 0 Then
+        ws.Columns(40).ClearContents
+    End If
     ws.Columns(3).NumberFormat = "@"
+
+    ' Static helper lists for locale-independent DataValidation dropdowns
+    For i = 1 To 12
+        ws.Cells(i, STORE_MONTH_LIST_COL).NumberFormat = "@"
+        ws.Cells(i, STORE_MONTH_LIST_COL).Value2 = MonthNameRu(i)
+    Next i
+    baseYear = Year(Date)
+    For i = 1 To 7
+        ws.Cells(i, STORE_YEAR_LIST_COL).NumberFormat = "0"
+        ws.Cells(i, STORE_YEAR_LIST_COL).Value2 = baseYear - 3 + i
+    Next i
+    ws.Cells(1, STORE_ACTION_LIST_COL).Value2 = JText("update")
+    ws.Cells(2, STORE_ACTION_LIST_COL).Value2 = JText("clear")
+    ws.Cells(3, STORE_ACTION_LIST_COL).Value2 = JText("skip")
 End Sub
 
 Private Sub ConfigureJournalWorksheet(ByVal ws As Worksheet, ByVal Created As Boolean)
     Dim i As Long
     Dim c As Long
+    Dim y As Long, m As Long
+    Dim isLegacyLayout As Boolean
+    Dim gridRange As Range
+    Dim headerRange As Range
+    Dim dividerRange As Range
+    Dim store As Worksheet
 
     If ws Is Nothing Then Exit Sub
     mHandling = True
-    If Created Or Len(CellText(ws.Range("A1"))) = 0 Then
-        ws.Cells.Clear
-        ws.Range("A1:AM1").Merge
-        ws.Range("A1").Value2 = JText("title_long")
-        ws.Range("A2:AM2").Merge
-        ws.Range("A2").Value2 = JText("subtitle")
-        ws.Range("A3:AM3").Merge
-        ws.Range("A3").Value2 = JText("source_note")
-        ws.Range("A4").Value2 = JText("month")
-        ws.Range("C4").Value2 = JText("year")
-        ws.Range("F4").Value2 = JText("status")
-        ws.Range("G4:AM4").Merge
-        ws.Range("B4").Value2 = Month(Date)
-        ws.Range("D4").Value2 = Year(Date)
-        ws.Range("G4").Value2 = JText("ready")
-        ws.Range("A5:AM5").Merge
-        ws.Range("A5").Value2 = JText("instructions")
-    Else
-        If Len(CellText(ws.Range("B4"))) = 0 Then ws.Range("B4").Value2 = Month(Date)
-        If Len(CellText(ws.Range("D4"))) = 0 Then ws.Range("D4").Value2 = Year(Date)
+    isLegacyLayout = (CellText(ws.Cells(JOURNAL_HEADER_ROW, 5)) <> "1" Or _
+                      Len(CellText(ws.Cells(JOURNAL_HEADER_ROW, 39))) > 0 Or _
+                      Len(CellText(ws.Range("A1"))) = 0)
+    If Not ReadJournalPeriod(ws, y, m, False) Then
+        y = Year(Date)
+        m = Month(Date)
     End If
 
-    ws.Range("A6:E6").Merge
-    ws.Range("A6").Value2 = JText("person")
-    ws.Range("F6:AJ6").Merge
-    ws.Range("F6").Value2 = JText("days_of_month")
-    ws.Range("AK6:AM6").Merge
-    ws.Range("AK6").Value2 = JText("journal_result")
+    If Created Or isLegacyLayout Then
+        ws.Range("A1:AM" & CStr(JOURNAL_PREVIEW_ROW - 1)).UnMerge
+        ws.Range("A1:AM" & CStr(JOURNAL_PREVIEW_ROW - 1)).ClearContents
+        ws.Range("A1:AM" & CStr(JOURNAL_PREVIEW_ROW - 1)).Borders.LineStyle = xlNone
+        ws.Range("A1:AM" & CStr(JOURNAL_PREVIEW_ROW - 1)).Interior.ColorIndex = xlColorIndexNone
+        On Error Resume Next
+        ws.Columns(39).UnMerge
+        ws.Columns(39).Clear
+        On Error GoTo 0
+    End If
 
+    ' Base font and row styling
+    ws.Range("A1:AL" & CStr(JOURNAL_LAST_DATA_ROW)).Font.Name = "Segoe UI"
+    ws.Range("A1:AL" & CStr(JOURNAL_LAST_DATA_ROW)).Font.Size = 9.5
+    ws.Range("A1:AL" & CStr(JOURNAL_LAST_DATA_ROW)).Font.Color = RGB(31, 41, 55)
+
+    ' Title banner (Row 1)
+    ws.Range("A1:AL1").Merge
+    ws.Range("A1").Value2 = JText("title_long")
+    With ws.Range("A1:AL1")
+        .Interior.Color = RGB(31, 78, 120)
+        .Font.Color = RGB(255, 255, 255)
+        .Font.Bold = True
+        .Font.Size = 13
+        .HorizontalAlignment = xlLeft
+        .VerticalAlignment = xlCenter
+        .IndentLevel = 1
+        .WrapText = False
+    End With
+    ws.Rows(1).RowHeight = 28
+
+    ' Subtitle bar (Row 2)
+    ws.Range("A2:AL2").Merge
+    ws.Range("A2").Value2 = JText("subtitle")
+    With ws.Range("A2:AL2")
+        .Interior.Color = RGB(235, 241, 248)
+        .Font.Color = RGB(47, 85, 151)
+        .Font.Italic = False
+        .Font.Bold = False
+        .Font.Size = 9.5
+        .HorizontalAlignment = xlLeft
+        .VerticalAlignment = xlCenter
+        .IndentLevel = 1
+        .WrapText = False
+    End With
+    ws.Rows(2).RowHeight = 20
+
+    ' Spacer row (Row 3)
+    ws.Range("A3:AL3").Merge
+    ws.Range("A3").Value2 = vbNullString
+    ws.Range("A3:AL3").Interior.Color = RGB(255, 255, 255)
+    ws.Rows(3).RowHeight = 6
+
+    ' Control bar (Row 4)
+    ws.Range("A4:AL4").Interior.Color = RGB(247, 249, 252)
+    ws.Rows(4).RowHeight = 26
+    With ws.Range("A4")
+        .Value2 = JText("month") & ":"
+        .Font.Bold = True
+        .Font.Size = 9.5
+        .Font.Color = RGB(31, 78, 120)
+        .HorizontalAlignment = xlRight
+        .VerticalAlignment = xlCenter
+    End With
+    With ws.Range("B4")
+        .NumberFormat = "@"
+        .Value2 = MonthNameRu(m)
+        .Interior.Color = RGB(255, 249, 219)
+        .Font.Bold = True
+        .Font.Size = 10
+        .Font.Color = RGB(31, 78, 120)
+        .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
+        .Borders.LineStyle = xlContinuous
+        .Borders.Weight = xlThin
+        .Borders.Color = RGB(47, 85, 151)
+    End With
+    With ws.Range("C4")
+        .Value2 = JText("year") & ":"
+        .Font.Bold = True
+        .Font.Size = 9.5
+        .Font.Color = RGB(31, 78, 120)
+        .HorizontalAlignment = xlRight
+        .VerticalAlignment = xlCenter
+    End With
+    With ws.Range("D4")
+        .NumberFormat = "0"
+        .Value2 = y
+        .Interior.Color = RGB(255, 249, 219)
+        .Font.Bold = True
+        .Font.Size = 10
+        .Font.Color = RGB(31, 78, 120)
+        .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
+        .Borders.LineStyle = xlContinuous
+        .Borders.Weight = xlThin
+        .Borders.Color = RGB(47, 85, 151)
+    End With
+    ws.Range("E4:F4").Merge
+    With ws.Range("E4")
+        .Value2 = JText("status") & ":"
+        .Font.Bold = True
+        .Font.Size = 9
+        .Font.Color = RGB(89, 89, 89)
+        .HorizontalAlignment = xlRight
+        .VerticalAlignment = xlCenter
+    End With
+    ws.Range("G4:AL4").Merge
+    With ws.Range("G4")
+        .Value2 = JText("ready")
+        .Font.Bold = False
+        .Font.Size = 9.5
+        .Font.Color = RGB(31, 78, 120)
+        .HorizontalAlignment = xlLeft
+        .VerticalAlignment = xlCenter
+        .IndentLevel = 1
+        .WrapText = True
+    End With
+
+    ' Instructions legend (Row 5)
+    ws.Range("A5:AL5").Merge
+    ws.Range("A5").Value2 = JText("instructions")
+    With ws.Range("A5:AL5")
+        .Interior.Color = RGB(242, 246, 250)
+        .Font.Color = RGB(80, 88, 100)
+        .Font.Italic = False
+        .Font.Size = 8.5
+        .HorizontalAlignment = xlLeft
+        .VerticalAlignment = xlCenter
+        .IndentLevel = 1
+        .WrapText = True
+    End With
+    ws.Rows(5).RowHeight = 22
+
+    ' Group header band (Row 6)
+    ws.Range("A6:D6").Merge
+    ws.Range("A6").Value2 = JText("person")
+    ws.Range("A6:D6").Interior.Color = RGB(47, 85, 151)
+    ws.Range("E6:AI6").Merge
+    ws.Range("E6").Value2 = JText("days_of_month")
+    ws.Range("E6:AI6").Interior.Color = RGB(56, 98, 168)
+    ws.Range("AJ6:AL6").Merge
+    ws.Range("AJ6").Value2 = JText("journal_result")
+    ws.Range("AJ6:AL6").Interior.Color = RGB(47, 85, 151)
+    With ws.Range("A6:AL6")
+        .Font.Color = RGB(255, 255, 255)
+        .Font.Bold = True
+        .Font.Size = 9.5
+        .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
+    End With
+    ws.Rows(6).RowHeight = 22
+
+    ' Column header band (Row 7)
     ws.Cells(JOURNAL_HEADER_ROW, 1).Value2 = JText("number")
     ws.Cells(JOURNAL_HEADER_ROW, 2).Value2 = JText("rank")
     ws.Cells(JOURNAL_HEADER_ROW, 3).Value2 = JText("fio")
     ws.Cells(JOURNAL_HEADER_ROW, 4).Value2 = JText("personal_number")
-    ws.Cells(JOURNAL_HEADER_ROW, 5).Value2 = JText("basis")
     For i = 1 To 31
         ws.Cells(JOURNAL_HEADER_ROW, JOURNAL_FIRST_DAY_COLUMN + i - 1).Value2 = i
     Next i
@@ -1028,47 +1255,149 @@ Private Sub ConfigureJournalWorksheet(ByVal ws As Worksheet, ByVal Created As Bo
     ws.Cells(JOURNAL_HEADER_ROW, JOURNAL_ACTION_COLUMN).Value2 = JText("action")
     ws.Cells(JOURNAL_HEADER_ROW, JOURNAL_STATUS_COLUMN).Value2 = JText("validation")
 
-    For i = JOURNAL_FIRST_DATA_ROW To JOURNAL_LAST_DATA_ROW
-        ApplyJournalRowFormatting ws, i
-    Next i
+    Set headerRange = ws.Range(ws.Cells(JOURNAL_HEADER_ROW, 1), ws.Cells(JOURNAL_HEADER_ROW, JOURNAL_STATUS_COLUMN))
+    With headerRange
+        .Interior.Color = RGB(217, 226, 243)
+        .Font.Color = RGB(31, 56, 100)
+        .Font.Bold = True
+        .Font.Size = 9
+        .HorizontalAlignment = xlCenter
+        .VerticalAlignment = xlCenter
+        .WrapText = True
+    End With
+    ws.Rows(JOURNAL_HEADER_ROW).RowHeight = 30
+
+    ' Bulk data-grid styling (fast, no 293-row formatting loop)
+    Set gridRange = ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, 1), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_STATUS_COLUMN))
+    gridRange.RowHeight = 21
+    gridRange.VerticalAlignment = xlCenter
+    gridRange.WrapText = False
+    ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, 1), ws.Cells(JOURNAL_LAST_DATA_ROW, 1)).HorizontalAlignment = xlCenter
+    With ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, 2), ws.Cells(JOURNAL_LAST_DATA_ROW, 3))
+        .HorizontalAlignment = xlLeft
+        .IndentLevel = 1
+    End With
+    With ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, 4), ws.Cells(JOURNAL_LAST_DATA_ROW, 4))
+        .NumberFormat = "@"
+        .HorizontalAlignment = xlCenter
+    End With
+    With ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, JOURNAL_FIRST_DAY_COLUMN), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_LAST_DAY_COLUMN))
+        .NumberFormat = "@"
+        .HorizontalAlignment = xlCenter
+    End With
+    With ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, JOURNAL_TOTAL_COLUMN), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_TOTAL_COLUMN))
+        .NumberFormat = "0"
+        .HorizontalAlignment = xlCenter
+        .Font.Bold = True
+    End With
+    ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, JOURNAL_ACTION_COLUMN), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_ACTION_COLUMN)).HorizontalAlignment = xlCenter
+    With ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, JOURNAL_STATUS_COLUMN), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_STATUS_COLUMN))
+        .HorizontalAlignment = xlLeft
+        .IndentLevel = 1
+    End With
+
+    ' Grid borders + navy section dividers
+    With ws.Range(ws.Cells(6, 1), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_STATUS_COLUMN)).Borders
+        .LineStyle = xlContinuous
+        .Weight = xlThin
+        .Color = RGB(208, 215, 226)
+    End With
+    With headerRange.Borders(xlEdgeBottom)
+        .LineStyle = xlContinuous
+        .Weight = xlMedium
+        .Color = RGB(47, 85, 151)
+    End With
+    Set dividerRange = ws.Range(ws.Cells(6, 4), ws.Cells(JOURNAL_LAST_DATA_ROW, 4))
+    With dividerRange.Borders(xlEdgeRight)
+        .LineStyle = xlContinuous
+        .Weight = xlMedium
+        .Color = RGB(47, 85, 151)
+    End With
+    Set dividerRange = ws.Range(ws.Cells(6, JOURNAL_LAST_DAY_COLUMN), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_LAST_DAY_COLUMN))
+    With dividerRange.Borders(xlEdgeRight)
+        .LineStyle = xlContinuous
+        .Weight = xlMedium
+        .Color = RGB(47, 85, 151)
+    End With
+
+    ' Column widths
+    ws.Columns(1).ColumnWidth = 7.5
+    ws.Columns(2).ColumnWidth = 18
+    ws.Columns(3).ColumnWidth = 32
+    ws.Columns(4).ColumnWidth = 15
     For c = JOURNAL_FIRST_DAY_COLUMN To JOURNAL_LAST_DAY_COLUMN
-        ws.Columns(c).columnWidth = 3.2
+        ws.Columns(c).ColumnWidth = 3.8
     Next c
-    ws.Columns(1).columnWidth = 5
-    ws.Columns(2).columnWidth = 18
-    ws.Columns(3).columnWidth = 24
-    ws.Columns(4).columnWidth = 15
-    ws.Columns(5).columnWidth = 20
-    ws.Columns(JOURNAL_TOTAL_COLUMN).columnWidth = 10
-    ws.Columns(JOURNAL_ACTION_COLUMN).columnWidth = 15
-    ws.Columns(JOURNAL_STATUS_COLUMN).columnWidth = 40
-    ws.Range("D" & JOURNAL_FIRST_DATA_ROW & ":D" & JOURNAL_LAST_DATA_ROW).NumberFormat = "@"
-    ws.rows(1).RowHeight = 30
-    ws.rows(2).RowHeight = 24
-    ws.rows(JOURNAL_HEADER_ROW).RowHeight = 32
-    ws.Range("A1:AM" & JOURNAL_HEADER_ROW).HorizontalAlignment = xlCenter
-    ws.Range("A1:AM" & JOURNAL_HEADER_ROW).VerticalAlignment = xlCenter
-    ws.Range("A1:AM" & JOURNAL_HEADER_ROW).WrapText = True
-    ws.Range("A1").Font.Bold = True
-    ws.Range("A1").Font.Size = 14
-    ws.Range("A2:A5").Font.Italic = True
-    ws.Range("A6:AM7").Font.Bold = True
-    ws.Range("A6:AM7").Interior.Color = RGB(217, 225, 242)
-    ws.Range("A6:AM" & JOURNAL_LAST_DATA_ROW).Borders.LineStyle = xlContinuous
-    ws.Range("A6:AM" & JOURNAL_LAST_DATA_ROW).Borders.Weight = xlThin
-    ws.Range("B4,D4").Interior.Color = RGB(255, 242, 204)
-    ws.Range("B4,D4").HorizontalAlignment = xlCenter
-    ws.Range("B4").NumberFormat = "0"
-    ws.Range("D4").NumberFormat = "0"
+    ws.Columns(JOURNAL_TOTAL_COLUMN).ColumnWidth = 10.5
+    ws.Columns(JOURNAL_ACTION_COLUMN).ColumnWidth = 16.5
+    ws.Columns(JOURNAL_STATUS_COLUMN).ColumnWidth = 38
+
+    Set store = GetJournalStoreWorksheet(True)
+    ApplyJournalValidations ws, store
     UpdateMonthDayStyles ws
     RemoveJournalButtons ws
     SetPrintSettings ws
+    ApplyJournalFreezePanes ws
     mHandling = False
+End Sub
+
+Private Sub EnsureWorkbookListName(ByVal nameText As String, ByVal refersToFormula As String)
+    On Error Resume Next
+    ThisWorkbook.Names(nameText).Delete
+    On Error GoTo 0
+    ThisWorkbook.Names.Add Name:=nameText, RefersTo:=refersToFormula
+End Sub
+
+Private Sub ApplyJournalValidations(ByVal ws As Worksheet, ByVal store As Worksheet)
+    If ws Is Nothing Or store Is Nothing Then Exit Sub
+
+    EnsureWorkbookListName "JournalMonths", "='" & store.Name & "'!$AO$1:$AO$12"
+    EnsureWorkbookListName "JournalYears", "='" & store.Name & "'!$AP$1:$AP$7"
+    EnsureWorkbookListName "JournalActions", "='" & store.Name & "'!$AQ$1:$AQ$3"
+
+    ws.Range("B4").Validation.Delete
+    With ws.Range("B4").Validation
+        .Add Type:=xlValidateList, AlertStyle:=xlValidAlertInformation, Operator:=xlBetween, Formula1:="=JournalMonths"
+        .IgnoreBlank = True
+        .InCellDropdown = True
+        .ShowInput = False
+        .ShowError = False
+    End With
+
+    ws.Range("D4").Validation.Delete
+    With ws.Range("D4").Validation
+        .Add Type:=xlValidateList, AlertStyle:=xlValidAlertInformation, Operator:=xlBetween, Formula1:="=JournalYears"
+        .IgnoreBlank = True
+        .InCellDropdown = True
+        .ShowInput = False
+        .ShowError = False
+    End With
+
+    With ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, JOURNAL_ACTION_COLUMN), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_ACTION_COLUMN)).Validation
+        .Delete
+        .Add Type:=xlValidateList, AlertStyle:=xlValidAlertStop, Operator:=xlBetween, Formula1:="=JournalActions"
+        .IgnoreBlank = True
+        .InCellDropdown = True
+        .ShowInput = False
+        .ShowError = True
+    End With
+End Sub
+
+Private Sub ApplyJournalFreezePanes(ByVal ws As Worksheet)
+    If ws Is Nothing Then Exit Sub
+    On Error Resume Next
+    If Application.ActiveWindow Is Nothing Then Exit Sub
+    If Not (Application.ActiveSheet Is ws) Then Exit Sub
+    Application.ActiveWindow.FreezePanes = False
+    Application.ActiveWindow.SplitColumn = 4
+    Application.ActiveWindow.SplitRow = JOURNAL_HEADER_ROW
+    Application.ActiveWindow.FreezePanes = True
+    On Error GoTo 0
 End Sub
 
 Private Sub ApplyJournalRowFormatting(ByVal ws As Worksheet, ByVal rowNumber As Long)
     If ws Is Nothing Then Exit Sub
-    ws.rows(rowNumber).RowHeight = 22
+    ws.Rows(rowNumber).RowHeight = 21
     ws.Range(ws.Cells(rowNumber, 1), ws.Cells(rowNumber, JOURNAL_STATUS_COLUMN)).VerticalAlignment = xlCenter
     ws.Range(ws.Cells(rowNumber, 1), ws.Cells(rowNumber, JOURNAL_STATUS_COLUMN)).WrapText = False
     WriteJournalRowTotal ws, rowNumber, CountJournalMarkers(ws, rowNumber)
@@ -1081,7 +1410,11 @@ End Sub
 Private Sub WriteJournalRowTotal(ByVal ws As Worksheet, ByVal rowNumber As Long, ByVal dayCount As Long)
     If ws Is Nothing Then Exit Sub
     If dayCount < 0 Then dayCount = 0
-    ws.Cells(rowNumber, JOURNAL_TOTAL_COLUMN).Value2 = dayCount
+    If dayCount = 0 And Len(CellText(ws.Cells(rowNumber, 4))) = 0 Then
+        ws.Cells(rowNumber, JOURNAL_TOTAL_COLUMN).ClearContents
+    Else
+        ws.Cells(rowNumber, JOURNAL_TOTAL_COLUMN).Value2 = dayCount
+    End If
 End Sub
 
 Private Function CountJournalMarkers(ByVal ws As Worksheet, ByVal rowNumber As Long, Optional ByVal lastDay As Long = 31) As Long
@@ -1189,11 +1522,10 @@ Private Sub LoadJournalMonth()
             ws.Cells(targetRow, 3).Value2 = CellText(store.Cells(r, 5))
             ws.Cells(targetRow, 4).NumberFormat = "@"
             ws.Cells(targetRow, 4).Value2 = CellText(store.Cells(r, 3))
-            ws.Cells(targetRow, 5).Value2 = CellText(store.Cells(r, 6))
             For i = 1 To 31
                 RestoreStoredMarker ws.Cells(targetRow, JOURNAL_FIRST_DAY_COLUMN + i - 1), CellText(store.Cells(r, STORE_FIRST_DAY_COLUMN + i - 1))
             Next i
-            ws.Cells(targetRow, JOURNAL_ACTION_COLUMN).Value2 = CellText(store.Cells(r, 39))
+            ws.Cells(targetRow, JOURNAL_ACTION_COLUMN).Value2 = CellText(store.Cells(r, STORE_ACTION_COLUMN))
             If Len(CellText(ws.Cells(targetRow, JOURNAL_ACTION_COLUMN))) = 0 Then ws.Cells(targetRow, JOURNAL_ACTION_COLUMN).Value2 = JText("update")
             ApplyJournalRowFormatting ws, targetRow
             ValidateJournalVisibleRow ws, targetRow, y, m, False
@@ -1206,14 +1538,10 @@ Private Sub LoadJournalMonth()
 End Sub
 
 Private Sub ClearVisibleJournalRows(ByVal ws As Worksheet)
-    Dim r As Long
     If ws Is Nothing Then Exit Sub
-    For r = JOURNAL_FIRST_DATA_ROW To JOURNAL_LAST_DATA_ROW
-        ws.Range(ws.Cells(r, 1), ws.Cells(r, JOURNAL_STATUS_COLUMN)).ClearContents
-        WriteJournalRowTotal ws, r, 0
-        ws.Range(ws.Cells(r, JOURNAL_FIRST_DAY_COLUMN), ws.Cells(r, JOURNAL_LAST_DAY_COLUMN)).Interior.Color = RGB(255, 255, 255)
-        ws.Range(ws.Cells(r, JOURNAL_FIRST_DAY_COLUMN), ws.Cells(r, JOURNAL_LAST_DAY_COLUMN)).Font.Color = RGB(0, 0, 0)
-    Next r
+    ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, 1), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_STATUS_COLUMN)).ClearContents
+    ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, JOURNAL_FIRST_DAY_COLUMN), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_LAST_DAY_COLUMN)).Interior.Color = RGB(255, 255, 255)
+    ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, JOURNAL_FIRST_DAY_COLUMN), ws.Cells(JOURNAL_LAST_DATA_ROW, JOURNAL_LAST_DAY_COLUMN)).Font.Color = RGB(31, 41, 55)
 End Sub
 
 Private Sub PersistVisibleJournalToKey(ByVal y As Long, ByVal m As Long)
@@ -1241,14 +1569,13 @@ Private Sub PersistVisibleJournalToKey(ByVal y As Long, ByVal m As Long)
             store.Cells(storeRow, 3).Value2 = pn
             store.Cells(storeRow, 4).Value2 = CellText(ws.Cells(r, 2))
             store.Cells(storeRow, 5).Value2 = CellText(ws.Cells(r, 3))
-            store.Cells(storeRow, 6).Value2 = CellText(ws.Cells(r, 5))
             For i = 1 To 31
                 store.Cells(storeRow, STORE_FIRST_DAY_COLUMN + i - 1).NumberFormat = "@"
                 store.Cells(storeRow, STORE_FIRST_DAY_COLUMN + i - 1).Value2 = StoredMarkerValue(ws.Cells(r, JOURNAL_FIRST_DAY_COLUMN + i - 1))
             Next i
-            store.Cells(storeRow, 38).Value2 = ws.Cells(r, JOURNAL_TOTAL_COLUMN).Value2
-            store.Cells(storeRow, 39).Value2 = NormalizeAction(CellText(ws.Cells(r, JOURNAL_ACTION_COLUMN)))
-            store.Cells(storeRow, 40).Value2 = Now
+            store.Cells(storeRow, STORE_TOTAL_COLUMN).Value2 = ws.Cells(r, JOURNAL_TOTAL_COLUMN).Value2
+            store.Cells(storeRow, STORE_ACTION_COLUMN).Value2 = NormalizeAction(CellText(ws.Cells(r, JOURNAL_ACTION_COLUMN)))
+            store.Cells(storeRow, STORE_UPDATED_COLUMN).Value2 = Now
         End If
     Next r
 
@@ -1426,9 +1753,24 @@ Private Sub MarkJournalCellError(ByVal cell As Range, ByVal Reason As String)
 End Sub
 
 Private Sub ClearJournalCellError(ByVal cell As Range)
+    Dim y As Long, m As Long, dayNumber As Long, lastDay As Long
     On Error Resume Next
-    If cell.Interior.Color = RGB(255, 199, 206) Then cell.Interior.Color = RGB(255, 255, 255)
-    cell.Font.Color = RGB(0, 0, 0)
+    If cell.Interior.Color = RGB(255, 199, 206) Then
+        dayNumber = cell.Column - JOURNAL_FIRST_DAY_COLUMN + 1
+        If ReadJournalPeriod(cell.Worksheet, y, m, False) And dayNumber >= 1 And dayNumber <= 31 Then
+            lastDay = Day(DateSerial(y, m + 1, 0))
+            If dayNumber > lastDay Then
+                cell.Interior.Color = RGB(230, 230, 230)
+            ElseIf Weekday(DateSerial(y, m, dayNumber), vbMonday) >= 6 Then
+                cell.Interior.Color = RGB(250, 243, 237)
+            Else
+                cell.Interior.Color = RGB(255, 255, 255)
+            End If
+        Else
+            cell.Interior.Color = RGB(255, 255, 255)
+        End If
+    End If
+    cell.Font.Color = RGB(31, 41, 55)
     If Not cell.Comment Is Nothing Then cell.Comment.Delete
 End Sub
 
@@ -1456,7 +1798,7 @@ Private Function BuildTransferPlans(ByVal ws As Worksheet, ByVal y As Long, ByVa
             If CBool(plan("error")) Then Blocked = True
             result.Add plan
         ElseIf Len(CellText(ws.Cells(r, 2))) > 0 Or Len(CellText(ws.Cells(r, 3))) > 0 Or _
-               Len(CellText(ws.Cells(r, 5))) > 0 Or JournalRowHasDayData(ws, r) Then
+               JournalRowHasDayData(ws, r) Then
             Set plan = NewPlanBase(ws, r, vbNullString)
             plan("error") = True
             plan("reason") = JText("missing_personal_number")
@@ -1485,7 +1827,6 @@ Private Function NewPlanBase(ByVal ws As Worksheet, ByVal rowNumber As Long, ByV
     plan("pn") = pn
     plan("fio") = CellText(ws.Cells(rowNumber, 3))
     plan("rank") = CellText(ws.Cells(rowNumber, 2))
-    plan("basis") = CellText(ws.Cells(rowNumber, 5))
     plan("action") = NormalizeAction(CellText(ws.Cells(rowNumber, JOURNAL_ACTION_COLUMN)))
     plan("skip") = False
     plan("error") = False
@@ -1612,9 +1953,6 @@ Private Function BuildTransferPlanItem(ByVal ws As Worksheet, ByVal rowNumber As
     If dsoRow = 0 And desiredSet.count = 0 Then
         plan("error") = True
         plan("reason") = JText("new_without_days")
-    ElseIf dsoRow = 0 And Len(Trim$(CStr(plan("basis")))) = 0 Then
-        plan("error") = True
-        plan("reason") = JText("basis_required")
     End If
     afterText = DateSetToMonthText(desiredSet, y, m)
     plan("after") = afterText
@@ -1708,7 +2046,6 @@ Private Sub ApplyTransferPlanItem(ByVal wsDso As Worksheet, ByVal plan As Object
         wsDso.Cells(targetRow, 2).Value2 = plan("fio")
         wsDso.Cells(targetRow, 3).NumberFormat = "@"
         wsDso.Cells(targetRow, 3).Value2 = plan("pn")
-        wsDso.Cells(targetRow, 4).Value2 = plan("basis")
     Else
         targetRow = CLng(plan("dso_row"))
         Set snapshot = NewTextDictionary
@@ -2133,15 +2470,98 @@ Private Function GetSortedDateSerials(ByVal dateSet As Object, ByRef serials() A
     GetSortedDateSerials = True
 End Function
 
+Private Function MonthNameRu(ByVal monthNumber As Long) As String
+    Select Case monthNumber
+        Case 1: MonthNameRu = J(1071, 1085, 1074, 1072, 1088, 1100)
+        Case 2: MonthNameRu = J(1060, 1077, 1074, 1088, 1072, 1083, 1100)
+        Case 3: MonthNameRu = J(1052, 1072, 1088, 1090)
+        Case 4: MonthNameRu = J(1040, 1087, 1088, 1077, 1083, 1100)
+        Case 5: MonthNameRu = J(1052, 1072, 1081)
+        Case 6: MonthNameRu = J(1048, 1102, 1085, 1100)
+        Case 7: MonthNameRu = J(1048, 1102, 1083, 1100)
+        Case 8: MonthNameRu = J(1040, 1074, 1075, 1091, 1089, 1090)
+        Case 9: MonthNameRu = J(1057, 1077, 1085, 1090, 1103, 1073, 1088, 1100)
+        Case 10: MonthNameRu = J(1054, 1082, 1090, 1103, 1073, 1088, 1100)
+        Case 11: MonthNameRu = J(1053, 1086, 1103, 1073, 1088, 1100)
+        Case 12: MonthNameRu = J(1044, 1077, 1082, 1072, 1073, 1088, 1100)
+        Case Else: MonthNameRu = vbNullString
+    End Select
+End Function
+
+Private Function ParseJournalMonth(ByVal rawValue As Variant) As Long
+    Dim text As String
+    Dim prefix3 As String
+    Dim num As Double
+
+    On Error GoTo Failed
+    If IsEmpty(rawValue) Or isError(rawValue) Then Exit Function
+    text = LCase$(Trim$(Replace$(CStr(rawValue), ChrW$(160), " ")))
+    If Len(text) = 0 Then Exit Function
+    If IsNumeric(text) Then
+        num = CDbl(text)
+        If num = Int(num) And num >= 1 And num <= 12 Then
+            ParseJournalMonth = CLng(num)
+        End If
+        Exit Function
+    End If
+    If Len(text) >= 3 Then prefix3 = Left$(text, 3) Else prefix3 = text
+    If prefix3 = J(1103, 1085, 1074) Then
+        ParseJournalMonth = 1
+    ElseIf prefix3 = J(1092, 1077, 1074) Then
+        ParseJournalMonth = 2
+    ElseIf prefix3 = J(1084, 1072, 1088) Then
+        ParseJournalMonth = 3
+    ElseIf prefix3 = J(1072, 1087, 1088) Then
+        ParseJournalMonth = 4
+    ElseIf prefix3 = J(1084, 1072, 1081) Or prefix3 = J(1084, 1072, 1103) Then
+        ParseJournalMonth = 5
+    ElseIf prefix3 = J(1080, 1102, 1085) Then
+        ParseJournalMonth = 6
+    ElseIf prefix3 = J(1080, 1102, 1083) Then
+        ParseJournalMonth = 7
+    ElseIf prefix3 = J(1072, 1074, 1075) Then
+        ParseJournalMonth = 8
+    ElseIf prefix3 = J(1089, 1077, 1085) Then
+        ParseJournalMonth = 9
+    ElseIf prefix3 = J(1086, 1082, 1090) Then
+        ParseJournalMonth = 10
+    ElseIf prefix3 = J(1085, 1086, 1103) Then
+        ParseJournalMonth = 11
+    ElseIf prefix3 = J(1076, 1077, 1082) Then
+        ParseJournalMonth = 12
+    End If
+    Exit Function
+Failed:
+    ParseJournalMonth = 0
+End Function
+
 Private Function ReadJournalPeriod(ByVal ws As Worksheet, ByRef y As Long, ByRef m As Long, ByVal ShowMessage As Boolean) As Boolean
     Dim monthValue As Variant, yearValue As Variant
+    Dim yearText As String
+    Dim yearNum As Double
+
     On Error GoTo Failed
     monthValue = ws.Range("B4").Value2
+    m = ParseJournalMonth(monthValue)
+    If m < 1 Or m > 12 Then GoTo Failed
+
     yearValue = ws.Range("D4").Value2
-    If Not IsNumeric(monthValue) Or Not IsNumeric(yearValue) Then GoTo Failed
-    m = CLng(monthValue)
-    y = CLng(yearValue)
-    If m < 1 Or m > 12 Or y < 1900 Or y > 2200 Then GoTo Failed
+    If IsEmpty(yearValue) Or isError(yearValue) Then
+        If isError(yearValue) Then GoTo Failed
+        y = Year(Date)
+    Else
+        yearText = Trim$(Replace$(CStr(yearValue), ChrW$(160), " "))
+        If Len(yearText) = 0 Then
+            y = Year(Date)
+        ElseIf IsNumeric(yearText) Then
+            yearNum = CDbl(yearText)
+            If yearNum <> Int(yearNum) Then GoTo Failed
+            y = CLng(yearNum)
+            If y < 1900 Or y > 2200 Then GoTo Failed
+        Else
+            GoTo Failed
+        End If
+    End If
     ReadJournalPeriod = True
     Exit Function
 Failed:
@@ -2399,19 +2819,37 @@ End Function
 
 Private Sub UpdateMonthDayStyles(ByVal ws As Worksheet)
     Dim y As Long, m As Long, lastDay As Long
-    Dim r As Long, c As Long
+    Dim c As Long, dayNumber As Long
+    Dim hdrCell As Range
+    Dim colRange As Range
+    Dim isWeekend As Boolean
+
     If ws Is Nothing Then Exit Sub
     If Not ReadJournalPeriod(ws, y, m, False) Then Exit Sub
     lastDay = Day(DateSerial(y, m + 1, 0))
-    For r = JOURNAL_FIRST_DATA_ROW To JOURNAL_LAST_DATA_ROW
-        For c = JOURNAL_FIRST_DAY_COLUMN To JOURNAL_LAST_DAY_COLUMN
-            If c - JOURNAL_FIRST_DAY_COLUMN + 1 > lastDay Then
-                ws.Cells(r, c).Interior.Color = RGB(217, 217, 217)
-            ElseIf ws.Cells(r, c).Interior.Color <> RGB(255, 199, 206) Then
-                ws.Cells(r, c).Interior.Color = RGB(255, 255, 255)
+    ws.Range("E6").Value2 = JText("days_of_month") & " " & ChrW$(8212) & " " & MonthNameRu(m) & " " & CStr(y)
+
+    For c = JOURNAL_FIRST_DAY_COLUMN To JOURNAL_LAST_DAY_COLUMN
+        dayNumber = c - JOURNAL_FIRST_DAY_COLUMN + 1
+        Set hdrCell = ws.Cells(JOURNAL_HEADER_ROW, c)
+        Set colRange = ws.Range(ws.Cells(JOURNAL_FIRST_DATA_ROW, c), ws.Cells(JOURNAL_LAST_DATA_ROW, c))
+        If dayNumber > lastDay Then
+            hdrCell.Interior.Color = RGB(217, 217, 217)
+            hdrCell.Font.Color = RGB(140, 140, 140)
+            colRange.Interior.Color = RGB(230, 230, 230)
+        Else
+            isWeekend = (Weekday(DateSerial(y, m, dayNumber), vbMonday) >= 6)
+            If isWeekend Then
+                hdrCell.Interior.Color = RGB(252, 228, 214)
+                hdrCell.Font.Color = RGB(156, 40, 20)
+                colRange.Interior.Color = RGB(250, 243, 237)
+            Else
+                hdrCell.Interior.Color = RGB(217, 226, 243)
+                hdrCell.Font.Color = RGB(31, 56, 100)
+                colRange.Interior.Color = RGB(255, 255, 255)
             End If
-        Next c
-    Next r
+        End If
+    Next c
 End Sub
 
 Private Sub SetJournalStatus(ByVal statusText As String)
@@ -2435,10 +2873,9 @@ Private Function JText(ByVal key As String) As String
         Case "sheet": JText = J(1046, 1091, 1088, 1085, 1072, 1083, 32, 1087, 1088, 1080, 1074, 1083, 1077, 1095, 1077, 1085, 1080, 1103)
         Case "store_sheet": JText = J(1046, 1091, 1088, 1085, 1072, 1083, 1044, 1072, 1085, 1085, 1099, 1077)
         Case "title": JText = J(1069, 1083, 1077, 1082, 1090, 1088, 1086, 1085, 1085, 1099, 1081, 32, 1078, 1091, 1088, 1085, 1072, 1083, 32, 1087, 1088, 1080, 1074, 1083, 1077, 1095, 1077, 1085, 1080, 1103)
-        Case "title_long": JText = J(1069, 1083, 1077, 1082, 1090, 1088, 1086, 1085, 1085, 1099, 1081, 32, 1091, 1095, 1077, 1090, 32, 1074, 1088, 1077, 1084, 1077, 1085, 1080, 32, 1087, 1088, 1080, 1074, 1083, 1077, 1095, 1077, 1085, 1080, 1103, 32, 1074, 32, 1090, 1077, 1095, 1077, 1085, 1080, 1077, 32, 1084, 1077, 1089, 1103, 1094)
-        Case "subtitle": JText = J(1044, 1085, 1077, 1074, 1085, 1077, 1077, 32, 1087, 1086, 1083, 1077, 32, 1080, 1079, 32, 1057, 1044, 1054, 32, 1089, 32, 1089, 1086, 1093, 1088, 1072, 1085, 1077, 1085, 1080, 1077, 1084, 32, 1092, 1086, 1088, 1084, 1091, 1083, 1080, 1088, 1099, 32, 1087, 1077, 1088, 1080, 1086, 1076, 1086, 1074)
-        Case "source_note": JText = J(1044, 1072, 1090, 1099, 32, 1080, 1084, 1077, 1102, 1090, 32, 1075, 1086, 1076, 32, 1086, 1087, 1080, 1089, 1072, 1085, 1080, 1103, 32, 1082, 1086, 1085, 1082, 1088, 1077, 1090, 1085, 1086, 1075, 1086, 32, 1084, 1077, 1089, 1103, 1094, 1072, 32, 1075, 1086, 1076, 1072)
-        Case "instructions": JText = J(1042, 1074, 1086, 1076, 1080, 1090, 1077, 32, 43, 44, 32, 49, 32, 1080, 1083, 1080, 1088, 32, 1085, 1077, 1087, 1088, 1077, 1076, 1074, 1080, 1076, 1077, 1085, 1085, 1099, 1081, 32, 1079, 1085, 1072, 1082, 32, 1086, 1086, 1086, 1083, 1090, 32, 1086, 1076, 1085, 1086, 1084, 32, 1076, 1075, 1077, 1085, 1100, 46)
+        Case "title_long": JText = J(1069, 1083, 1077, 1082, 1090, 1088, 1086, 1085, 1085, 1099, 1081, 32, 1078, 1091, 1088, 1085, 1072, 1083, 32, 1087, 1088, 1080, 1074, 1083, 1077, 1095, 1077, 1085, 1080, 1103, 32, 1074, 1086, 1077, 1085, 1085, 1086, 1089, 1083, 1091, 1078, 1072, 1097, 1080, 1093)
+        Case "subtitle": JText = J(1059, 1095, 1105, 1090, 32, 1076, 1085, 1077, 1081, 32, 1087, 1088, 1080, 1074, 1083, 1077, 1095, 1077, 1085, 1080, 1103, 32, 1079, 1072, 32, 1074, 1099, 1073, 1088, 1072, 1085, 1085, 1099, 1081, 32, 1084, 1077, 1089, 1103, 1094, 32, 1089, 32, 1087, 1088, 1086, 1074, 1077, 1088, 1082, 1086, 1081, 32, 1080, 32, 1087, 1077, 1088, 1077, 1085, 1086, 1089, 1086, 1084, 32, 1085, 1072, 32, 1083, 1080, 1089, 1090, 32, 171, 1044, 1057, 1054, 187)
+        Case "instructions": JText = J(1054, 1090, 1084, 1077, 1090, 1082, 1080, 58, 32, 171, 43, 187, 32, 1080, 1083, 1080, 32, 171, 49, 187, 32, 8212, 32, 1087, 1088, 1080, 1074, 1083, 1077, 1095, 1077, 1085, 1080, 1077, 32, 40, 1080, 1076, 1105, 1090, 32, 1074, 32, 1044, 1057, 1054, 41, 59, 32, 171, 1054, 187, 32, 8212, 32, 1086, 1090, 1087, 1091, 1089, 1082, 44, 32, 171, 1050, 187, 32, 8212, 32, 1082, 1086, 1084, 1072, 1085, 1076, 1080, 1088, 1086, 1074, 1082, 1072, 44, 32, 171, 1041, 187, 32, 8212, 32, 1073, 1086, 1083, 1077, 1079, 1085, 1100, 44, 32, 171, 1053, 187, 32, 8212, 32, 1085, 1072, 1088, 1103, 1076, 46, 32, 1052, 1077, 1089, 1103, 1094, 32, 1080, 32, 1075, 1086, 1076, 32, 1084, 1086, 1078, 1085, 1086, 32, 1074, 1099, 1073, 1088, 1072, 1090, 1100, 32, 1080, 1079, 32, 1089, 1087, 1080, 1089, 1082, 1072, 32, 1080, 1083, 1080, 32, 1074, 1074, 1077, 1089, 1090, 1080, 32, 1074, 1088, 1091, 1095, 1085, 1091, 1102, 46)
         Case "month": JText = J(1052, 1077, 1089, 1103, 1094)
         Case "year": JText = J(1043, 1086, 1076)
         Case "status": JText = J(1057, 1086, 1089, 1090, 1086, 1103, 1085, 1080, 1077)
@@ -2449,7 +2886,6 @@ Private Function JText(ByVal key As String) As String
         Case "rank": JText = J(1042, 1086, 1080, 1085, 1089, 1082, 1086, 1077, 32, 1079, 1074, 1072, 1085, 1080, 1077)
         Case "fio": JText = J(1060, 1048, 1054)
         Case "personal_number": JText = J(1051, 1080, 1095, 1085, 1099, 1081, 32, 1085, 1086, 1084, 1077, 1088)
-        Case "basis": JText = J(1054, 1089, 1085, 1086, 1074, 1072, 1085, 1080, 1077)
         Case "total_days": JText = J(1048, 1090, 1086, 1075, 1086, 32, 1076, 1085, 1077, 1081)
         Case "action": JText = J(1044, 1077, 1081, 1089, 1090, 1074, 1080, 1077)
         Case "validation": JText = J(1055, 1088, 1086, 1074, 1077, 1088, 1082, 1072)
@@ -2464,26 +2900,26 @@ Private Function JText(ByVal key As String) As String
         Case "pending_check": JText = J(1045, 1089, 1090, 1100, 32, 1080, 1079, 1084, 1077, 1085, 1077, 1085, 1080, 1103, 46, 32, 1053, 1072, 1078, 1084, 1080, 1090, 1077, 32, 171, 1055, 1088, 1086, 1074, 1077, 1088, 1080, 1090, 1100, 32, 1087, 1077, 1088, 1077, 1085, 1086, 1089, 187, 46)
         Case "valid": JText = J(1054, 1082)
         Case "blocked": JText = J(1055, 1077, 1088, 1077, 1085, 1086, 1089, 32, 1079, 1072, 1073, 1083, 1086, 1082, 1080, 1088, 1086, 1074, 1072, 1085)
-        Case "preview_ready": JText = J(1055, 1088, 1077, 1076, 1087, 1088, 1086, 1089, 1084, 1086, 1090, 1088, 32, 1075, 1086, 1090, 1086, 1074, 46, 32, 1087, 1086, 1076, 1090, 1074, 1077, 1088, 1076, 1080, 1090, 1077, 32, 1087, 1077, 1088, 1077, 1085, 1086, 1089)
+        Case "preview_ready": JText = J(1055, 1088, 1077, 1076, 1087, 1088, 1086, 1089, 1084, 1086, 1090, 1088, 32, 1075, 1086, 1090, 1086, 1074, 46, 32, 1055, 1086, 1076, 1090, 1074, 1077, 1088, 1076, 1080, 1090, 1077, 32, 1087, 1077, 1088, 1077, 1085, 1086, 1089)
         Case "nothing_to_transfer": JText = J(1053, 1077, 1090, 32, 1089, 1090, 1088, 1086, 1082, 32, 1076, 1083, 1103, 32, 1087, 1077, 1088, 1077, 1085, 1086, 1089, 1072)
         Case "bad_period": JText = J(1053, 1077, 1074, 1077, 1088, 1085, 1099, 1081, 32, 1084, 1077, 1089, 1103, 1094, 32, 1080, 1083, 1080, 32, 1075, 1086, 1076)
         Case "add_prompt": JText = J(1042, 1074, 1077, 1076, 1080, 1090, 1077, 32, 1083, 1080, 1095, 1085, 1099, 1077, 32, 1085, 1086, 1084, 1077, 1088, 1072, 32, 1095, 1077, 1088, 1077, 1079, 32, 1079, 1072, 1087, 1103, 1090, 1091, 1102, 32, 1080, 1083, 1080, 32, 1087, 1088, 1086, 1073, 1077, 1083, 1099, 46)
         Case "repeated_input": JText = J(1055, 1086, 1074, 1090, 1086, 1088, 32, 1074, 1086, 32, 1074, 1093, 1086, 1076, 1085, 1086, 1084, 32, 1089, 1087, 1080, 1089, 1082, 1077)
-        Case "no_numbers": JText = J(1053, 1077, 1090, 32, 1074, 1074, 1077, 1076, 1077, 1085, 1099, 1093, 32, 1085, 1086, 1084, 1077, 1088, 1086, 1074)
+        Case "no_numbers": JText = J(1053, 1077, 1090, 32, 1074, 1074, 1077, 1076, 1105, 1085, 1085, 1099, 1093, 32, 1085, 1086, 1084, 1077, 1088, 1086, 1074)
         Case "already_added": JText = J(1059, 1078, 1077, 32, 1077, 1089, 1090, 1100, 32, 1074, 32, 1078, 1091, 1088, 1085, 1072, 1083, 1077)
         Case "added_prefix": JText = J(1044, 1086, 1073, 1072, 1074, 1083, 1077, 1085, 1086, 32, 1089, 1086, 1090, 1088, 1091, 1076, 1085, 1080, 1082, 1086, 1074, 58, 32)
         Case "journal_full": JText = J(1042, 32, 1078, 1091, 1088, 1085, 1072, 1083, 1077, 32, 1085, 1077, 1090, 32, 1089, 1074, 1086, 1073, 1086, 1076, 1085, 1099, 1093, 32, 1089, 1090, 1088, 1086, 1082)
-        Case "staff_sheet_missing": JText = J(1051, 1080, 1089, 1090, 32, 1064, 1090, 1072, 1090, 1072, 32, 1085, 1077, 1072, 1077, 1085)
-        Case "staff_columns_missing": JText = J(1042, 32, 1064, 1090, 1072, 1090, 1077, 32, 1085, 1077, 1090, 32, 1085, 1091, 1078, 1085, 1099, 1093, 32, 1082, 1086, 1083, 1086, 1085, 1086, 1072, 1082)
-        Case "unknown_person": JText = J(1055, 1077, 1088, 1089, 1086, 1085, 1072, 32, 1085, 1077, 32, 1085, 1072, 1081, 1076, 1077, 1085)
+        Case "staff_sheet_missing": JText = J(1051, 1080, 1089, 1090, 32, 1064, 1090, 1072, 1090, 32, 1085, 1077, 32, 1085, 1072, 1081, 1076, 1077, 1085)
+        Case "staff_columns_missing": JText = J(1042, 32, 1064, 1090, 1072, 1090, 1077, 32, 1085, 1077, 1090, 32, 1085, 1091, 1078, 1085, 1099, 1093, 32, 1082, 1086, 1083, 1086, 1085, 1086, 1082)
+        Case "unknown_person": JText = J(1057, 1086, 1090, 1088, 1091, 1076, 1085, 1080, 1082, 32, 1085, 1077, 32, 1085, 1072, 1081, 1076, 1077, 1085)
         Case "missing_personal_number": JText = J(1051, 1080, 1095, 1085, 1099, 1081, 32, 1085, 1086, 1084, 1077, 1088, 32, 1085, 1077, 32, 1091, 1082, 1072, 1079, 1072, 1085)
         Case "duplicate_person": JText = J(1051, 1080, 1095, 1085, 1099, 1081, 32, 1085, 1086, 1084, 1077, 1088, 32, 1076, 1091, 1073, 1083, 1080, 1088, 1091, 1077, 1090, 1089, 1103)
         Case "duplicate_journal": JText = J(1042, 32, 1078, 1091, 1088, 1085, 1072, 1083, 1077, 32, 1076, 1091, 1073, 1083, 1100, 32, 1083, 1080, 1095, 1085, 1099, 1093, 32, 1085, 1086, 1084, 1077, 1088, 1086, 1074)
-        Case "duplicate_dso": JText = J(1042, 32, 1044, 1057, 1054, 32, 1076, 1091, 1073, 1083, 1080, 1088, 1091, 1102, 1090, 1089, 1103, 32, 1083, 1080, 1095, 1085, 1099, 1081, 32, 1085, 1086, 1084, 1077, 1088)
+        Case "duplicate_dso": JText = J(1042, 32, 1044, 1057, 1054, 32, 1076, 1091, 1073, 1083, 1080, 1088, 1091, 1077, 1090, 1089, 1103, 32, 1083, 1080, 1095, 1085, 1099, 1081, 32, 1085, 1086, 1084, 1077, 1088)
         Case "staff_identity_missing": JText = J(1042, 32, 1096, 1090, 1072, 1090, 1077, 32, 1085, 1077, 1090, 32, 1060, 1048, 1054, 32, 1080, 1083, 1080, 32, 1079, 1074, 1072, 1085, 1080, 1103)
-        Case "staff_identity_mismatch": JText = J(1060, 1048, 1054, 32, 1080, 1083, 1080, 32, 1079, 1074, 1072, 1085, 1080, 1077, 32, 1085, 1077, 32, 1089, 1086, 1087, 1072, 1076, 1072, 1102, 1090, 32, 1089, 32, 1064, 1090, 1072, 1090, 1086, 1084)
-        Case "dso_sheet_missing": JText = J(1051, 1080, 1089, 1090, 32, 1044, 1057, 1054, 32, 1085, 1077, 1082, 1086, 1085, 1086, 1076, 1077, 1085)
-        Case "partial_pair": JText = J(1053, 1077, 1087, 1086, 1085, 1085, 1072, 1103, 32, 1087, 1072, 1088, 1072, 32, 1087, 1077, 1088, 1080, 1086, 1076, 1086, 1074, 32, 1079, 1072, 1087, 1086, 1083, 1085, 1077, 1085, 1072)
+        Case "staff_identity_mismatch": JText = J(1060, 1048, 1054, 32, 1080, 1083, 1080, 32, 1079, 1074, 1072, 1085, 1080, 1077, 32, 1085, 1077, 32, 1089, 1086, 1074, 1087, 1072, 1076, 1072, 1102, 1090, 32, 1089, 1086, 32, 1064, 1090, 1072, 1090, 1086, 1084)
+        Case "dso_sheet_missing": JText = J(1051, 1080, 1089, 1090, 32, 1044, 1057, 1054, 32, 1085, 1077, 32, 1085, 1072, 1081, 1076, 1077, 1085)
+        Case "partial_pair": JText = J(1053, 1077, 1087, 1086, 1083, 1085, 1072, 1103, 32, 1087, 1072, 1088, 1072, 32, 1087, 1077, 1088, 1080, 1086, 1076, 1086, 1074)
         Case "invalid_dso_date": JText = J(1053, 1077, 1074, 1077, 1088, 1085, 1072, 1103, 32, 1076, 1072, 1090, 1072, 32, 1044, 1057, 1054)
         Case "reversed_pair": JText = J(1050, 1086, 1085, 1077, 1094, 32, 1087, 1077, 1088, 1080, 1086, 1076, 1072, 32, 1088, 1072, 1085, 1100, 1096, 1077, 32, 1085, 1072, 1095, 1072, 1083, 1072)
         Case "duplicate_dso_date": JText = J(1054, 1076, 1085, 1072, 32, 1076, 1072, 1090, 1072, 32, 1087, 1086, 1074, 1090, 1086, 1088, 1103, 1077, 1090, 1089, 1103)
@@ -2494,14 +2930,13 @@ Private Function JText(ByVal key As String) As String
         Case "date_marker": JText = J(1044, 1072, 1090, 1072, 32, 1074, 32, 1103, 1095, 1077, 1081, 1082, 1077)
         Case "invalid_day": JText = J(1053, 1077, 1076, 1086, 1087, 1091, 1089, 1090, 1080, 1084, 1099, 1081, 32, 1076, 1077, 1085, 1100)
         Case "invalid_action": JText = J(1053, 1077, 1080, 1079, 1074, 1077, 1089, 1090, 1085, 1086, 1077, 32, 1076, 1077, 1081, 1089, 1090, 1074, 1080, 1077)
-        Case "missing": JText = J(1085, 1077, 1091, 1082, 1072, 1079, 1072, 1085)
+        Case "missing": JText = J(1085, 1077, 32, 1091, 1082, 1072, 1079, 1072, 1085)
         Case "period": JText = J(1055, 1077, 1088, 1080, 1086, 1076)
         Case "empty_keeps_dso": JText = J(1055, 1091, 1089, 1090, 1086, 32, 1080, 1083, 1080, 32, 1085, 1077, 1090, 32, 1086, 1090, 1084, 1077, 1095, 1077, 1085, 1085, 1099, 1093, 32, 1076, 1085, 1077, 1081, 32, 8212, 32, 1044, 1057, 1054, 32, 1085, 1077, 32, 1086, 1095, 1080, 1097, 1077, 1085)
-        Case "explicit_clear": JText = J(1071, 1077, 1079, 32, 1082, 1086, 1084, 1072, 1085, 1076, 1099, 32, 1095, 1080, 1089, 1090, 1080, 1090, 1100)
+        Case "explicit_clear": JText = J(1071, 1074, 1085, 1072, 1103, 32, 1086, 1095, 1080, 1089, 1090, 1082, 1072, 32, 1084, 1077, 1089, 1103, 1094, 1072)
         Case "replace_month": JText = J(1047, 1072, 1084, 1077, 1085, 1103, 1102, 1090, 1089, 1103, 32, 1074, 1099, 1073, 1088, 1072, 1085, 1085, 1099, 1077, 32, 1076, 1085, 1080, 32, 1090, 1077, 1082, 1091, 1097, 1077, 1075, 1086, 32, 1084, 1077, 1089, 1103, 1094, 1072)
         Case "new_without_days": JText = J(1059, 32, 1085, 1086, 1074, 1086, 1081, 32, 1089, 1090, 1088, 1086, 1082, 1080, 32, 1085, 1077, 1090, 32, 1086, 1090, 1084, 1077, 1095, 1077, 1085, 1085, 1099, 1093, 32, 1076, 1085, 1077, 1081, 46, 32, 1055, 1086, 1089, 1090, 1072, 1074, 1100, 1090, 1077, 32, 1086, 1090, 1084, 1077, 1090, 1082, 1091, 32, 1080, 1083, 1080, 32, 1074, 1099, 1073, 1077, 1088, 1080, 1090, 1077, 32, 171, 1055, 1088, 1086, 1087, 1091, 1089, 1090, 1080, 1090, 1100, 187)
-        Case "basis_required": JText = J(1053, 1091, 1078, 1085, 1086, 32, 1086, 1089, 1085, 1086, 1074, 1072, 1085, 1080, 1077, 32, 1076, 1083, 1103, 32, 1085, 1086, 1074, 1086, 1081, 32, 1089, 1090, 1088, 1086, 1082, 1080)
-        Case "too_many_pairs": JText = J(1055, 1088, 1077, 1074, 1099, 1096, 1077, 1085, 1086, 32, 1084, 1072, 1082, 1089, 1080, 1084, 1091, 1084, 32, 24, 32, 1087, 1072, 1088)
+        Case "too_many_pairs": JText = J(1055, 1088, 1077, 1074, 1099, 1096, 1077, 1085, 1086, 32, 1084, 1072, 1082, 1089, 1080, 1084, 1091, 1084, 32, 50, 52, 32, 1087, 1072, 1088)
         Case "change_ready": JText = J(1041, 1091, 1076, 1077, 1090, 32, 1080, 1079, 1084, 1077, 1085, 1077, 1085)
         Case "no_change": JText = J(1041, 1077, 1079, 32, 1080, 1079, 1084, 1077, 1085, 1077, 1085, 1080, 1081)
         Case "skipped_reason": JText = J(1055, 1088, 1086, 1087, 1091, 1097, 1077, 1085, 1086)
@@ -2509,7 +2944,7 @@ Private Function JText(ByVal key As String) As String
         Case "preview_result": JText = J(1056, 1077, 1079, 1091, 1083, 1100, 1090, 1072, 1090)
         Case "before_month": JText = J(1044, 1086, 32, 1084, 1077, 1089, 1103, 1094, 1072)
         Case "after_month": JText = J(1055, 1086, 1089, 1083, 1077, 32, 1084, 1077, 1089, 1103, 1094, 1072)
-        Case "confirm_prompt": JText = J(1055, 1086, 1076, 1090, 1074, 1077, 1088, 1076, 1072, 1090, 1100, 32, 1087, 1088, 1077, 1076, 1087, 1088, 1086, 1089, 1084, 1086, 1090, 1088, 32, 1080, 32, 1079, 1072, 1087, 1080, 1089, 1072, 1090, 1100, 32, 1080, 1079, 1084, 1077, 1085, 1077, 1085, 1080, 1103, 32, 1074, 32, 1044, 1057, 1054, 63)
+        Case "confirm_prompt": JText = J(1055, 1086, 1076, 1090, 1074, 1077, 1088, 1076, 1080, 1090, 1100, 32, 1087, 1088, 1077, 1076, 1087, 1088, 1086, 1089, 1084, 1086, 1090, 1088, 32, 1080, 32, 1079, 1072, 1087, 1080, 1089, 1072, 1090, 1100, 32, 1080, 1079, 1084, 1077, 1085, 1077, 1085, 1080, 1103, 32, 1074, 32, 1044, 1057, 1054, 63)
         Case "preview_required": JText = J(1057, 1085, 1072, 1095, 1072, 1083, 1072, 32, 1087, 1088, 1077, 1076, 1087, 1088, 1086, 1089, 1084, 1086, 1090, 1088)
         Case "cancelled": JText = J(1055, 1077, 1088, 1077, 1085, 1086, 1089, 32, 1086, 1090, 1084, 1077, 1085, 1077, 1085)
         Case "result": JText = J(1056, 1077, 1079, 1091, 1083, 1100, 1090, 1072, 1090)

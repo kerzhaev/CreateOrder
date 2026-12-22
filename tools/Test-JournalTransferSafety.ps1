@@ -62,7 +62,7 @@ try {
     $j.Activate()
     $j.Range('B4').Value2 = 6
     $j.Range('D4').Value2 = 2026
-    $j.Range('A8:AM300').ClearContents()
+    $j.Range('A8:AL300').ClearContents()
     $d.Range("B2:AZ$([Math]::Max(4,$d.UsedRange.Rows.Count))").ClearContents()
     $r = [int]$s.Cells.Item($s.Rows.Count,2).End(-4162).Row + 1
     foreach ($n in 0..2) {
@@ -73,8 +73,7 @@ try {
         $s.Cells.Item($r+$n,4).Value2 = $name
         $j.Cells.Item(8+$n,3).Value2 = $name
         $j.Cells.Item(8+$n,4).Value2 = $id
-        $j.Cells.Item(8+$n,5).Value2 = 'QA'
-        $j.Cells.Item(8+$n,8+$n).Value2 = '+'
+        $j.Cells.Item(8+$n,7+$n).Value2 = '+'
     }
     $d.Range('B2').Value2 = 'Первый Тест'
     $d.Range('C2').Value2 = '000-QA-A'
@@ -101,7 +100,7 @@ try {
     # Regression: a blocked preview is still a completed preview attempt.
     # Confirm must report the validation block, not the generic
     # "preview required" message, and it must not write to DSO.
-    $j.Range('E9').ClearContents()
+    $j.Range('H9').Value2 = 'X'
     $blockedDsoBefore = Cells
     $blockedPreview = Preview
     $blockedConfirm = Commit
@@ -109,22 +108,22 @@ try {
     Check ($blockedConfirm -like 'INVALID|*' -and $blockedConfirm -notmatch 'Сначала предпросмотр' -and $blockedConfirm -match 'Предпросмотр выполнен|перенос заблокирован') "Confirm hid the blocked preview: $blockedConfirm"
     Check ((Cells) -ceq $blockedDsoBefore) 'Blocked preview confirmation wrote to DSO.'
     "BLOCKED_PREVIEW_CONFIRM|preview=$blockedPreview|confirm=$blockedConfirm"
-    $j.Range('E9').Value2 = 'QA'
+    $j.Range('H9').Value2 = '+'
 
     # A newly pasted journal row without a day mark must explain the exact
     # correction and block the whole transfer without touching DSO.
-    $j.Range('J10').ClearContents()
+    $j.Range('I10').ClearContents()
     $noDaysDsoBefore = Cells
     $noDaysPreview = Preview
-    $noDaysReason = [string]$j.Range('AM10').Value2
+    $noDaysReason = [string]$j.Range('AL10').Value2
     $noDaysConfirm = Commit
     Check ($noDaysPreview -like 'INVALID|*' -and $noDaysReason -match '^У новой строки нет отмеченных дней\.') "New-row day validation was unclear: preview=$noDaysPreview reason=$noDaysReason"
     Check ($noDaysConfirm -like 'INVALID|*' -and (Cells) -ceq $noDaysDsoBefore) 'New row without days changed DSO.'
     "BLOCKED_NEW_NO_DAYS|preview=$noDaysPreview|reason=$noDaysReason|confirm=$noDaysConfirm"
-    $j.Range('J10').Value2 = '+'
+    $j.Range('I10').Value2 = '+'
 
     $preview = Preview
-    Check ($preview -eq 'OK|3') "Rollback fixture preview=$preview $($j.Range('AM8').Value2)"
+    Check ($preview -eq 'OK|3') "Rollback fixture preview=$preview $($j.Range('AL8').Value2)"
     $before = Cells
     $flags = State
     $failed = Commit
@@ -152,32 +151,32 @@ try {
     "RETRY_AND_REPEAT|$retry|$repeat"
 
     $j.Range('D9').Value2 = '000-QA-A'
-    Blocked 'journal duplicate' AM9 'дубл|повтор'
+    Blocked 'journal duplicate' AL9 'дубл|повтор'
     $j.Range('D9').Value2 = '000-QA-B'
     $s.Cells.Item($r+3,2).Value2 = '000-QA-A'
-    Blocked 'staff duplicate' AM8 'дубл|повтор|несколько'
+    Blocked 'staff duplicate' AL8 'дубл|повтор|несколько'
     $s.Cells.Item($r+3,2).ClearContents()
     $d.Range('C5').Value2 = '000-QA-A'
-    Blocked 'DSO duplicate' AM8 'дубл|повтор|несколько'
+    Blocked 'DSO duplicate' AL8 'дубл|повтор|несколько'
     $d.Range('C5').ClearContents()
     $j.Range('D8').Value2 = '000-QA-X'
-    Blocked 'unknown' AM8 'не найден|отсутств|неизвест'
+    Blocked 'unknown' AL8 'не найден|отсутств|неизвест'
     $j.Range('D8').Value2 = '000-QA-A'
     $j.Range('C8').Value2 = 'Второй Тест'
-    Blocked 'wrong name' AM8 'сопад|совпад|отлич|расхожд'
+    Blocked 'wrong name' AL8 'сопад|совпад|отлич|расхожд'
     $j.Range('C8').Value2 = 'Первый Тест'
     $j.Range('B8').Value2 = 'другое'
-    Blocked 'wrong rank' AM8 'сопад|совпад|отлич|расхожд'
+    Blocked 'wrong rank' AL8 'сопад|совпад|отлич|расхожд'
     $j.Range('B8').ClearContents()
     $d.Range('B2').Value2 = 'Второй Тест'
-    Blocked 'wrong DSO name' AM8 'сопад|совпад|отлич|расхожд'
+    Blocked 'wrong DSO name' AL8 'сопад|совпад|отлич|расхожд'
     $d.Range('B2').Value2 = 'Первый Тест'
     $j.Range('D9').ClearContents()
-    Blocked 'name without number mixed with valid rows' AM9 'номер'
+    Blocked 'name without number mixed with valid rows' AL9 'номер'
     $j.Range('D9').Value2 = '000-QA-B'
     $excel.EnableEvents = $true
     Check ((Preview) -eq 'OK|3') 'Edit fixture invalid'
-    $j.Range('K8').Value2 = '+'
+    $j.Range('J8').Value2 = '+'
     Check ((Commit) -like 'INVALID|*' -and (Cells) -ceq $post) 'Journal edit did not invalidate confirmation'
     Check ((Preview) -eq 'OK|3') 'DSO edit fixture invalid'
     $d.Range('F2').Value2 = '06.06.2026'
@@ -191,7 +190,7 @@ try {
     $excel.EnableEvents = $false
     $j05LastDso = [int]$d.Cells.Item($d.Rows.Count, 3).End(-4162).Row
     if ($j05LastDso -ge 2) { $d.Range("A2:AZ$j05LastDso").ClearContents() }
-    $j.Range('A8:AM300').ClearContents()
+    $j.Range('A8:AL300').ClearContents()
     $j.Range('B4').Value2 = 12
     $j.Range('D4').Value2 = 2026
     $j05People = @(
@@ -212,21 +211,20 @@ try {
         $s.Cells.Item($staffLine, 4).Value2 = $person.name
         $j.Cells.Item($journalLine, 3).Value2 = $person.name
         $j.Cells.Item($journalLine, 4).Value2 = $person.id
-        $j.Cells.Item($journalLine, 5).Value2 = 'J05 basis'
-        if ($person.marked) { $j.Cells.Item($journalLine, 6).Value2 = '+' }
+        if ($person.marked) { $j.Cells.Item($journalLine, 5).Value2 = '+' }
     }
     $excel.EnableEvents = $true
-    $j05Fixture = @(8..13 | ForEach-Object { 'row={0};D={1};F={2};AL={3}' -f $_, $j.Cells.Item($_, 4).Value2, $j.Cells.Item($_, 6).Value2, $j.Cells.Item($_, 38).Value2 })
+    $j05Fixture = @(8..13 | ForEach-Object { 'row={0};D={1};E={2};AK={3}' -f $_, $j.Cells.Item($_, 4).Value2, $j.Cells.Item($_, 5).Value2, $j.Cells.Item($_, 37).Value2 })
     "J05_FIXTURE|$($j05Fixture -join ',')"
     $j05PreviewBlocked = Preview
-    $j05Reasons = @(8..13 | ForEach-Object { [string]$j.Range("AM$_").Value2 } | Where-Object { $_ -match 'нет отмеченных дней' })
+    $j05Reasons = @(8..13 | ForEach-Object { [string]$j.Range("AL$_").Value2 } | Where-Object { $_ -match 'нет отмеченных дней' })
     Check ($j05PreviewBlocked -like 'INVALID|*' -and $j05Reasons.Count -eq 2) "J05 did not expose exactly two no-day errors: preview=$j05PreviewBlocked errors=$($j05Reasons.Count)"
     $j05BlockedCommit = Commit
     Check ($j05BlockedCommit -like 'INVALID|*' -and [string]$d.Range('C2').Value2 -eq '') 'J05 blocked confirmation changed DSO.'
     "J05_BLOCKED|preview=$j05PreviewBlocked|errors=$($j05Reasons.Count)|confirm=$j05BlockedCommit"
 
-    $j.Range('F12').Value2 = '+'
-    $j.Range('F13').Value2 = '+'
+    $j.Range('E12').Value2 = '+'
+    $j.Range('E13').Value2 = '+'
     $j05PreviewFixed = Preview
     Check ($j05PreviewFixed -eq 'OK|6') "J05 correction did not unblock all six rows: $j05PreviewFixed"
     $j05Commit = Commit

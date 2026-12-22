@@ -259,14 +259,34 @@ function Set-WorkbookLocalization([object]$Workbook) {
 
 function Apply-OperatorSurface([object]$Workbook) {
     $visible = @('ДСО', 'Выплаты_Без_Периодов', 'Штат', 'Настройки', 'Зачисление', $journalSheetName)
-    $technical = @('PositionClassificationInput', 'PaymentRuleInput', 'LegalActInput', 'StaffLinkReview', 'PersonnelHistory', 'PersonnelEventInput', 'Employees', 'EmployeeCurrentState', 'PersonnelEvents', 'PersonnelStateSnapshots', 'PaymentAssignments', 'DocumentRegistry', 'LegalActs', 'PaymentRules', 'PaymentCaps', 'PositionClassification', 'StaffStateSyncLog', 'EnrollmentReferenceData', 'Localization', 'Справочник_ВУС_Экипаж', 'Справочник_Типы_Выплат', 'Обновления', 'EnrollmentForm', 'Мастер_Зачисления')
+    $technical = @('PositionClassificationInput', 'PaymentRuleInput', 'LegalActInput', 'StaffLinkReview', 'PersonnelHistory', 'PersonnelEventInput', 'Employees', 'EmployeeCurrentState', 'PersonnelEvents', 'PersonnelStateSnapshots', 'PaymentAssignments', 'DocumentRegistry', 'LegalActs', 'PaymentRules', 'PaymentCaps', 'PositionClassification', 'StaffStateSyncLog', 'EnrollmentReferenceData', 'Localization', 'Справочник_ВУС_Экипаж', 'Справочник_Типы_Выплат', 'EnrollmentForm')
     foreach ($sheet in @($Workbook.Worksheets)) {
         $name = [string]$sheet.Name
         if ($visible -contains $name) { $sheet.Visible = -1 }
         elseif ($technical -contains $name) { $sheet.Visible = 0 }
     }
-    foreach ($name in @('ЖурналДанные', 'EnrollmentForm', 'Мастер_Зачисления')) {
+    foreach ($name in @('ЖурналДанные', 'EnrollmentForm')) {
         try { $Workbook.Worksheets.Item($name).Visible = 2 } catch {}
+    }
+    $prevAlerts = [bool]$Workbook.Application.DisplayAlerts
+    $prevEvents = [bool]$Workbook.Application.EnableEvents
+    $Workbook.Application.DisplayAlerts = $false
+    $Workbook.Application.EnableEvents = $false
+    try {
+        foreach ($obsoleteName in @('Обновления', 'Мастер_Зачисления')) {
+            $obsoleteSheet = $null
+            try { $obsoleteSheet = $Workbook.Worksheets.Item($obsoleteName) } catch {}
+            if ($null -ne $obsoleteSheet) {
+                $obsoleteSheet.Visible = -1
+                [void]$obsoleteSheet.Delete()
+            }
+            $stillThere = $null
+            try { $stillThere = $Workbook.Worksheets.Item($obsoleteName) } catch {}
+            if ($null -ne $stillThere) { throw "Failed to delete obsolete sheet: $obsoleteName" }
+        }
+    } finally {
+        $Workbook.Application.DisplayAlerts = $prevAlerts
+        $Workbook.Application.EnableEvents = $prevEvents
     }
     try {
         $journal = $Workbook.Worksheets.Item($journalSheetName)
@@ -274,6 +294,24 @@ function Apply-OperatorSurface([object]$Workbook) {
         foreach ($shapeName in @('ajAddEmployees', 'ajPreview', 'ajConfirm', 'ajCancel')) {
             try { $journal.Shapes.Item($shapeName).Delete() } catch {}
         }
+    } catch {}
+    try {
+        # Ensure all 24 DSO period header pairs (E1:AZ1) are intact, including Начало12/Конец12..Начало24/Конец24
+        $dso = $Workbook.Worksheets.Item('ДСО')
+        $templateHeader = $dso.Cells.Item(1, 5)
+        for ($i = 1; $i -le 24; $i++) {
+            $startCol = 3 + (2 * $i)
+            $endCol = $startCol + 1
+            $dso.Cells.Item(1, $startCol).Value2 = "Начало$i"
+            $dso.Cells.Item(1, $endCol).Value2 = "Конец$i"
+            if ($startCol -ge 27) {
+                $templateHeader.Copy() | Out-Null
+                $dso.Cells.Item(1, $startCol).PasteSpecial(-4122) | Out-Null # xlPasteFormats
+                $dso.Cells.Item(1, $endCol).PasteSpecial(-4122) | Out-Null
+                $Workbook.Application.CutCopyMode = $false
+            }
+        }
+        $dso.Columns.Item(52).ColumnWidth = 11.5
     } catch {}
     try {
         # Trim bloated empty trailing columns past BH (60) on ДСО when completely blank
@@ -422,8 +460,11 @@ function Install-IntoWorkbook([string]$TargetPath) {
             }
         }
         [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.EnsureAttractionJournalInfrastructure")
-        [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.MigrateAttractionJournalTotalsToMacros")
         $journal = $book.Worksheets.Item($journalSheetName)
+        $journal.Visible = -1
+        $journal.Activate()
+        [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.RefreshAttractionJournalLayout")
+        [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.MigrateAttractionJournalTotalsToMacros")
         Import-DocumentModuleText $book ([string]$journal.CodeName) $journalCodeModulePath
         Import-DocumentModuleText $book ([string]$book.CodeName) $workbookCodeModulePath
         Set-WorkbookLocalization $book

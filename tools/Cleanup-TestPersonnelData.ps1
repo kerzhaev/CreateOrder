@@ -220,7 +220,7 @@ try {
         }
     }
 
-    $protectedSheets = @('LegalActs', 'PaymentRules', 'PaymentCaps', 'PositionClassification', 'Штат', 'Localization', 'Настройки', 'Справочник_ВУС_Экипаж', 'Справочник_Типы_Выплат', 'ДСО', 'Выплаты_Без_Периодов', 'Обновления', 'Мастер_Зачисления', 'PositionClassificationInput', 'PaymentRuleInput', 'LegalActInput')
+    $protectedSheets = @('LegalActs', 'PaymentRules', 'PaymentCaps', 'PositionClassification', 'Штат', 'Localization', 'Настройки', 'Справочник_ВУС_Экипаж', 'Справочник_Типы_Выплат', 'ДСО', 'Выплаты_Без_Периодов', 'PositionClassificationInput', 'PaymentRuleInput', 'LegalActInput')
     foreach ($protected in $protectedSheets) {
         if (-not $sheetData.ContainsKey($protected)) { continue }
         foreach ($row in $sheetData[$protected].Rows | Where-Object { $_.Row -gt 1 -and (Row-ContainsAnyTestId $_) }) {

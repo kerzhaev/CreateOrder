@@ -135,17 +135,33 @@ End Function
     $previewSummary = [string]$excel.Run("'$($book.Name)'!mdlAttractionJournal.GetAttractionJournalPreviewSummary")
     Assert-True ($previewSummary -match '^(period=|$)') "Unexpected journal preview summary: $previewSummary"
 
-    $originalMonth = [int]$journal.Range('B4').Value2
+    $originalMonth = $journal.Range('B4').Value2
     $originalYear = [int]$journal.Range('D4').Value2
     $excel.EnableEvents = $false
     $journal.Range('B4').Value2 = 1
     $journal.Range('D4').Value2 = 2026
     $excel.EnableEvents = $true
     [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.LoadAttractionJournalLastMonth")
-    Assert-True ([int]$journal.Range('B4').Value2 -eq 12 -and [int]$journal.Range('D4').Value2 -eq 2025) 'Previous-month navigation did not handle January to December of the prior year.'
+    Assert-True (((Cell-Text $journal.Range('B4')) -in @('Декабрь', '12')) -and [int]$journal.Range('D4').Value2 -eq 2025) "Previous-month navigation did not handle January to December of the prior year. Got B4='$(Cell-Text $journal.Range('B4'))' D4=$($journal.Range('D4').Value2)"
+    # Verify SkipJournalRowByPersonalNumber writes to column AK (37), not AL (38)
+    $skipProbePn = 'SKIP-QA-' + [guid]::NewGuid().ToString('N').Substring(0, 6)
     $excel.EnableEvents = $false
-    $journal.Range('B4').Value2 = $originalMonth
-    $journal.Range('D4').Value2 = $originalYear
+    $skipRow = 299
+    $oldSkipD = $journal.Cells.Item($skipRow, 4).Value2
+    $oldSkipAK = $journal.Cells.Item($skipRow, 37).Value2
+    $oldSkipAL = $journal.Cells.Item($skipRow, 38).Value2
+    $journal.Cells.Item($skipRow, 4).Value2 = $skipProbePn
+    $journal.Cells.Item($skipRow, 37).ClearContents()
+    $journal.Cells.Item($skipRow, 38).ClearContents()
+    $excel.EnableEvents = $true
+    $skipOk = [bool]$excel.Run("'$($book.Name)'!mdlOperatorWorkflowV2.SkipJournalRowByPersonalNumber", $skipProbePn)
+    Assert-True ($skipOk -and (Cell-Text $journal.Cells.Item($skipRow, 37)) -eq 'Пропустить' -and (Cell-Text $journal.Cells.Item($skipRow, 38)) -eq '') 'SkipJournalRowByPersonalNumber did not write to Action column AK (37).'
+    $excel.EnableEvents = $false
+    if ($null -eq $oldSkipD) { [void]$journal.Cells.Item($skipRow, 4).ClearContents() } else { [void]($journal.Cells.Item($skipRow, 4).Value2 = [string]$oldSkipD) }
+    if ($null -eq $oldSkipAK) { [void]$journal.Cells.Item($skipRow, 37).ClearContents() } else { [void]($journal.Cells.Item($skipRow, 37).Value2 = [string]$oldSkipAK) }
+    if ($null -eq $oldSkipAL) { [void]$journal.Cells.Item($skipRow, 38).ClearContents() } else { [void]($journal.Cells.Item($skipRow, 38).Value2 = [string]$oldSkipAL) }
+    [void]($journal.Range('B4').Value2 = [string]$originalMonth)
+    [void]($journal.Range('D4').Value2 = [double]$originalYear)
     $excel.EnableEvents = $true
 
     $localization = $book.Worksheets.Item('Localization')

@@ -866,9 +866,6 @@ try {
     $wsPayments = Get-WorksheetByName -Workbook $workbook -SheetName $sheetPayments
     $wsEnrollment = Get-WorksheetByName -Workbook $workbook -SheetName $sheetEnrollment
     $wsEnrollmentForm = Get-WorksheetByName -Workbook $workbook -SheetName "EnrollmentForm"
-    if ($null -eq $wsEnrollmentForm) {
-        $wsEnrollmentForm = Get-WorksheetByName -Workbook $workbook -SheetName "Мастер_Зачисления"
-    }
 
     Assert-True ($null -ne $wsDso) "Self-healing did not recreate sheet DSO."
     Assert-True ($null -ne $wsPayments) "Self-healing did not recreate payments sheet."

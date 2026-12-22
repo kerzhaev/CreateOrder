@@ -2,7 +2,112 @@
 
 > Последнее обновление: 22.12.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
 
-## Актуальная релизная сборка — 22.12.2026, 03:38
+## Актуальный контрольный срез — 22.12.2026 (удалены legacy-листы `Обновления` и `Мастер_Зачисления`)
+
+Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE`. Это единственный нормативный
+срез текущей основной книги; более ранние SHA ниже сохранены как история.
+
+- Фактически обновлена и проверена именно
+  `C:\Users\Nachfin\Desktop\Projets\CreateOrder\CreateOrder.xlsm` (**29 листов**
+  вместо 31).
+- Итоговый SHA-256 основной книги:
+  `13F33BE7F1FD294BBA0FA95D5E725CF052C84950AF8075B02139B2A3BA110B89`.
+- Резервная копия перед удалением листов:
+  `CreateOrderBackups/operator-workflow-v2-20261222-223320/CreateOrder.before-operator-workflow-v2.xlsm`
+  (промежуточный backup до исправления `DisplayAlerts`: `operator-workflow-v2-20261222-223200/`).
+- Свежий Verify gate:
+  [report.md](../Trash/release-gate-20261222-223403/report.md),
+  [report.json](../Trash/release-gate-20261222-223403/report.json),
+  `exit=0`. Все **34 автоматических проверки — `PASS`** (включая
+  `source-book-sync`, `com-compile-and-legacy-exports`, `full-acceptance`);
+  `manual-owner-gate=WARN` (`-SkipManual`).
+- OpenXML-проверка: `TOTAL_SHEETS=29|HAS_UPDATES=False|HAS_MASTER=False`.
+- **Что изменено:**
+  - Из `CreateOrder.xlsm` удалены мёртвые листы `Обновления` (`Лист2`) и
+    `Мастер_Зачисления` (`Лист10`).
+  - В `tools/Install-OperatorWorkflowV2Safe.ps1` убраны оба листа из списков
+    скрытия и добавлено идемпотентное удаление с явным `DisplayAlerts = $false`
+    и `EnableEvents = $false` (поскольку `Workbook_Open` сбрасывал
+    `DisplayAlerts` обратно в `True`, из-за чего Excel молча игнорировал
+    `Delete()`) и жёсткой пост-проверкой отсутствия листов.
+  - В `tools/Install-AttractionJournalSafe.ps1` и
+    `tools/Cleanup-TestPersonnelData.ps1` убраны ссылки на оба листа.
+  - В `Test-PaymentsEnrollmentAcceptance.ps1` удалён fallback на
+    `Мастер_Зачисления`.
+  - В `mdlEnrollmentWorkflow.bas` защитная проверка
+    `HideLegacyEnrollmentFormSheets` оставлена нетронутой (безопасный no-op на
+    случай старых книг).
+- Commit/push и пересборка релиза не выполнялись.
+
+## Исторический контрольный срез — 22.12.2026 (редизайн журнала без «Основание» и заголовки `ДСО!E1:AZ1`)
+
+Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE`. Это единственный нормативный
+срез текущей основной книги; более ранние SHA ниже сохранены как история.
+
+- Фактически импортирована и проверена именно
+  `C:\Users\Nachfin\Desktop\Projets\CreateOrder\CreateOrder.xlsm`.
+- Итоговый SHA-256 основной книги:
+  `4A072C8E0B5DA731E204857B58265A8DC76577FA3EEE9C2C456E213D403651F9`.
+- Резервные копии перед импортом:
+  - запароленная пользовательская копия (`C20165E0...`, по согласованию с
+    владельцем сохранена перед импортом в разблокированную базу `HEAD`):
+    `CreateOrderBackups/before-journal-ui-dso-headers-20261222-210145/CreateOrder.password-protected.xlsm`;
+  - резервные копии скрипта установки:
+    `CreateOrderBackups/operator-workflow-v2-20261222-210147/`,
+    `operator-workflow-v2-20261222-210601/`,
+    `operator-workflow-v2-20261222-210654/`.
+- Свежий Verify gate:
+  [report.md](../Trash/release-gate-20261222-210936/report.md),
+  [report.json](../Trash/release-gate-20261222-210936/report.json),
+  `exit=0`. Все 34 автоматических проверки — `PASS` (включая
+  `source-book-sync`, `com-compile-and-legacy-exports`, `attraction-journal`,
+  `journal-transfer-safety`, `journal-operator-pipeline`,
+  `operator-workflow-v2`, `attraction-journal-number-list`, `word-import-bounds`,
+  `dso-document-package`, `office-export-failure-safety`, `ribbon-clarity`,
+  `full-acceptance`); `manual-owner-gate=WARN` (`-SkipManual`).
+- После проверок `EXCEL.EXE` и `WINWORD.EXE` отсутствуют (`0`).
+- **Примечание:** текущая `CreateOrder.xlsm` не запаролена для VBA (чтобы
+  работали COM-тесты и будущие импорты). Пароль VBA можно снова установить
+  перед финальным релизом; в репозитории пароль не сохранялся.
+- Спецификация:
+  [.spec/tasks/journal-ui-and-dso-headers-2026-12-22.md](../.spec/tasks/journal-ui-and-dso-headers-2026-12-22.md).
+
+### Что сделано 22.12.2026 (вечер)
+
+- **Убрана колонка «Основание» из журнала:** `Журнал привлечения` переведён на
+  38 колонок (`A:AL`: `E:AI` — дни `1..31`, `AJ` — «Итого дней», `AK` —
+  «Действие», `AL` — «Проверка»; `AM` очищена). Из `mdlAttractionJournal.bas`
+  удалены копирование и обязательная проверка `basis_required`; существующая
+  колонка `ДСО!D` не затирается, а для новых строк остаётся пустой. В
+  `mdlOperatorWorkflowV2.SkipJournalRowByPersonalNumber` хардкод колонки `38`
+  заменён на `mdlAttractionJournal.JOURNAL_ACTION_COLUMN` (`37`).
+- **Идемпотентная миграция `ЖурналДанные`:** при обнаружении старой колонки
+  `F=Basis` она безопасно удаляется со сдвигом данных; все 5 сохранённых строк
+  декабря 2026 перенесены без потерь (`J_ROSTER_ROWS=5`, `STORE_ROWS=5`).
+- **Редизайн журнала и UX выбора периода:** обновлены оформление, шрифт
+  `Segoe UI`, ширина колонок, цветовое выделение выходных и дней вне месяца,
+  закрепление областей `E8` (`frozenSplit`), убраны искажённые строки `JText` и
+  лишние нули на пустых строках. Через именованные диапазоны `JournalMonths`,
+  `JournalYears`, `JournalActions` (работают с `xlSheetVeryHidden` листом
+  `ЖурналДанные` во всех локалях) настроены выпадающие списки для `B4`
+  (месяц), `D4` (год) и `AK8:AK300` (действие). В `B4` поддерживаются ручной
+  ввод номера `1..12`, названия и 3-буквенного префикса; в `D4` пустое значение
+  автоматически подставляет текущий год (с отображением в ячейке).
+- **Исправлены заголовки `ДСО!E1:AZ1`:** в `Install-OperatorWorkflowV2Safe.ps1`
+  добавлено восстановление всех 24 пар `Начало1..Конец24`. Проверка OpenXML:
+  `DSO_HEADERS_BAD=0|AA1=Начало12|AB1=Конец12|AY1=Начало24|AZ1=Конец24`.
+- **Обновлены 5 автотестов:** `Test-AttractionJournalSafe.ps1`,
+  `Test-JournalTransferSafety.ps1`, `Test-JournalOperatorPipeline.ps1`,
+  `Test-AttractionJournalNumberListSafe.ps1`, `Test-OperatorWorkflowV2Safe.ps1`.
+- **Проверка чистоты:** `VBA_UTF8_ISSUES=0`, `PS_SYNTAX_ERRORS=0`,
+  `OFFICE_LEFT=0`.
+- **Не выполнено (owner-gate):** визуальный осмотр обновлённого листа
+  `Журнал привлечения` и `ДСО` в обычном Excel на целевом DPI (`OWNER_ACCEPTANCE`
+  = `NOT_RUN`), пересборка нового релизного файла (предыдущий релиз
+  `CreateOrder_Release_20261222_033832.xlsm` не пересобирался). Commit/push не
+  выполнялись.
+
+## Историческая релизная сборка — 22.12.2026, 03:38
 
 - **Файл релиза:** `CreateOrder_Release_20261222_033832.xlsm` (`2 610 606` байт).
 - **Путь в каталоге релизов:** `CreateOrderReleases/CreateOrder_Release_20261222_033832.xlsm` (вместе со скопированным шаблоном `CreateOrderReleases/Список 2.docx`).

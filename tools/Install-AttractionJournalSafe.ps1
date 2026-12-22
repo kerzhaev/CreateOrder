@@ -264,8 +264,8 @@ function Apply-OperatorSurface([object]$Workbook) {
         'PersonnelStateSnapshots', 'PaymentAssignments', 'DocumentRegistry',
         'LegalActs', 'PaymentRules', 'PaymentCaps', 'PositionClassification',
         'StaffStateSyncLog', 'EnrollmentReferenceData', 'Localization',
-        'Справочник_ВУС_Экипаж', 'Справочник_Типы_Выплат', 'Обновления',
-        'EnrollmentForm', 'Мастер_Зачисления'
+        'Справочник_ВУС_Экипаж', 'Справочник_Типы_Выплат',
+        'EnrollmentForm'
     )
 
     foreach ($sheet in @($Workbook.Worksheets)) {
@@ -282,7 +282,7 @@ function Apply-OperatorSurface([object]$Workbook) {
         $store.Visible = 2
     } catch {}
 
-    foreach ($veryHiddenName in @('EnrollmentForm', 'Мастер_Зачисления', 'ЖурналДанные')) {
+    foreach ($veryHiddenName in @('EnrollmentForm', 'ЖурналДанные')) {
         try { $Workbook.Worksheets.Item($veryHiddenName).Visible = 2 } catch {}
     }
 

@@ -174,7 +174,7 @@ Public Function SkipJournalRowByPersonalNumber(ByVal personalNumber As String) A
         If StrComp(Trim$(CStr(ws.Cells(rowNumber, 4).Value2)), Trim$(personalNumber), vbTextCompare) = 0 Then
             previousEvents = Application.EnableEvents
             Application.EnableEvents = False
-            ws.Cells(rowNumber, 38).Value2 = mdlHelper.Ru(1055, 1088, 1086, 1087, 1091, 1089, 1090, 1080, 1090, 1100)
+            ws.Cells(rowNumber, mdlAttractionJournal.JOURNAL_ACTION_COLUMN).Value2 = mdlHelper.Ru(1055, 1088, 1086, 1087, 1091, 1089, 1090, 1080, 1090, 1100)
             Application.EnableEvents = previousEvents
             SkipJournalRowByPersonalNumber = True
             Exit Function

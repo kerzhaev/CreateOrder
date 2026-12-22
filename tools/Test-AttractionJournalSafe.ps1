@@ -60,7 +60,7 @@ function Read-DsoDateSet([object]$Sheet, [int]$Row) {
 
 function Set-JournalMarker([object]$Sheet, [int]$Row, [int]$Day, [object]$Value) {
     $markerValue = if ($null -eq $Value) { '' } else { [string]$Value }
-    [void]($Sheet.Cells.Item([int]$Row, [int](5 + $Day)).Value2 = $markerValue)
+    [void]($Sheet.Cells.Item([int]$Row, [int](4 + $Day)).Value2 = $markerValue)
 }
 
 function Get-JournalRow([object]$Sheet, [string]$PersonalNumber) {
@@ -120,13 +120,31 @@ try {
     }
     $formulaTotalRows = @()
     for ($row = 8; $row -le 300; $row++) {
-        if ([bool]$journal.Cells.Item($row, 37).HasFormula) { $formulaTotalRows += $row }
+        if ([bool]$journal.Cells.Item($row, 36).HasFormula) { $formulaTotalRows += $row }
     }
     Assert-True ($formulaTotalRows.Count -eq 0) ('Journal total column still contains formulas at rows: ' + ($formulaTotalRows -join ', '))
 
+    # Verify new 38-column journal schema (no Основание) and DSO 24-pair headers (E1:AZ1)
+    Assert-True ((Cell-Text $journal.Cells.Item(7, 5)) -eq '1') "Journal E7 expected '1', got '$(Cell-Text $journal.Cells.Item(7, 5))'."
+    Assert-True ((Cell-Text $journal.Cells.Item(7, 35)) -eq '31') "Journal AI7 expected '31', got '$(Cell-Text $journal.Cells.Item(7, 35))'."
+    Assert-True ((Cell-Text $journal.Cells.Item(7, 36)) -eq 'Итого дней') "Journal AJ7 expected 'Итого дней', got '$(Cell-Text $journal.Cells.Item(7, 36))'."
+    Assert-True ((Cell-Text $journal.Cells.Item(7, 37)) -eq 'Действие') "Journal AK7 expected 'Действие', got '$(Cell-Text $journal.Cells.Item(7, 37))'."
+    Assert-True ((Cell-Text $journal.Cells.Item(7, 38)) -eq 'Проверка') "Journal AL7 expected 'Проверка', got '$(Cell-Text $journal.Cells.Item(7, 38))'."
+    Assert-True ((Cell-Text $journal.Cells.Item(7, 39)) -eq '') "Journal AM7 should be empty after removing Основание, got '$(Cell-Text $journal.Cells.Item(7, 39))'."
+    Assert-True ([int]$journal.Range('B4').Validation.Type -eq 3 -and -not [bool]$journal.Range('B4').Validation.ShowError) 'Month dropdown B4 validation missing or blocks manual entry.'
+    Assert-True ([int]$journal.Range('D4').Validation.Type -eq 3 -and -not [bool]$journal.Range('D4').Validation.ShowError) 'Year dropdown D4 validation missing or blocks manual entry.'
+    Assert-True ([int]$journal.Range('AK8').Validation.Type -eq 3) 'Action dropdown AK8 validation missing.'
+    for ($p = 1; $p -le 24; $p++) {
+        $sc = 3 + (2 * $p)
+        $ec = $sc + 1
+        Assert-True ((Cell-Text $dso.Cells.Item(1, $sc)) -ceq "Начало$p") "DSO header mismatch at col $sc`: expected Начало$p, got '$(Cell-Text $dso.Cells.Item(1, $sc))'."
+        Assert-True ((Cell-Text $dso.Cells.Item(1, $ec)) -ceq "Конец$p") "DSO header mismatch at col $ec`: expected Конец$p, got '$(Cell-Text $dso.Cells.Item(1, $ec))'."
+    }
+    Assert-True ((Cell-Text $dso.Range('AA1')) -ceq 'Начало12' -and (Cell-Text $dso.Range('AB1')) -ceq 'Конец12' -and (Cell-Text $dso.Range('AY1')) -ceq 'Начало24' -and (Cell-Text $dso.Range('AZ1')) -ceq 'Конец24') 'DSO AA1:AB1 / AY1:AZ1 headers mismatch.'
+
     # The test copy may originate from a workbook with a real current-month
     # roster. Isolate the synthetic scenario without touching the owner's file.
-    [void]$journal.Range('A8:AM300').ClearContents()
+    [void]$journal.Range('A8:AL300').ClearContents()
 
     $excel.EnableEvents = $false
     $staffRow1 = [int]$staff.Cells.Item($staff.Rows.Count, 2).End(-4162).Row + 1
@@ -156,10 +174,18 @@ try {
     [void]($dso.Cells.Item($dsoRow, 10).Value2 = '22.06.2026')
     $dso.Range($dso.Cells.Item($dsoRow, 5), $dso.Cells.Item($dsoRow, 10)).NumberFormat = 'dd.mm.yyyy'
 
+    # Verify month name & blank-year fallback work cleanly
+    $journal.Range('B4').Value2 = 'Июнь'
+    $journal.Range('D4').ClearContents()
+    $excel.EnableEvents = $true
+    [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.OpenAttractionJournal")
+    Assert-True ((Cell-Text $journal.Range('B4')) -ceq 'Июнь' -and [int]$journal.Range('D4').Value2 -eq [DateTime]::Today.Year) 'Optional year fallback or Russian month name failed.'
+    $excel.EnableEvents = $false
     $journal.Range('B4').Value2 = 6
     $journal.Range('D4').Value2 = 2026
     $excel.EnableEvents = $true
     [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.OpenAttractionJournal")
+    Assert-True ((Cell-Text $journal.Range('B4')) -ceq 'Июнь' -and [int]$journal.Range('D4').Value2 -eq 2026) 'Numeric month normalization to Russian name failed.'
 
     # Regression: switching to the journal must not cancel Excel copy-mode.
     # This models copying a surname from Штат before opening the journal tab.
@@ -183,8 +209,7 @@ try {
         $journal.Cells.Item($rowInfo.Row, 3).Value2 = $rowInfo.Fio
         $journal.Cells.Item($rowInfo.Row, 4).NumberFormat = '@'
         $journal.Cells.Item($rowInfo.Row, 4).Value2 = $rowInfo.PN
-        $journal.Cells.Item($rowInfo.Row, 5).Value2 = $basis
-        $journal.Cells.Item($rowInfo.Row, 38).Value2 = $update
+        $journal.Cells.Item($rowInfo.Row, 37).Value2 = $update
         foreach ($day in @(3, 4, 7, 8)) { Set-JournalMarker $journal $rowInfo.Row $day '+' }
         for ($day = 14; $day -le 20; $day++) { Set-JournalMarker $journal $rowInfo.Row $day 1 }
     }
@@ -193,22 +218,22 @@ try {
     # A live edit must defer validation and workbook calculation until the
     # explicit top-level preview command, without creating a formula.
     $calculationBeforeJournalEdit = $calculationBaseline
-    $deferredTotalBeforeEdit = Cell-Text $journal.Cells.Item($oldJournalRow, 37)
+    $deferredTotalBeforeEdit = Cell-Text $journal.Cells.Item($oldJournalRow, 36)
     Set-JournalMarker $journal $oldJournalRow 9 '+'
-    Assert-True (-not [bool]$journal.Cells.Item($oldJournalRow, 37).HasFormula) 'Journal total became a formula after a marker edit.'
+    Assert-True (-not [bool]$journal.Cells.Item($oldJournalRow, 36).HasFormula) 'Journal total became a formula after a marker edit.'
     Assert-True ([int]$excel.Calculation -eq -4135) 'Journal edit did not switch Excel to manual calculation mode.'
-    Assert-True ((Cell-Text $journal.Cells.Item($oldJournalRow, 37)) -ceq $deferredTotalBeforeEdit) 'Journal total changed before the explicit preview command.'
+    Assert-True ((Cell-Text $journal.Cells.Item($oldJournalRow, 36)) -ceq $deferredTotalBeforeEdit) 'Journal total changed before the explicit preview command.'
     Set-JournalMarker $journal $oldJournalRow 9 $null
-    Assert-True ((Cell-Text $journal.Cells.Item($oldJournalRow, 37)) -ceq $deferredTotalBeforeEdit) 'Journal total changed during deferred marker removal.'
+    Assert-True ((Cell-Text $journal.Cells.Item($oldJournalRow, 36)) -ceq $deferredTotalBeforeEdit) 'Journal total changed during deferred marker removal.'
 
     $preview = [string]$excel.Run("'$($book.Name)'!mdlAttractionJournal.BuildAttractionJournalTransferPreviewStatus")
     Assert-True ($preview -eq 'OK|2') "Expected two valid preview rows, got $preview."
     Assert-True ([int]$excel.Calculation -eq -4135) 'Preview triggered a full-workbook calculation before transfer confirmation.'
-    Assert-True ((Cell-Text $journal.Cells.Item($oldJournalRow, 39)) -match '^Ок \(' -and (Cell-Text $journal.Cells.Item($oldJournalRow, 39)) -notmatch 'Замена') 'Preview replaced a valid row status with an action explanation.'
+    Assert-True ((Cell-Text $journal.Cells.Item($oldJournalRow, 38)) -match '^Ок \(' -and (Cell-Text $journal.Cells.Item($oldJournalRow, 38)) -notmatch 'Замена') 'Preview replaced a valid row status with an action explanation.'
     Assert-True ((Cell-Text $journal.Cells.Item(306, 3)) -match '01\.06\.2026|02\.06\.2026') 'Preview did not show the old target-month periods.'
     Assert-True ((Cell-Text $journal.Cells.Item(306, 4)) -match '03\.06\.2026') 'Preview did not show the replacement target-month period.'
     Assert-True ([int]$journal.Cells.Item(306, 5).Value2 -eq 11) 'Preview day count is not 11 for the June control example.'
-    Assert-True ([int]$journal.Cells.Item($oldJournalRow, 37).Value2 -eq 11) 'Explicit preview did not write the macro journal total.'
+    Assert-True ([int]$journal.Cells.Item($oldJournalRow, 36).Value2 -eq 11) 'Explicit preview did not write the macro journal total.'
 
     # Any edit after preview must invalidate the preview and defer calculation
     # again, so confirmation cannot transfer stale data.
@@ -235,7 +260,7 @@ try {
     Assert-True ((Cell-Text $dso.Cells.Item($oldDsoRow, 2)) -ceq $oldFio) 'Existing DSO FIO changed.'
     Assert-True ((Cell-Text $dso.Cells.Item($oldDsoRow, 4)) -ceq $basis) 'Existing DSO basis changed.'
     Assert-True ($newDates.Set.Count -eq 11 -and $newDates.Pairs -eq 3) 'New DSO row does not contain the 11-day / three-pair result.'
-    Assert-True ((Cell-Text $dso.Cells.Item($newDsoRow, 4)) -ceq $basis) 'New DSO row did not receive the explicit basis.'
+    Assert-True ((Cell-Text $dso.Cells.Item($newDsoRow, 4)) -ceq '') 'New DSO row should have empty basis after removing Основание from journal.'
 
     $excel.EnableEvents = $true
     $journal.Range('B4').Value2 = 7
@@ -246,14 +271,14 @@ try {
     [void]$excel.Run("'$($book.Name)'!mdlAttractionJournal.OpenAttractionJournal")
     $loadedNewRow = Get-JournalRow $journal $newPN
     Assert-True ($loadedNewRow -gt 0) 'Stored June row was not restored after switching month and reopening the journal.'
-    Assert-True ((Cell-Text $journal.Cells.Item($loadedNewRow, 8)) -eq '+') 'Stored day 3 marker was not restored.'
+    Assert-True ((Cell-Text $journal.Cells.Item($loadedNewRow, 7)) -eq '+') 'Stored day 3 marker was not restored.'
 
     $excel.EnableEvents = $false
     Set-JournalMarker $journal $loadedNewRow 5 'X'
     $excel.EnableEvents = $true
     $invalid = [string]$excel.Run("'$($book.Name)'!mdlAttractionJournal.BuildAttractionJournalTransferPreviewStatus")
     Assert-True ($invalid -like 'INVALID|*') 'Unknown journal marker did not block the preview.'
-    Assert-True ((Cell-Text $journal.Cells.Item($loadedNewRow, 39)) -match 'PN=.*J[0-9]+') 'Invalid marker status does not include personal number and cell address.'
+    Assert-True ((Cell-Text $journal.Cells.Item($loadedNewRow, 38)) -match 'PN=.*I[0-9]+') 'Invalid marker status does not include personal number and cell address.'
     $stalePreviewSentinel = 'STALE_PREVIEW_SENTINEL'
     $journal.Cells.Item(306, 1).Value2 = $stalePreviewSentinel
     $invalidAfterSentinel = [string]$excel.Run("'$($book.Name)'!mdlAttractionJournal.BuildAttractionJournalTransferPreviewStatus")
@@ -283,8 +308,7 @@ try {
     $journal.Cells.Item($leapRow, 3).Value2 = $newFio
     $journal.Cells.Item($leapRow, 4).NumberFormat = '@'
     $journal.Cells.Item($leapRow, 4).Value2 = $newPN
-    $journal.Cells.Item($leapRow, 5).Value2 = $basis
-    $journal.Cells.Item($leapRow, 38).Value2 = $update
+    $journal.Cells.Item($leapRow, 37).Value2 = $update
     Set-JournalMarker $journal $leapRow 29 '+'
     $excel.EnableEvents = $true
     $leapPreview = [string]$excel.Run("'$($book.Name)'!mdlAttractionJournal.BuildAttractionJournalTransferPreviewStatus")
@@ -296,13 +320,13 @@ try {
     $loadedNewRow = Get-JournalRow $journal $newPN
     $excel.EnableEvents = $false
     for ($day = 1; $day -le 31; $day++) { Set-JournalMarker $journal $loadedNewRow $day $null }
-    $journal.Cells.Item($loadedNewRow, 38).Value2 = $update
+    $journal.Cells.Item($loadedNewRow, 37).Value2 = $update
     $excel.EnableEvents = $true
     $emptyPreview = [string]$excel.Run("'$($book.Name)'!mdlAttractionJournal.BuildAttractionJournalTransferPreviewStatus")
     Assert-True ($emptyPreview -eq 'OK|2') "Empty marker row should be a safe no-op: $emptyPreview"
     Assert-True ((Cell-Text $journal.Cells.Item(307, 8)) -match 'ДСО|дн|месяц|month|empty|Empty') 'Preview did not explain why empty markers do not clear DSO.'
     $excel.EnableEvents = $false
-    $journal.Cells.Item($loadedNewRow, 38).Value2 = $clear
+    $journal.Cells.Item($loadedNewRow, 37).Value2 = $clear
     $excel.EnableEvents = $true
     $clearPreview = [string]$excel.Run("'$($book.Name)'!mdlAttractionJournal.BuildAttractionJournalTransferPreviewStatus")
     Assert-True ($clearPreview -eq 'OK|2') "Explicit clear should be previewable: $clearPreview"

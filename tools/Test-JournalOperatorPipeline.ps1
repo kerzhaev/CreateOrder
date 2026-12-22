@@ -170,21 +170,20 @@ End Function
     $excel.EnableEvents = $true
     $journal.Range('C8').Value2 = $fio
     $journal.Range('D8').Value2 = $pn
-    $journal.Range('E8').Value2 = 'Приказ № 123'
-    $journal.Range('F8:L8').ClearContents()
+    $journal.Range('E8:K8').ClearContents()
     $timer = [Diagnostics.Stopwatch]::StartNew()
-    $journal.Range('F8').Value2 = '1'
+    $journal.Range('E8').Value2 = '1'
     Add-PerformanceSample 'journal_single_change' $timer
-    $journal.Range('F8:L8').ClearContents()
+    $journal.Range('E8:K8').ClearContents()
     $timer = [Diagnostics.Stopwatch]::StartNew()
-    $journal.Range('F8:H8').Value2 = '1'
-    $journal.Range('K8:L8').Value2 = '+'
+    $journal.Range('E8:G8').Value2 = '1'
+    $journal.Range('J8:K8').Value2 = '+'
     Add-PerformanceSample 'journal_mass_paste' $timer
-    Assert-Test ([int]$journal.Range('AK8').Value2 -eq 0) 'Total changed during operator entry.'
+    Assert-Test ([string]$journal.Range('AJ8').Value2 -in '', '0') 'Total changed during operator entry.'
     $timer = [Diagnostics.Stopwatch]::StartNew()
     Invoke-TestMacro 'OperatorQa.Preview'
     Add-PerformanceSample 'journal_validation' $timer
-    Assert-Test ([int]$journal.Range('AK8').Value2 -eq 5) 'Expected five days after preview.'
+    Assert-Test ([int]$journal.Range('AJ8').Value2 -eq 5) 'Expected five days after preview.'
     Assert-Test ([string]$dso.Range('C2').Value2 -eq '') 'Preview wrote to DSO.'
     $timer = [Diagnostics.Stopwatch]::StartNew()
     Invoke-TestMacro 'OperatorQa.Confirm'
@@ -192,7 +191,7 @@ End Function
     Write-Output "TRANSFER|$((Invoke-TestMacro 'OperatorQa.TakeMessages') -replace '\s+', ' ')"
     $targetRow = [int]$dso.Cells.Item($dso.Rows.Count, 3).End(-4162).Row
     Assert-Test ([string]$dso.Range("C$targetRow").Value2 -eq $pn) "Transfer did not create employee row (last row: $targetRow)."
-    Assert-Test ([string]$dso.Range("D$targetRow").Value2 -eq 'Приказ № 123') 'Transfer missed the basis.'
+    Assert-Test ([string]$dso.Range("D$targetRow").Value2 -eq '') 'Transfer should leave basis empty for a new DSO row.'
     $dates = '01.10.2026','03.10.2026','06.10.2026','07.10.2026'
     for ($i=0; $i -lt 4; $i++) {
         $cell = $dso.Cells.Item($targetRow, 5 + $i)
