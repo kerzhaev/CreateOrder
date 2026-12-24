@@ -1,8 +1,35 @@
 # Статус проекта CreateOrder
 
-> Последнее обновление: 22.12.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
+> Последнее обновление: 25.12.2026. Этот файл — краткая точка восстановления работы: он должен позволять продолжить проект без истории чата.
 
-## Актуальная релизная сборка — 23.12.2026, 01:35
+## Актуальная релизная сборка и текущий срез — 25.12.2026 (`frmSearchFIO` v2 + PDF-инструкция)
+
+Состояние: `AUTOMATED_PASS_WITH_OWNER_GATE` (редизайн `frmSearchFIO`, PDF-руководство v2, сборка релиза, все 34 автоматических Verify-проверки и read-only COM-проверка релиза — `PASS`; `manual-owner-gate=WARN` из-за `-SkipManual`).
+
+- **Файл релиза:** `CreateOrder_Release_20261225_024450.xlsm` (`2 023 215` байт, SHA-256 `1DADC79CB5C94329469754C9FC6E9AD35E97A07A7556BCB916530BCABE8A4B08`).
+- **Каталог релизов:** `CreateOrderReleases/CreateOrder_Release_20261225_024450.xlsm`, `CreateOrderReleases/Список 2.docx`, `CreateOrderReleases/Инструкция_пользователя_CreateOrder.pdf`.
+- **Копия рядом с основным файлом:** `CreateOrder_Release_20261225_024450.xlsm` (в корне проекта, игнорируется `.gitignore`).
+- **Актуальное руководство:** [UserGuide.md](UserGuide.md) и [Инструкция_пользователя_CreateOrder.pdf](Инструкция_пользователя_CreateOrder.pdf) (`445 223` байт, SHA-256 `8A1F57E144A0FFA6799751D4CD0785FD2BD6AA51F6F73D4FF400B412B355337D`, 6 страниц A4, генератор `tools/Build-UserGuidePdf.ps1`).
+- **Исходная книга:** `CreateOrder.xlsm` (SHA-256 `A2462C58C843E5870A3AA58CD245E78F44B03C68215CE8E07B0E4CB43898E05C`, `29` листов, разблокирована; исходная запароленная копия сохранена без пароля в `CreateOrderBackups/before-frmSearchFIO-redesign-20261225-023444/CreateOrder.password-protected.xlsm`, промежуточный backup импорта — `CreateOrderBackups/operator-workflow-v2-20261225-023550/`).
+- **Что сделано:**
+  - Переработана форма `frmSearchFIO` (двойной щелчок по `ДСО!B:C`) через `tools/New-SearchFioFormDesigner.ps1` (`Segoe UI 9pt`, `oob=0|overlaps=0`, 5-колоночный кэшированный поиск по `Штат`, карточка военнослужащего без `[поле]`, счётчик `(N из 24, всего M дн.)`, широкие поля дат с записью реальных `Date`/`dd.mm.yyyy`, необязательное «Основание», видимая кнопка `Удалить` с подтверждением и сдвигом строго в `E:AZ`, закрытие по `Esc`, 19 ключей `form.search_fio.*` в `ModuleLocalization.bas` и `Install-OperatorWorkflowV2Safe.ps1`).
+  - Полностью переписан `docs/UserGuide.md` под схему ленты v2 (6 групп, без устаревших разделов Variant 1).
+  - Создан `tools/Build-UserGuidePdf.ps1` (headless Edge), собран и визуально проверен постранично 6-страничный PDF (`Стр. 1–6 из 6`, чёткая кириллица, без сиротских заголовков и обрезки).
+  - Собрана релизная книга `Build-Release.ps1 -SourceFile CreateOrder.xlsm -SkipGate` (`ghosted modules=10`).
+- **Что проверено:**
+  - `SEARCH_FIO_PROBE_OK`: `ln=Ю-111121|fio=Морозов Виктор Викторович|results=1|delVis=True|cancel=True|ba=KEEP_BA|frame2=Текущие периоды в ДСО (23 из 24, всего 23 дн.)`.
+  - `SEARCH_FIO_ACTIONS_OK`: `addDateType=7|numFmt=dd.mm.yyyy|emptyBasisPreserved=True|limit24=True|edit=True|delCount=23|trailEmpty=True|ba=KEEP_BA2` (`OFFICE_LEFT=0`).
+  - Полный 34-этапный Verify `Invoke-CreateOrderReleaseGate.ps1 -Mode Verify -SkipManual`: [report.md](../Trash/release-gate-20261225-024850/report.md), [report.json](../Trash/release-gate-20261225-024850/report.json), **`exit=0`**, все **34 автоматических проверки — `PASS`** (включая `source-book-sync`, `com-compile-and-legacy-exports`, `attraction-journal`, `journal-transfer-safety`, `journal-operator-pipeline`, `operator-workflow-v2`, `dso-document-package`, `office-export-failure-safety`, `ribbon-clarity`, `full-acceptance`); `manual-owner-gate=WARN` (`-SkipManual`).
+  - `RELEASE_OPENXML=OK|entries=53|backslash=0|hasUi=True|hasVba=True|sheets=29|obsoleteAbsent=True`.
+  - `RIBBON_CLARITY_OK|groups=6|ids=82|actions=57|primaryCommands=journalOpen,dsoDocumentPackage|embeddedSync=ok`.
+  - `RELEASE_COM_OPEN=OK|sheets=29|calc=-4105`.
+  - `VBA_UTF8_ISSUES=0`, `PS_SYNTAX_ERRORS=0`, `OFFICE_LEFT=0`.
+- **Следующий шаг (owner-gate):**
+  - Визуальная проверка `frmSearchFIO`, ленты и `Журнал привлечения` в обычном Excel на целевом DPI (`OWNER_ACCEPTANCE` = `NOT_RUN`).
+  - При необходимости защиты кода VBA — установить штатный пароль на проект перед распространением.
+- **Спецификация:** [.spec/tasks/search-fio-redesign-and-pdf-guide-2026-12-25.md](../.spec/tasks/search-fio-redesign-and-pdf-guide-2026-12-25.md).
+
+## Историческая релизная сборка — 23.12.2026, 01:35
 
 - **Файл релиза:** `CreateOrder_Release_20261223_013541.xlsm` (`2 012 715` байт).
 - **Путь в каталоге релизов:** `CreateOrderReleases/CreateOrder_Release_20261223_013541.xlsm` (вместе со скопированным шаблоном `CreateOrderReleases/Список 2.docx`).

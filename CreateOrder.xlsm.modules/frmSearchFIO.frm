@@ -1,65 +1,78 @@
 VERSION 5.00
 Begin {C62A69F0-16DC-11CE-9E98-00AA00574A4F} frmSearchFIO 
-   Caption         =   "UserForm1"
-   ClientHeight    =   8925.001
+   Caption         =   "Поиск и периоды СВО"
+   ClientHeight    =   8775.001
    ClientLeft      =   120
    ClientTop       =   465
-   ClientWidth     =   15240
+   ClientWidth     =   13515
    OleObjectBlob   =   "frmSearchFIO.frx":0000
-   StartUpPosition =   2  'CenterScreen
+   StartUpPosition =   1  'CenterOwner
 End
 Attribute VB_Name = "frmSearchFIO"
 Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
-
-' =====================================================================
-' (comment normalized)
-' (comment normalized)
-' (comment normalized)
-' =====================================================================
-
 Option Explicit
 
-Private mMonitorCenteredOnActivate As Boolean
-
-' (comment normalized)
 Public selectedLichniyNomer As String
+
+Private Const DSO_COL_NUM As Long = 1
 Private Const DSO_COL_FIO As Long = 2
 Private Const DSO_COL_LN As Long = 3
+Private Const DSO_COL_BASIS As Long = 4
+Private Const DSO_FIRST_PERIOD_COL As Long = 5     ' E
+Private Const DSO_LAST_PERIOD_COL As Long = 52     ' AZ
+Private Const DSO_MAX_PAIRS As Long = 24
 Private Const LONG_PERIOD_WARNING_DAYS As Long = 120
 
-' =====================================================================
-' (comment normalized)
-' =====================================================================
-Private Sub UserForm_Initialize()
-    Me.Caption = t("form.search_fio.title", "Search and SVO periods")
-    btnSelect.Caption = t("form.search_fio.button.select", "Select")
-    Frame1.Caption = t("form.search_fio.frame.person", "Service member information")
-    Frame2.Caption = t("form.search_fio.frame.current_periods", "Current periods")
-    Frame3.Caption = t("form.search_fio.frame.add_period", "Add period")
-    Label_PeriodStart.Caption = t("form.search_fio.label.period_start", "Start")
-    Label_PeriodEnd.Caption = t("form.search_fio.label.period_end", "End")
-    Label_Reason.Caption = t("form.search_fio.label.reason", "Reason")
-    btnAddPeriod.Caption = t("form.search_fio.button.add_period", "Add period")
-    btnEditPeriod.Caption = t("form.search_fio.button.edit_period", "Edit period")
-    btnDeletePeriod.Caption = t("form.search_fio.button.delete_period", "Delete period")
-    btnClose.Caption = t("form.search_fio.button.close", "Close")
+Private mMonitorCenteredOnActivate As Boolean
+Private mStaffCache() As String
+Private mStaffCount As Long
+Private mStaffLoaded As Boolean
+Private mSuppressPeriodClick As Boolean
+Private mHasPeriods As Boolean
 
-    ' (comment normalized)
-    ' (comment normalized)
+Private Sub UserForm_Initialize()
+    Me.caption = t("form.search_fio.title", "Search and SVO periods")
+    lblSearch.caption = t("form.search_fio.label.search", "Search Staff sheet (FIO, personal number, rank)")
+    lblResultsCols.caption = t("form.search_fio.label.results_columns", "Personal number | FIO | Rank | Position | Unit")
+    lblPeriodCols.caption = t("form.search_fio.label.period_columns", "No. | Start | End | Days")
+    Frame1.caption = t("form.search_fio.frame.person_card", "Service member card")
+    Frame2.caption = t("form.search_fio.frame.current_periods", "Current DSO periods")
+    Frame3.caption = t("form.search_fio.frame.periods_manage", "Period editor (E:AZ, max 24)")
+    Label_PeriodStart.caption = t("form.search_fio.label.period_start", "Start")
+    Label_PeriodEnd.caption = t("form.search_fio.label.period_end", "End")
+    Label_Reason.caption = t("form.search_fio.label.reason_optional", "Basis for DSO sheet (optional)")
+    lblPeriodHint.caption = t("form.search_fio.label.period_hint", "Select a period on the left to edit or delete.")
+    btnSelect.caption = t("form.search_fio.button.add_to_dso", "Add to DSO")
+    btnAddPeriod.caption = t("form.search_fio.button.add_short", "Add")
+    btnEditPeriod.caption = t("form.search_fio.button.edit_short", "Edit")
+    btnDeletePeriod.caption = t("form.search_fio.button.delete_short", "Delete")
+    btnClose.caption = t("form.search_fio.button.close", "Close")
+    btnClose.Cancel = True
+    btnSelect.Default = False
+    btnSelect.Enabled = False
+    btnEditPeriod.Enabled = False
+    btnDeletePeriod.Enabled = False
+    btnAddPeriod.Enabled = (Len(Trim$(selectedLichniyNomer)) > 0)
+
     With lstResults
         .ColumnCount = 5
-        .ColumnWidths = "35 pt;120 pt;70 pt;100 pt;30 pt"
+        .ColumnWidths = "64 pt;130 pt;66 pt;82 pt;36 pt"
+    End With
+    With lstPeriods
+        .ColumnCount = 4
+        .ColumnWidths = "30 pt;86 pt;86 pt;58 pt"
     End With
 
-    ' (comment normalized)
-    If selectedLichniyNomer <> "" Then
-        Call ShowPassportData(selectedLichniyNomer)
-        Call LoadPeriodsForLichniy(selectedLichniyNomer)
-        ' (comment normalized)
-        mdlHelper.EnsureStaffColumnsInitialized
+    ClearPassportCard
+    CacheStaffRows
+    PopulateReasonsDropdown
+    lblStatus.caption = t("form.search_fio.status.ready", "Enter FIO or personal number, or select a period.")
+
+    If Len(Trim$(selectedLichniyNomer)) > 0 Then
+        FillByLichniyNomer
     End If
     mdlHelper.CenterUserFormOnMonitor Me
 End Sub
@@ -72,518 +85,608 @@ Private Sub UserForm_Activate()
 End Sub
 
 Public Sub FillByLichniyNomer()
-    If selectedLichniyNomer <> "" Then
-        Call ShowPassportData(selectedLichniyNomer)
-        Call LoadPeriodsForLichniy(selectedLichniyNomer)
+    selectedLichniyNomer = Trim$(selectedLichniyNomer)
+    If Len(selectedLichniyNomer) = 0 Then
+        ClearPassportCard
+        lstPeriods.Clear
+        mHasPeriods = False
+        btnAddPeriod.Enabled = False
+        btnEditPeriod.Enabled = False
+        btnDeletePeriod.Enabled = False
+        Frame2.caption = t("form.search_fio.frame.current_periods", "Current DSO periods")
+        Exit Sub
     End If
+    If Not mStaffLoaded Then CacheStaffRows
+    ShowPassportData selectedLichniyNomer
+    LoadPeriodsForLichniy selectedLichniyNomer
+    btnAddPeriod.Enabled = True
 End Sub
 
-' =====================================================================
-' (comment normalized)
-' =====================================================================
+Private Sub ClearPassportCard()
+    lblFIO.caption = t("form.search_fio.label.not_selected", "Service member not selected")
+    lblLN.caption = t("form.search_fio.label.ln_prefix", "Personal number: ") & "-"
+    lblZvanie.caption = t("form.search_fio.label.rank_prefix", "Rank: ") & "-"
+    lblDolzhnost.caption = t("form.search_fio.label.position_prefix", "Position: ") & "-"
+    lblChast.caption = t("form.search_fio.label.unit_prefix", "Unit: ") & "-"
+End Sub
 
-'/**
-' (comment normalized)
-'*/
-Private Sub txtSearch_Change()
-    mdlHelper.EnsureStaffColumnsInitialized
-    
+Private Sub CacheStaffRows()
     Dim wsStaff As Worksheet
-    Dim lastRow As Long, i As Long, foundCount As Long
-    Dim query As String
-    Dim fLichniy As String, fFIO As String, fZvanie As String, fDolzhnost As String, fChast As String
-    
+    Dim lastRow As Long, lastCol As Long, r As Long
+    Dim dataArr As Variant
+    Dim lnText As String, fioText As String, rankText As String
+    Dim posText As String, unitText As String
+
+    On Error GoTo Failed
+    mdlHelper.EnsureStaffColumnsInitialized
     Set wsStaff = mdlHelper.GetStaffWorksheet()
     If wsStaff Is Nothing Then Exit Sub
-    
-    ' (comment normalized)
-    If mdlHelper.colFIO_Global <= 0 Then Exit Sub
+    If mdlHelper.colLichniyNomer_Global <= 0 Or mdlHelper.colFIO_Global <= 0 Then Exit Sub
 
-    lastRow = wsStaff.Cells(wsStaff.Rows.count, mdlHelper.colFIO_Global).End(xlUp).Row
-    
-    query = LCase(Trim(txtSearch.Text))
-    lstResults.Clear
-    
-    If Len(query) < 2 Then
-        lblStatus.Caption = t("common.status_enter_min_chars", "Enter at least 2 characters...")
+    lastRow = wsStaff.Cells(wsStaff.rows.count, mdlHelper.colLichniyNomer_Global).End(xlUp).Row
+    mStaffCount = 0
+    If lastRow < 2 Then
+        mStaffLoaded = True
         Exit Sub
     End If
 
-    foundCount = 0
-    Application.ScreenUpdating = False
-    
-    For i = 2 To lastRow
-        fLichniy = CStr(wsStaff.Cells(i, mdlHelper.colLichniyNomer_Global).value)
-        fFIO = CStr(wsStaff.Cells(i, mdlHelper.colFIO_Global).value)
-        
-        ' (comment normalized)
-        If InStr(LCase(fFIO), query) > 0 Or InStr(LCase(fLichniy), query) > 0 Then
-            fZvanie = CStr(wsStaff.Cells(i, mdlHelper.colZvanie_Global).value)
-            fDolzhnost = CStr(wsStaff.Cells(i, mdlHelper.colDolzhnost_Global).value)
-            fChast = CStr(wsStaff.Cells(i, mdlHelper.colVoinskayaChast_Global).value)
-            
-            ' (comment normalized)
-            lstResults.AddItem fLichniy             ' Col 0 (Hidden ID/Key)
-            lstResults.List(foundCount, 1) = fFIO        ' Col 1
-            lstResults.List(foundCount, 2) = fZvanie     ' Col 2
-            lstResults.List(foundCount, 3) = fDolzhnost  ' Col 3
-            lstResults.List(foundCount, 4) = fChast      ' Col 4
-            
+    lastCol = mdlHelper.colLichniyNomer_Global
+    If mdlHelper.colFIO_Global > lastCol Then lastCol = mdlHelper.colFIO_Global
+    If mdlHelper.colZvanie_Global > lastCol Then lastCol = mdlHelper.colZvanie_Global
+    If mdlHelper.colDolzhnost_Global > lastCol Then lastCol = mdlHelper.colDolzhnost_Global
+    If mdlHelper.colVoinskayaChast_Global > lastCol Then lastCol = mdlHelper.colVoinskayaChast_Global
+
+    dataArr = wsStaff.Range(wsStaff.Cells(2, 1), wsStaff.Cells(lastRow, lastCol)).Value2
+    ReDim mStaffCache(1 To UBound(dataArr, 1), 0 To 5)
+    For r = 1 To UBound(dataArr, 1)
+        lnText = SafeArrayText(dataArr(r, mdlHelper.colLichniyNomer_Global))
+        fioText = SafeArrayText(dataArr(r, mdlHelper.colFIO_Global))
+        If Len(lnText) > 0 Or Len(fioText) > 0 Then
+            rankText = vbNullString
+            posText = vbNullString
+            unitText = vbNullString
+            If mdlHelper.colZvanie_Global > 0 Then rankText = SafeArrayText(dataArr(r, mdlHelper.colZvanie_Global))
+            If mdlHelper.colDolzhnost_Global > 0 Then posText = SafeArrayText(dataArr(r, mdlHelper.colDolzhnost_Global))
+            If mdlHelper.colVoinskayaChast_Global > 0 Then unitText = SafeArrayText(dataArr(r, mdlHelper.colVoinskayaChast_Global))
+            mStaffCount = mStaffCount + 1
+            mStaffCache(mStaffCount, 0) = lnText
+            mStaffCache(mStaffCount, 1) = fioText
+            mStaffCache(mStaffCount, 2) = rankText
+            mStaffCache(mStaffCount, 3) = posText
+            mStaffCache(mStaffCount, 4) = unitText
+            mStaffCache(mStaffCount, 5) = LCase$(lnText & " " & fioText & " " & rankText & " " & posText & " " & unitText)
+        End If
+    Next r
+    mStaffLoaded = True
+    Exit Sub
+Failed:
+    mStaffLoaded = False
+    mStaffCount = 0
+    lblStatus.caption = Err.description
+End Sub
+
+Private Sub txtSearch_Change()
+    Dim query As String
+    Dim i As Long, idx As Long, foundCount As Long
+
+    On Error GoTo Failed
+    If Not mStaffLoaded Then CacheStaffRows
+    query = LCase$(Trim$(txtSearch.text))
+    lstResults.Clear
+    btnSelect.Enabled = False
+
+    If Len(query) = 0 Then
+        lblStatus.caption = t("form.search_fio.status.ready", "Enter FIO or personal number, or select a period.")
+        Exit Sub
+    End If
+    If Len(query) < 2 And Not IsNumeric(query) Then
+        lblStatus.caption = t("common.status_enter_min_chars", "Enter at least 2 characters...")
+        Exit Sub
+    End If
+
+    For i = 1 To mStaffCount
+        If InStr(1, mStaffCache(i, 5), query, vbTextCompare) > 0 Then
+            lstResults.AddItem mStaffCache(i, 0)
+            idx = lstResults.ListCount - 1
+            lstResults.List(idx, 1) = mStaffCache(i, 1)
+            lstResults.List(idx, 2) = mStaffCache(i, 2)
+            lstResults.List(idx, 3) = mStaffCache(i, 3)
+            lstResults.List(idx, 4) = mStaffCache(i, 4)
             foundCount = foundCount + 1
         End If
     Next i
-    
-    Application.ScreenUpdating = True
-    
+
     If foundCount = 0 Then
-        lblStatus.Caption = t("common.status_none", "No matches found.")
+        lblStatus.caption = t("common.status_none", "No matches found.")
     Else
-        lblStatus.Caption = tf("common.status_found", "Found: {count}", "{count}", foundCount)
+        lblStatus.caption = tf("common.status_found", "Found: {count}", "{count}", CStr(foundCount))
     End If
+    Exit Sub
+Failed:
+    lblStatus.caption = Err.description
 End Sub
 
-' (comment normalized)
 Private Sub lstResults_Click()
-    If lstResults.ListCount = 0 Or lstResults.ListIndex = -1 Then Exit Sub
-    
-    Dim lichniyNomer As String
-    Dim wsDSO As Worksheet, i As Long, lastRowDSO As Long
-    
-    ' (comment normalized)
-    lichniyNomer = lstResults.List(lstResults.ListIndex, 0)
+    Dim ln As String
+    Dim dsoRow As Long
+    Dim wsDSO As Worksheet
+
+    On Error GoTo Failed
+    If lstResults.ListCount = 0 Or lstResults.listIndex = -1 Then
+        btnSelect.Enabled = False
+        Exit Sub
+    End If
+
+    btnSelect.Enabled = True
+    ln = Trim$(CStr(lstResults.List(lstResults.listIndex, 0)))
+    selectedLichniyNomer = ln
+    ShowPassportData ln
+    LoadPeriodsForLichniy ln
+    btnAddPeriod.Enabled = (Len(ln) > 0)
 
     Set wsDSO = mdlHelper.GetDsoWorksheet()
-    If wsDSO Is Nothing Then Exit Sub
-    lastRowDSO = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
-    
-    ' (comment normalized)
-    For i = 2 To lastRowDSO
-        If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(lichniyNomer) Then
-            NavigateToDSORow wsDSO, i
-            Exit For
-        End If
-    Next i
-
-    selectedLichniyNomer = lichniyNomer
-    ShowPassportData selectedLichniyNomer
-    LoadPeriodsForLichniy selectedLichniyNomer
-    lblStatus.Caption = tf("form.search_fio.status.selected", "Selected: {fio}", _
-                           "{fio}", lstResults.List(lstResults.ListIndex, 1))
+    If Not wsDSO Is Nothing Then
+        dsoRow = FindDsoRowByLN(wsDSO, ln)
+        If dsoRow > 0 Then NavigateToDSORow wsDSO, dsoRow
+    End If
+    lblStatus.caption = tf("form.search_fio.status.selected", "Selected: {fio}", "{fio}", CStr(lstResults.List(lstResults.listIndex, 1)))
+    Exit Sub
+Failed:
+    lblStatus.caption = Err.description
 End Sub
 
-' (comment normalized)
 Private Sub txtSearch_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
-    ' (comment normalized)
     If KeyCode = vbKeyDown Then
         If lstResults.ListCount > 0 Then
             lstResults.SetFocus
-            If lstResults.ListIndex = -1 Then lstResults.ListIndex = 0
+            If lstResults.listIndex = -1 Then lstResults.listIndex = 0
         End If
         KeyCode = 0
-    End If
-    
-    ' (comment normalized)
-    If KeyCode = vbKeyReturn Then
+    ElseIf KeyCode = vbKeyReturn Then
         If lstResults.ListCount = 1 Then
-            lstResults.ListIndex = 0
-            Call lstResults_Click
+            lstResults.listIndex = 0
+            lstResults_Click
             txtPeriodStart.SetFocus
         ElseIf lstResults.ListCount > 1 Then
             lstResults.SetFocus
-            lstResults.ListIndex = 0
+            lstResults.listIndex = 0
         End If
         KeyCode = 0
     End If
 End Sub
 
-' (comment normalized)
 Private Sub lstResults_KeyDown(ByVal KeyCode As MSForms.ReturnInteger, ByVal Shift As Integer)
-    ' (comment normalized)
     If KeyCode = vbKeyReturn Then
-        If lstResults.ListIndex > -1 Then
-            Call lstResults_Click
+        If lstResults.listIndex > -1 Then
+            lstResults_Click
             txtPeriodStart.SetFocus
         End If
         KeyCode = 0
     End If
 End Sub
 
-' (comment normalized)
 Private Sub lstResults_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
-    Call AddSearchResultToDSO_LastRow
+    AddSearchResultToDSO_LastRow
 End Sub
 
 Private Sub btnSelect_Click()
-    Call AddSearchResultToDSO_LastRow
+    AddSearchResultToDSO_LastRow
 End Sub
 
-' =====================================================================
-' (comment normalized)
-' =====================================================================
 Private Sub AddSearchResultToDSO_LastRow()
-    If lstResults.ListCount = 0 Or lstResults.ListIndex = -1 Then Exit Sub
-
     Dim wsDSO As Worksheet
+    Dim lnVal As String, fioVal As String
+    Dim existingRow As Long, targetRow As Long
+
+    On Error GoTo Failed
+    If lstResults.ListCount = 0 Or lstResults.listIndex = -1 Then Exit Sub
     Set wsDSO = mdlHelper.GetDsoWorksheet()
     If wsDSO Is Nothing Then Exit Sub
 
-    Dim fioVal As String, lnVal As String
-    ' (comment normalized)
-    lnVal = lstResults.List(lstResults.ListIndex, 0)
-    fioVal = lstResults.List(lstResults.ListIndex, 1)
+    lnVal = Trim$(CStr(lstResults.List(lstResults.listIndex, 0)))
+    fioVal = Trim$(CStr(lstResults.List(lstResults.listIndex, 1)))
+    If Len(lnVal) = 0 Then Exit Sub
 
-    ' (comment normalized)
-    Dim exists As Boolean, lastRowDSO As Long, i As Long
-    exists = False
-    lastRowDSO = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
-    
-    For i = 2 To lastRowDSO
-        If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(lnVal) Then
-            exists = True
-            Exit For
-        End If
-    Next i
-
-    If exists Then
+    existingRow = FindDsoRowByLN(wsDSO, lnVal)
+    If existingRow > 0 Then
         selectedLichniyNomer = lnVal
-        NavigateToDSORow wsDSO, i
-        ShowPassportData selectedLichniyNomer
-        LoadPeriodsForLichniy selectedLichniyNomer
-        lblStatus.Caption = tf("form.search_fio.message.employee_exists", _
-                               "Employee already exists in DSO (row {row}).", _
-                               "{row}", i)
+        NavigateToDSORow wsDSO, existingRow
+        ShowPassportData lnVal
+        LoadPeriodsForLichniy lnVal
+        btnAddPeriod.Enabled = True
+        lblStatus.caption = tf("form.search_fio.message.employee_exists", "Employee already exists in DSO (row {row}).", "{row}", CStr(existingRow))
         txtPeriodStart.SetFocus
         Exit Sub
     End If
 
-    ' (comment normalized)
-    lastRowDSO = lastRowDSO + 1
-    wsDSO.Cells(lastRowDSO, 1).value = lastRowDSO - 1
-    wsDSO.Cells(lastRowDSO, 2).value = fioVal
-    wsDSO.Cells(lastRowDSO, 3).value = lnVal
-    wsDSO.Cells(lastRowDSO, 4).value = ""
+    targetRow = LastDsoRow(wsDSO) + 1
+    wsDSO.Cells(targetRow, DSO_COL_NUM).Value2 = targetRow - 1
+    wsDSO.Cells(targetRow, DSO_COL_FIO).Value2 = fioVal
+    wsDSO.Cells(targetRow, DSO_COL_LN).NumberFormat = "@"
+    wsDSO.Cells(targetRow, DSO_COL_LN).Value2 = lnVal
+    wsDSO.Cells(targetRow, DSO_COL_BASIS).Value2 = Trim$(cmbReason.text)
 
     selectedLichniyNomer = lnVal
-    NavigateToDSORow wsDSO, lastRowDSO
-    ShowPassportData selectedLichniyNomer
-    LoadPeriodsForLichniy selectedLichniyNomer
-    lblStatus.Caption = tf("form.search_fio.message.employee_added", _
-                           "Employee added to row {row}.", _
-                           "{row}", lastRowDSO)
+    NavigateToDSORow wsDSO, targetRow
+    ShowPassportData lnVal
+    LoadPeriodsForLichniy lnVal
+    btnAddPeriod.Enabled = True
+    lblStatus.caption = tf("form.search_fio.message.employee_added", "Employee added to row {row}.", "{row}", CStr(targetRow))
     txtPeriodStart.SetFocus
+    Exit Sub
+Failed:
+    MsgBox Err.description, vbCritical, t("common.error", "Error")
 End Sub
 
-' =====================================================================
-' (comment normalized)
-' =====================================================================
-Private Sub ShowPassportData(lichniyNomer As String)
-    mdlHelper.EnsureStaffColumnsInitialized
-    
-    Dim wsStaff As Worksheet, lastRow As Long, i As Long
-    Set wsStaff = mdlHelper.GetStaffWorksheet()
-    If wsStaff Is Nothing Then Exit Sub
-    
-    lastRow = wsStaff.Cells(wsStaff.Rows.count, mdlHelper.colLichniyNomer_Global).End(xlUp).Row
-    
-    For i = 2 To lastRow
-        If Trim(wsStaff.Cells(i, mdlHelper.colLichniyNomer_Global).value) = Trim(lichniyNomer) Then
-            lblFIO.Caption = wsStaff.Cells(i, mdlHelper.colFIO_Global).value
-            lblZvanie.Caption = t("form.search_fio.label.rank_prefix", "Rank: ") & wsStaff.Cells(i, mdlHelper.colZvanie_Global).value
-            lblDolzhnost.Caption = t("form.search_fio.label.position_prefix", "Position: ") & wsStaff.Cells(i, mdlHelper.colDolzhnost_Global).value
-            lblChast.Caption = t("form.search_fio.label.unit_prefix", "Unit: ") & Trim(wsStaff.Cells(i, mdlHelper.colVoinskayaChast_Global).value)
+Private Sub ShowPassportData(ByVal lichniyNomer As String)
+    Dim i As Long
+    Dim lnTarget As String
+    Dim wsDSO As Worksheet
+    Dim dsoRow As Long
+
+    lnTarget = Trim$(lichniyNomer)
+    If Len(lnTarget) = 0 Then
+        ClearPassportCard
+        Exit Sub
+    End If
+
+    For i = 1 To mStaffCount
+        If StrComp(mStaffCache(i, 0), lnTarget, vbTextCompare) = 0 Then
+            lblFIO.caption = mStaffCache(i, 1)
+            lblLN.caption = t("form.search_fio.label.ln_prefix", "Personal number: ") & mStaffCache(i, 0)
+            lblZvanie.caption = t("form.search_fio.label.rank_prefix", "Rank: ") & IIf(Len(mStaffCache(i, 2)) > 0, mStaffCache(i, 2), "-")
+            lblDolzhnost.caption = t("form.search_fio.label.position_prefix", "Position: ") & IIf(Len(mStaffCache(i, 3)) > 0, mStaffCache(i, 3), "-")
+            lblChast.caption = t("form.search_fio.label.unit_prefix", "Unit: ") & IIf(Len(mStaffCache(i, 4)) > 0, mStaffCache(i, 4), "-")
             Exit Sub
         End If
     Next i
-    
-    ' (comment normalized)
-    lblFIO.Caption = t("form.search_fio.label.fio_missing", "FIO: not found on Staff sheet")
-    lblZvanie.Caption = t("form.search_fio.label.rank_prefix", "Rank: ") & "-"
-    lblDolzhnost.Caption = t("form.search_fio.label.position_prefix", "Position: ") & "-"
-    lblChast.Caption = t("form.search_fio.label.unit_prefix", "Unit: ") & "-"
-End Sub
 
-' =====================================================================
-' (comment normalized)
-' =====================================================================
-Private Sub LoadPeriodsForLichniy(lichniyNomer As String)
-    Dim wsDSO As Worksheet
-    Dim lastRow As Long, lastCol As Long
-    Dim i As Long, j As Long, periodCounter As Integer
-    Dim baseReasonRaw As String, baseReasonArr() As String
-    Dim rowIdx As Long
-  
     Set wsDSO = mdlHelper.GetDsoWorksheet()
-    If wsDSO Is Nothing Then Exit Sub
-    lastRow = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
-    lstPeriods.Clear
-    lstPeriods.ColumnCount = 4
-    lstPeriods.ColumnWidths = "35 pt;75 pt;75 pt;200 pt"
-    
-    periodCounter = 0
-
-    For i = 2 To lastRow
-        If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(lichniyNomer) Then
-            ' (comment normalized)
-            baseReasonRaw = wsDSO.Cells(i, 4).value
-            baseReasonArr = Split(baseReasonRaw, ",")
-            
-            lastCol = wsDSO.Cells(i, wsDSO.Columns.count).End(xlToLeft).Column
-            j = 5
-            Do While j + 1 <= lastCol
-                If wsDSO.Cells(i, j).value <> "" And wsDSO.Cells(i, j + 1).value <> "" Then
-                    periodCounter = periodCounter + 1
-                    rowIdx = lstPeriods.ListCount
-                    lstPeriods.AddItem periodCounter
-                    lstPeriods.List(rowIdx, 1) = Format(wsDSO.Cells(i, j).value, "dd.mm.yyyy")
-                    lstPeriods.List(rowIdx, 2) = Format(wsDSO.Cells(i, j + 1).value, "dd.mm.yyyy")
-                    
-                    If UBound(baseReasonArr) >= periodCounter - 1 Then
-                        lstPeriods.List(rowIdx, 3) = Trim(baseReasonArr(periodCounter - 1))
-                    Else
-                        lstPeriods.List(rowIdx, 3) = ""
-                    End If
-                End If
-                j = j + 2
-            Loop
-            Exit For
+    If Not wsDSO Is Nothing Then
+        dsoRow = FindDsoRowByLN(wsDSO, lnTarget)
+        If dsoRow > 0 Then
+            lblFIO.caption = SafeCellText(wsDSO.Cells(dsoRow, DSO_COL_FIO))
+            lblLN.caption = t("form.search_fio.label.ln_prefix", "Personal number: ") & lnTarget
+            lblZvanie.caption = t("form.search_fio.label.rank_prefix", "Rank: ") & "-"
+            lblDolzhnost.caption = t("form.search_fio.label.position_prefix", "Position: ") & "-"
+            lblChast.caption = t("form.search_fio.label.unit_prefix", "Unit: ") & "-"
+            Exit Sub
         End If
-    Next i
-    
-    If lstPeriods.ListCount = 0 Then
-        lstPeriods.AddItem t("form.search_fio.status.no_periods", "No saved periods")
     End If
+
+    lblFIO.caption = t("form.search_fio.label.fio_missing", "FIO: not found on Staff sheet")
+    lblLN.caption = t("form.search_fio.label.ln_prefix", "Personal number: ") & lnTarget
+    lblZvanie.caption = t("form.search_fio.label.rank_prefix", "Rank: ") & "-"
+    lblDolzhnost.caption = t("form.search_fio.label.position_prefix", "Position: ") & "-"
+    lblChast.caption = t("form.search_fio.label.unit_prefix", "Unit: ") & "-"
 End Sub
 
-' (comment normalized)
+Private Sub LoadPeriodsForLichniy(ByVal lichniyNomer As String)
+    Dim wsDSO As Worksheet
+    Dim dsoRow As Long, col As Long
+    Dim periodCounter As Long, totalDays As Long, pairDays As Long
+    Dim rowIdx As Long
+    Dim dStart As Date, dEnd As Date
+    Dim sStart As String, sEnd As String
+    Dim captionText As String
+
+    On Error GoTo Failed
+    mSuppressPeriodClick = True
+    lstPeriods.Clear
+    mHasPeriods = False
+    btnEditPeriod.Enabled = False
+    btnDeletePeriod.Enabled = False
+
+    Set wsDSO = mdlHelper.GetDsoWorksheet()
+    If wsDSO Is Nothing Then GoTo Done
+
+    dsoRow = FindDsoRowByLN(wsDSO, lichniyNomer)
+    If dsoRow = 0 Then
+        cmbReason.text = vbNullString
+        lstPeriods.AddItem t("form.search_fio.status.no_periods", "No saved periods")
+        GoTo Done
+    End If
+
+    cmbReason.text = SafeCellText(wsDSO.Cells(dsoRow, DSO_COL_BASIS))
+    For col = DSO_FIRST_PERIOD_COL To DSO_LAST_PERIOD_COL Step 2
+        sStart = SafeCellText(wsDSO.Cells(dsoRow, col))
+        sEnd = SafeCellText(wsDSO.Cells(dsoRow, col + 1))
+        If Len(sStart) > 0 Or Len(sEnd) > 0 Then
+            periodCounter = periodCounter + 1
+            dStart = mdlHelper.ParseDateSafe(wsDSO.Cells(dsoRow, col).Value2)
+            dEnd = mdlHelper.ParseDateSafe(wsDSO.Cells(dsoRow, col + 1).Value2)
+            rowIdx = lstPeriods.ListCount
+            lstPeriods.AddItem CStr(periodCounter)
+            If dStart > 0 Then
+                lstPeriods.List(rowIdx, 1) = Format$(dStart, "dd.mm.yyyy")
+            Else
+                lstPeriods.List(rowIdx, 1) = sStart
+            End If
+            If dEnd > 0 Then
+                lstPeriods.List(rowIdx, 2) = Format$(dEnd, "dd.mm.yyyy")
+            Else
+                lstPeriods.List(rowIdx, 2) = sEnd
+            End If
+            If dStart > 0 And dEnd >= dStart Then
+                pairDays = DateDiff("d", dStart, dEnd) + 1
+                totalDays = totalDays + pairDays
+                lstPeriods.List(rowIdx, 3) = CStr(pairDays)
+            Else
+                lstPeriods.List(rowIdx, 3) = "?"
+            End If
+        End If
+    Next col
+
+    If periodCounter = 0 Then
+        lstPeriods.AddItem t("form.search_fio.status.no_periods", "No saved periods")
+    Else
+        mHasPeriods = True
+    End If
+
+Done:
+    captionText = t("form.search_fio.frame.periods_count", "Current DSO periods ({count} of 24, total {days} d.)")
+    captionText = Replace$(captionText, "{count}", CStr(periodCounter))
+    captionText = Replace$(captionText, "{days}", CStr(totalDays))
+    Frame2.caption = captionText
+    mSuppressPeriodClick = False
+    Exit Sub
+Failed:
+    mSuppressPeriodClick = False
+    lblStatus.caption = Err.description
+End Sub
+
 Private Sub lstPeriods_Click()
-    If lstPeriods.ListIndex = -1 Then Exit Sub
-    If lstPeriods.List(lstPeriods.ListIndex, 0) = t("form.search_fio.status.no_periods", "No saved periods") Then Exit Sub
-    
-    txtPeriodStart.Text = lstPeriods.List(lstPeriods.ListIndex, 1)
-    txtPeriodEnd.Text = lstPeriods.List(lstPeriods.ListIndex, 2)
-    cmbReason.Text = lstPeriods.List(lstPeriods.ListIndex, 3)
+    Dim idx As Long
+    If mSuppressPeriodClick Then Exit Sub
+    idx = lstPeriods.listIndex
+    If idx < 0 Or Not mHasPeriods Then
+        btnEditPeriod.Enabled = False
+        btnDeletePeriod.Enabled = False
+        Exit Sub
+    End If
+    If Not IsNumeric(lstPeriods.List(idx, 0)) Then
+        btnEditPeriod.Enabled = False
+        btnDeletePeriod.Enabled = False
+        Exit Sub
+    End If
+    txtPeriodStart.text = CStr(lstPeriods.List(idx, 1))
+    txtPeriodEnd.text = CStr(lstPeriods.List(idx, 2))
+    btnEditPeriod.Enabled = True
+    btnDeletePeriod.Enabled = True
 End Sub
 
-' (comment normalized)
-Private Sub cmbReason_Enter()
+Private Sub PopulateReasonsDropdown()
     Dim wsDSO As Worksheet
     Dim lastRow As Long, i As Long
-    Dim reasonsDict As Object
-    Dim arrBase As Variant, part As Variant
-    
-    Set reasonsDict = CreateObject("Scripting.Dictionary")
+    Dim dict As Object
+    Dim val As String
+    Dim k As Variant
+
+    On Error Resume Next
+    Set dict = CreateObject("Scripting.Dictionary")
+    dict.CompareMode = vbTextCompare
     Set wsDSO = mdlHelper.GetDsoWorksheet()
     If wsDSO Is Nothing Then Exit Sub
-    lastRow = wsDSO.Cells(wsDSO.Rows.count, 4).End(xlUp).Row
-
+    lastRow = wsDSO.Cells(wsDSO.rows.count, DSO_COL_BASIS).End(xlUp).Row
     cmbReason.Clear
-
     For i = 2 To lastRow
-        If wsDSO.Cells(i, 4).value <> "" Then
-            arrBase = Split(wsDSO.Cells(i, 4).value, ",")
-            For Each part In arrBase
-                part = Trim(part)
-                If part <> "" Then
-                    If Not reasonsDict.exists(part) Then
-                        reasonsDict.Add part, 1
-                    End If
-                End If
-            Next part
+        val = SafeCellText(wsDSO.Cells(i, DSO_COL_BASIS))
+        If Len(val) > 0 Then
+            If Not dict.exists(val) Then dict.Add val, True
         End If
     Next i
-
-    Dim key As Variant
-    For Each key In reasonsDict.keys
-        cmbReason.AddItem key
-    Next key
+    For Each k In dict.keys
+        cmbReason.AddItem CStr(k)
+    Next k
+    On Error GoTo 0
 End Sub
 
-' =====================================================================
-' (comment normalized)
-' =====================================================================
-
-' (comment normalized)
 Private Sub btnAddPeriod_Click()
-    If txtPeriodStart.Text = "" Or txtPeriodEnd.Text = "" Or cmbReason.Text = "" Then
-        MsgBox t("form.search_fio.message.fill_period", "Fill in dates and basis."), vbExclamation
-        Exit Sub
-    End If
-    If selectedLichniyNomer = "" Then
-        MsgBox t("form.search_fio.message.employee_not_selected", "Employee is not selected."), vbExclamation
-        Exit Sub
-    End If
-    If Not ConfirmPeriodEntry() Then Exit Sub
-
     Dim wsDSO As Worksheet
+    Dim rowNum As Long, freeCol As Long
+    Dim dStart As Date, dEnd As Date
+    Dim prevEvents As Boolean
+    Dim basisText As String
+
+    On Error GoTo Failed
+    If Len(Trim$(selectedLichniyNomer)) = 0 Then
+        MsgBox t("form.search_fio.message.employee_not_selected", "Employee is not selected."), vbExclamation, t("common.attention", "Attention")
+        Exit Sub
+    End If
+    If Len(Trim$(txtPeriodStart.text)) = 0 Or Len(Trim$(txtPeriodEnd.text)) = 0 Then
+        MsgBox t("form.search_fio.message.dates_required", "Fill in start and end dates."), vbExclamation, t("common.attention", "Attention")
+        Exit Sub
+    End If
+    If Not ConfirmPeriodEntry(dStart, dEnd) Then Exit Sub
+
     Set wsDSO = mdlHelper.GetDsoWorksheet()
     If wsDSO Is Nothing Then Exit Sub
-    Dim lastRow As Long, rowNum As Long, found As Boolean, i As Long
-
-    lastRow = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
-    found = False
-    
-    ' (comment normalized)
-    For i = 2 To lastRow
-        If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(selectedLichniyNomer) Then
-            found = True
-            rowNum = i
-            Exit For
-        End If
-    Next i
-
-    If Not found Then
-        MsgBox t("form.search_fio.message.employee_not_found_in_dso", _
-                 "Employee was not found in DSO. Add him first."), vbCritical
+    rowNum = FindDsoRowByLN(wsDSO, selectedLichniyNomer)
+    If rowNum = 0 Then
+        MsgBox t("form.search_fio.message.employee_not_found_in_dso", "Employee was not found in DSO. Add them first."), vbExclamation, t("common.attention", "Attention")
         Exit Sub
     End If
 
-    ' (comment normalized)
-    Dim lastCol As Long
-    lastCol = wsDSO.Cells(rowNum, wsDSO.Columns.count).End(xlToLeft).Column
-    If lastCol < 4 Then lastCol = 4
-
-    ' (comment normalized)
-    wsDSO.Cells(rowNum, lastCol + 1).value = txtPeriodStart.Text
-    wsDSO.Cells(rowNum, lastCol + 2).value = txtPeriodEnd.Text
-
-    ' (comment normalized)
-    Dim oldReasonRaw As String, newReasonRaw As String
-    oldReasonRaw = CStr(wsDSO.Cells(rowNum, 4).value)
-    
-    If Trim(oldReasonRaw) = "" Then
-        newReasonRaw = cmbReason.Text
-    Else
-        If Right(Trim(oldReasonRaw), 1) <> "," Then oldReasonRaw = oldReasonRaw & ","
-        newReasonRaw = oldReasonRaw & " " & cmbReason.Text
+    freeCol = FindFirstEmptyPeriodCol(wsDSO, rowNum)
+    If freeCol = 0 Then
+        MsgBox t("form.search_fio.message.limit_24", "Limit of 24 periods reached on DSO sheet (E:AZ)."), vbExclamation, t("common.attention", "Attention")
+        Exit Sub
     End If
-    wsDSO.Cells(rowNum, 4).value = newReasonRaw
 
-    Call LoadPeriodsForLichniy(selectedLichniyNomer)
+    prevEvents = Application.EnableEvents
+    Application.EnableEvents = False
+    wsDSO.Cells(rowNum, freeCol).value = CDate(dStart)
+    wsDSO.Cells(rowNum, freeCol + 1).value = CDate(dEnd)
+    wsDSO.Range(wsDSO.Cells(rowNum, freeCol), wsDSO.Cells(rowNum, freeCol + 1)).NumberFormat = "dd.mm.yyyy"
+    basisText = Trim$(cmbReason.text)
+    If Len(basisText) > 0 Then
+        wsDSO.Cells(rowNum, DSO_COL_BASIS).Value2 = basisText
+    End If
+    Application.EnableEvents = prevEvents
+
+    PopulateReasonsDropdown
+    LoadPeriodsForLichniy selectedLichniyNomer
     NavigateToDSORow wsDSO, rowNum
-    txtPeriodStart.Text = ""
-    txtPeriodEnd.Text = ""
-    lblStatus.Caption = t("form.search_fio.status.period_added", "Period added.")
+    txtPeriodStart.text = vbNullString
+    txtPeriodEnd.text = vbNullString
+    lblStatus.caption = t("form.search_fio.status.period_added", "Period added.")
     txtPeriodStart.SetFocus
+    Exit Sub
+Failed:
+    On Error Resume Next
+    Application.EnableEvents = prevEvents
+    On Error GoTo 0
+    MsgBox Err.description, vbCritical, t("common.error", "Error")
 End Sub
 
-' (comment normalized)
 Private Sub btnEditPeriod_Click()
-    If selectedLichniyNomer = "" Or lstPeriods.ListIndex = -1 Then Exit Sub
-    If Not ConfirmPeriodEntry() Then Exit Sub
-    
-    Dim wsDSO As Worksheet, lastRow As Long, i As Long
-    Dim periodNum As Integer, reasonsArr() As String
-    
-    Set wsDSO = mdlHelper.GetDsoWorksheet()
-    If wsDSO Is Nothing Then Exit Sub
-    lastRow = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
-    
-    ' (comment normalized)
-    If Not IsNumeric(lstPeriods.List(lstPeriods.ListIndex, 0)) Then Exit Sub
-    periodNum = CInt(lstPeriods.List(lstPeriods.ListIndex, 0))
-
-    For i = 2 To lastRow
-        If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(selectedLichniyNomer) Then
-            ' (comment normalized)
-            Dim colIndex As Long
-            colIndex = 5 + (periodNum - 1) * 2
-            wsDSO.Cells(i, colIndex).value = txtPeriodStart.Text
-            wsDSO.Cells(i, colIndex + 1).value = txtPeriodEnd.Text
-
-            ' (comment normalized)
-            reasonsArr = Split(wsDSO.Cells(i, 4).value, ",")
-            
-            ' (comment normalized)
-            If UBound(reasonsArr) < periodNum - 1 Then
-                ReDim Preserve reasonsArr(periodNum - 1)
-            End If
-            
-            reasonsArr(periodNum - 1) = cmbReason.Text
-            wsDSO.Cells(i, 4).value = Join(reasonsArr, ",")
-
-            Call LoadPeriodsForLichniy(selectedLichniyNomer)
-            NavigateToDSORow wsDSO, i
-            lblStatus.Caption = t("form.search_fio.status.period_updated", "Period updated.")
-            txtPeriodStart.SetFocus
-            Exit Sub
-        End If
-    Next i
-End Sub
-
-' (comment normalized)
-Private Sub btnDeletePeriod_Click()
-    If selectedLichniyNomer = "" Or lstPeriods.ListIndex = -1 Then Exit Sub
-
     Dim wsDSO As Worksheet
-    Dim lastRow As Long, lastCol As Long, i As Long
-    Dim periodNum As Integer, reasonsArr() As String, maxPairs As Integer, k As Integer
-    
+    Dim rowNum As Long, periodNum As Long, colIndex As Long
+    Dim dStart As Date, dEnd As Date
+    Dim prevEvents As Boolean
+
+    On Error GoTo Failed
+    If Len(Trim$(selectedLichniyNomer)) = 0 Or lstPeriods.listIndex = -1 Or Not mHasPeriods Then Exit Sub
+    If Not IsNumeric(lstPeriods.List(lstPeriods.listIndex, 0)) Then Exit Sub
+    If Len(Trim$(txtPeriodStart.text)) = 0 Or Len(Trim$(txtPeriodEnd.text)) = 0 Then
+        MsgBox t("form.search_fio.message.dates_required", "Fill in start and end dates."), vbExclamation, t("common.attention", "Attention")
+        Exit Sub
+    End If
+    If Not ConfirmPeriodEntry(dStart, dEnd) Then Exit Sub
+
+    periodNum = CLng(lstPeriods.List(lstPeriods.listIndex, 0))
+    If periodNum < 1 Or periodNum > DSO_MAX_PAIRS Then Exit Sub
+    colIndex = DSO_FIRST_PERIOD_COL + (periodNum - 1) * 2
+    If colIndex + 1 > DSO_LAST_PERIOD_COL Then Exit Sub
+
     Set wsDSO = mdlHelper.GetDsoWorksheet()
     If wsDSO Is Nothing Then Exit Sub
-    lastRow = wsDSO.Cells(wsDSO.Rows.count, DSO_COL_LN).End(xlUp).Row
-    
-    If Not IsNumeric(lstPeriods.List(lstPeriods.ListIndex, 0)) Then Exit Sub
-    periodNum = CInt(lstPeriods.List(lstPeriods.ListIndex, 0))
+    rowNum = FindDsoRowByLN(wsDSO, selectedLichniyNomer)
+    If rowNum = 0 Then Exit Sub
 
-    For i = 2 To lastRow
-        If Trim(wsDSO.Cells(i, DSO_COL_LN).value) = Trim(selectedLichniyNomer) Then
-            lastCol = wsDSO.Cells(i, wsDSO.Columns.count).End(xlToLeft).Column
-            maxPairs = (lastCol - 5 + 1) \ 2
-            
-            ' (comment normalized)
-            For k = periodNum To maxPairs - 1
-                wsDSO.Cells(i, 5 + (k - 1) * 2).value = wsDSO.Cells(i, 5 + k * 2).value
-                wsDSO.Cells(i, 5 + (k - 1) * 2 + 1).value = wsDSO.Cells(i, 5 + k * 2 + 1).value
-            Next k
-            
-            ' (comment normalized)
-            wsDSO.Cells(i, 5 + (maxPairs - 1) * 2).value = vbNullString
-            wsDSO.Cells(i, 5 + (maxPairs - 1) * 2 + 1).value = vbNullString
+    prevEvents = Application.EnableEvents
+    Application.EnableEvents = False
+    wsDSO.Cells(rowNum, colIndex).value = CDate(dStart)
+    wsDSO.Cells(rowNum, colIndex + 1).value = CDate(dEnd)
+    wsDSO.Range(wsDSO.Cells(rowNum, colIndex), wsDSO.Cells(rowNum, colIndex + 1)).NumberFormat = "dd.mm.yyyy"
+    wsDSO.Cells(rowNum, DSO_COL_BASIS).Value2 = Trim$(cmbReason.text)
+    Application.EnableEvents = prevEvents
 
-            ' (comment normalized)
-            reasonsArr = Split(wsDSO.Cells(i, 4).value, ",")
-            If UBound(reasonsArr) >= periodNum - 1 Then
-                For k = periodNum - 1 To UBound(reasonsArr) - 1
-                    reasonsArr(k) = reasonsArr(k + 1)
-                Next k
-                
-                If UBound(reasonsArr) > 0 Then
-                    ReDim Preserve reasonsArr(UBound(reasonsArr) - 1)
-                    wsDSO.Cells(i, 4).value = Join(reasonsArr, ",")
-                Else
-                    wsDSO.Cells(i, 4).value = ""
-                End If
+    PopulateReasonsDropdown
+    LoadPeriodsForLichniy selectedLichniyNomer
+    NavigateToDSORow wsDSO, rowNum
+    lblStatus.caption = t("form.search_fio.status.period_updated", "Period updated.")
+    txtPeriodStart.SetFocus
+    Exit Sub
+Failed:
+    On Error Resume Next
+    Application.EnableEvents = prevEvents
+    On Error GoTo 0
+    MsgBox Err.description, vbCritical, t("common.error", "Error")
+End Sub
+
+Private Sub btnDeletePeriod_Click()
+    Dim wsDSO As Worksheet
+    Dim rowNum As Long, periodNum As Long, idx As Long
+    Dim targetStart As String, targetEnd As String
+    Dim promptText As String
+    Dim prevEvents As Boolean
+
+    On Error GoTo Failed
+    idx = lstPeriods.listIndex
+    If Len(Trim$(selectedLichniyNomer)) = 0 Or idx = -1 Or Not mHasPeriods Then Exit Sub
+    If Not IsNumeric(lstPeriods.List(idx, 0)) Then Exit Sub
+
+    periodNum = CLng(lstPeriods.List(idx, 0))
+    targetStart = CStr(lstPeriods.List(idx, 1))
+    targetEnd = CStr(lstPeriods.List(idx, 2))
+    promptText = t("form.search_fio.message.confirm_delete", "Delete selected period ({start} - {end}) from DSO?")
+    promptText = Replace$(promptText, "{start}", targetStart)
+    promptText = Replace$(promptText, "{end}", targetEnd)
+    If MsgBox(promptText, vbYesNo + vbQuestion, t("common.attention", "Attention")) <> vbYes Then Exit Sub
+
+    Set wsDSO = mdlHelper.GetDsoWorksheet()
+    If wsDSO Is Nothing Then Exit Sub
+    rowNum = FindDsoRowByLN(wsDSO, selectedLichniyNomer)
+    If rowNum = 0 Then Exit Sub
+
+    prevEvents = Application.EnableEvents
+    Application.EnableEvents = False
+    DeleteAndCompactPeriodInAz wsDSO, rowNum, periodNum
+    Application.EnableEvents = prevEvents
+
+    LoadPeriodsForLichniy selectedLichniyNomer
+    NavigateToDSORow wsDSO, rowNum
+    txtPeriodStart.text = vbNullString
+    txtPeriodEnd.text = vbNullString
+    lblStatus.caption = t("form.search_fio.status.period_deleted", "Period deleted.")
+    txtPeriodStart.SetFocus
+    Exit Sub
+Failed:
+    On Error Resume Next
+    Application.EnableEvents = prevEvents
+    On Error GoTo 0
+    MsgBox Err.description, vbCritical, t("common.error", "Error")
+End Sub
+
+Private Sub DeleteAndCompactPeriodInAz(ByVal wsDSO As Worksheet, ByVal rowNum As Long, ByVal deleteIndex As Long)
+    Dim starts(1 To DSO_MAX_PAIRS) As Variant
+    Dim ends(1 To DSO_MAX_PAIRS) As Variant
+    Dim countKept As Long, p As Long, seen As Long, col As Long
+    Dim sText As String, eText As String
+
+    For col = DSO_FIRST_PERIOD_COL To DSO_LAST_PERIOD_COL Step 2
+        sText = SafeCellText(wsDSO.Cells(rowNum, col))
+        eText = SafeCellText(wsDSO.Cells(rowNum, col + 1))
+        If Len(sText) > 0 Or Len(eText) > 0 Then
+            seen = seen + 1
+            If seen <> deleteIndex Then
+                countKept = countKept + 1
+                starts(countKept) = wsDSO.Cells(rowNum, col).value
+                ends(countKept) = wsDSO.Cells(rowNum, col + 1).value
             End If
-
-            Call CleanPeriodsForLichniyRow(wsDSO, i)
-            Call LoadPeriodsForLichniy(selectedLichniyNomer)
-            NavigateToDSORow wsDSO, i
-            
-            txtPeriodStart.Text = ""
-            txtPeriodEnd.Text = ""
-            lblStatus.Caption = t("form.search_fio.status.period_deleted", "Period deleted.")
-            txtPeriodStart.SetFocus
-            Exit Sub
         End If
-    Next i
+    Next col
+
+    wsDSO.Range(wsDSO.Cells(rowNum, DSO_FIRST_PERIOD_COL), wsDSO.Cells(rowNum, DSO_LAST_PERIOD_COL)).ClearContents
+    For p = 1 To countKept
+        col = DSO_FIRST_PERIOD_COL + (p - 1) * 2
+        wsDSO.Cells(rowNum, col).value = starts(p)
+        wsDSO.Cells(rowNum, col + 1).value = ends(p)
+        wsDSO.Range(wsDSO.Cells(rowNum, col), wsDSO.Cells(rowNum, col + 1)).NumberFormat = "dd.mm.yyyy"
+    Next p
 End Sub
 
-' (comment normalized)
-Private Sub CleanPeriodsForLichniyRow(wsDSO As Worksheet, rowNum As Long)
-    Dim lastCol As Long, lastPeriodCol As Long, j As Long
-    lastCol = wsDSO.Cells(rowNum, wsDSO.Columns.count).End(xlToLeft).Column
-    lastPeriodCol = 4
-
-    For j = 5 To lastCol Step 2
-        If wsDSO.Cells(rowNum, j).value <> "" And wsDSO.Cells(rowNum, j + 1).value <> "" Then
-            lastPeriodCol = j + 1
+Private Function FindFirstEmptyPeriodCol(ByVal wsDSO As Worksheet, ByVal rowNum As Long) As Long
+    Dim col As Long
+    For col = DSO_FIRST_PERIOD_COL To DSO_LAST_PERIOD_COL Step 2
+        If Len(SafeCellText(wsDSO.Cells(rowNum, col))) = 0 And Len(SafeCellText(wsDSO.Cells(rowNum, col + 1))) = 0 Then
+            FindFirstEmptyPeriodCol = col
+            Exit Function
         End If
-    Next j
+    Next col
+End Function
 
-    For j = lastPeriodCol + 1 To lastCol
-        wsDSO.Cells(rowNum, j).value = vbNullString
-    Next j
-End Sub
+Private Function FindDsoRowByLN(ByVal wsDSO As Worksheet, ByVal lnValue As String) As Long
+    Dim lastRow As Long, r As Long
+    Dim target As String
+    target = Trim$(lnValue)
+    If Len(target) = 0 Then Exit Function
+    lastRow = LastDsoRow(wsDSO)
+    For r = 2 To lastRow
+        If StrComp(SafeCellText(wsDSO.Cells(r, DSO_COL_LN)), target, vbTextCompare) = 0 Then
+            FindDsoRowByLN = r
+            Exit Function
+        End If
+    Next r
+End Function
+
+Private Function LastDsoRow(ByVal wsDSO As Worksheet) As Long
+    Dim r As Long
+    r = wsDSO.Cells(wsDSO.rows.count, DSO_COL_LN).End(xlUp).Row
+    If r < 2 Then r = 1
+    LastDsoRow = r
+End Function
 
 Private Sub btnClose_Click()
     Unload Me
@@ -599,51 +702,46 @@ Private Sub NavigateToDSORow(ByVal wsDSO As Worksheet, ByVal rowNum As Long)
     On Error GoTo 0
 End Sub
 
-Private Function ConfirmPeriodEntry() As Boolean
-    Dim dStart As Date
-    Dim dEnd As Date
+Private Function ConfirmPeriodEntry(ByRef dStart As Date, ByRef dEnd As Date) As Boolean
     Dim dayCount As Long
-
-    dStart = mdlHelper.ParseDateSafe(txtPeriodStart.Text)
-    dEnd = mdlHelper.ParseDateSafe(txtPeriodEnd.Text)
-
+    dStart = mdlHelper.ParseDateSafe(txtPeriodStart.text)
+    dEnd = mdlHelper.ParseDateSafe(txtPeriodEnd.text)
     If dStart = 0 Or dEnd = 0 Then
-        MsgBox LocalizeDirect("form.search_fio.message.invalid_dates", "Check the entered dates."), vbExclamation, LocalizeDirect("common.attention", "Attention")
+        MsgBox t("form.search_fio.message.invalid_dates", "Check the entered dates."), vbExclamation, t("common.attention", "Attention")
         Exit Function
     End If
-
     If dEnd < dStart Then
-        MsgBox LocalizeDirect("form.search_fio.message.end_before_start", "End date cannot be earlier than start date."), vbExclamation, LocalizeDirect("common.attention", "Attention")
+        MsgBox t("form.search_fio.message.end_before_start", "End date cannot be earlier than start date."), vbExclamation, t("common.attention", "Attention")
         Exit Function
     End If
-
     dayCount = DateDiff("d", dStart, dEnd) + 1
     If dayCount > LONG_PERIOD_WARNING_DAYS Then
-        If MsgBox(Replace$(LocalizeDirect("form.search_fio.message.long_period_confirm", _
+        If MsgBox(Replace$(t("form.search_fio.message.long_period_confirm", _
                      "The continuous period is {days} days. Check month and dates. Continue saving?"), _
                      "{days}", CStr(dayCount)), _
-                  vbYesNo + vbExclamation, LocalizeDirect("common.attention", "Attention")) <> vbYes Then
+                  vbYesNo + vbExclamation, t("common.attention", "Attention")) <> vbYes Then
             Exit Function
         End If
     End If
-
     ConfirmPeriodEntry = True
 End Function
 
-Private Function LocalizeDirect(ByVal localizationKey As String, ByVal fallback As String) As String
-    LocalizeDirect = ModuleLocalization.t(localizationKey, fallback)
+Private Function SafeCellText(ByVal cell As Range) As String
+    On Error GoTo Failed
+    If cell Is Nothing Then Exit Function
+    If isError(cell.Value2) Or IsEmpty(cell.Value2) Then Exit Function
+    SafeCellText = Trim$(CStr(cell.Value2))
+    Exit Function
+Failed:
+    SafeCellText = vbNullString
 End Function
 
-Private Function IsLikelyBrokenDirectText(ByVal value As String) As Boolean
-    Dim sample As String
-
-    sample = Trim$(value)
-    If Len(sample) = 0 Then Exit Function
-
-    IsLikelyBrokenDirectText = _
-        InStr(1, sample, ChrW$(1087) & ChrW$(1111), vbBinaryCompare) > 0 Or _
-        InStr(1, sample, ChrW$(208), vbBinaryCompare) > 0 Or _
-        InStr(1, sample, ChrW$(209), vbBinaryCompare) > 0 Or _
-        InStr(1, sample, String$(4, ChrW$(65533)), vbBinaryCompare) > 0
+Private Function SafeArrayText(ByVal rawValue As Variant) As String
+    On Error GoTo Failed
+    If isError(rawValue) Or IsEmpty(rawValue) Then Exit Function
+    SafeArrayText = Trim$(CStr(rawValue))
+    Exit Function
+Failed:
+    SafeArrayText = vbNullString
 End Function
 
